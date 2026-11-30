@@ -6,7 +6,9 @@ Classification · `regnet-y32gf_384x384` · DX-APP Python example
 
 Classification model, evaluated on ILSVRC2012.
 
-**Input** 384 × 384 × 3 · **Dataset** ILSVRC2012 · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 384 × 384 × 3 · **Dataset** ILSVRC2012 · **License** CC-BY-NC-4.0 · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (CC-BY-NC-4.0). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![RegNetY-32GF output](result.webp)
 
@@ -83,7 +85,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[pytorch/vision](https://github.com/pytorch/vision) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © pytorch. Check the upstream license before commercial use.
+[pytorch/vision](https://github.com/pytorch/vision) — CC-BY-NC-4.0 (SWAG weights (facebookresearch/SWAG): Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/; the torchvision code is BSD-3-Clause) · © pytorch. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

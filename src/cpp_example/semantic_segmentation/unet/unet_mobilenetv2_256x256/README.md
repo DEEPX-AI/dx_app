@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target unet_mobilenetv2_256x256_sync   # once
 ./bin/unet_mobilenetv2_256x256_sync \
   -m assets/models/unet_mobilenetv2_256x256.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_dog.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/unet/unet_mobilenetv2_256x256/unet_mobilenetv2_256x256_sync.py \
   --model assets/models/unet_mobilenetv2_256x256.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_dog.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ OxfordIIITPet · difference vs Raw in brackets.
 ## Source & License
 
 [tensorflow/examples](https://github.com/tensorflow/examples) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © tensorflow. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

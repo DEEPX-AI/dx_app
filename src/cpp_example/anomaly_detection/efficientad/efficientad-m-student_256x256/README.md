@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target efficientad-m-student_256x256_sync   # once
 ./bin/efficientad-m-student_256x256_sync \
   -m assets/models/efficientad-m-student_256x256.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/anomaly_detection/efficientad/efficientad-m-student_256x256/efficientad-m-student_256x256_sync.py \
   --model assets/models/efficientad-m-student_256x256.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -80,6 +80,8 @@ MVTecAD · difference vs Raw in brackets.
 ## Source & License
 
 [nelson1425/EfficientAD](https://github.com/nelson1425/EfficientAD) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © nelson1425. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

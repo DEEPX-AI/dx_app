@@ -8,6 +8,8 @@ Face Alignment model, evaluated on AFLW20003D.
 
 **Input** 120 × 120 × 3 · **Dataset** AFLW20003D · **License** MIT · **Quantization** Q-Lite, Q-Pro
 
+> **Non-commercial data.** The model weights are MIT, but this example reconstructs the landmarks with face-model data derived from the Basel Face Model 2009, which is for academic use only; commercial use requires a license from the University of Basel. See [THIRD_PARTY_NOTICES](../../../../../THIRD_PARTY_NOTICES), section 5.1.
+
 ![3DDFA-V2 (MobileNet-0.5) output](result.webp)
 
 Full card with copy buttons and dark/light theme (open it in a browser; GitHub shows its source): [model.html](model.html)
@@ -84,6 +86,8 @@ AFLW20003D · difference vs Raw in brackets.
 ## Source & License
 
 [cleardusk/3DDFA_V2](https://github.com/cleardusk/3DDFA_V2) — MIT (MIT License — https://opensource.org/license/mit) · © cleardusk. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

@@ -8,6 +8,8 @@ OBB Detection model, evaluated on DOTAv1.
 
 **Input** 1024 × 1024 × 3 · **Dataset** DOTAv1 · **License** AGPL-3.0 · **Quantization** Q-Lite, Q-Pro
 
+> **AGPL-3.0 model.** The upstream license of this model is the GNU AGPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or offer it as a network service. See [Source & License](#source--license).
+
 ![Ultralytics YOLO26-s-obb output](result.webp)
 
 Full card with copy buttons and dark/light theme (open it in a browser; GitHub shows its source): [model.html](model.html)
@@ -84,6 +86,8 @@ DOTAv1 · difference vs Raw in brackets.
 ## Source & License
 
 [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics) — AGPL-3.0 (GNU Affero General Public License v3.0 — https://www.gnu.org/licenses/agpl-3.0.html) · © Ultralytics. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

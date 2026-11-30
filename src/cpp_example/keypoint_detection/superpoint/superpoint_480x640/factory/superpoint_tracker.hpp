@@ -6,6 +6,11 @@
  * (DeTone & Malisiewicz, 2018) to C++.  Tracks keypoints across consecutive
  * frames using two-way nearest-neighbour descriptor matching and overlays
  * colour-coded track lines on the output image.
+ *
+ * Third-party notice: adapted from demo_superpoint.py of
+ * magicleap/SuperPointPretrainedNetwork, Copyright (c) Magic Leap, Inc.,
+ * SuperPoint Software License Agreement (academic or non-profit
+ * noncommercial research use only). See THIRD_PARTY_NOTICES, section 5.2.
  */
 
 #ifndef SUPERPOINT_480X640_SUPERPOINT_TRACKER_HPP

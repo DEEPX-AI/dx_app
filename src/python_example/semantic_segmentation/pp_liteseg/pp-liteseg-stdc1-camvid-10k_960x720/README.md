@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/pp_liteseg/pp-liteseg-stdc1-camvid-10k_960x720/pp-liteseg-stdc1-camvid-10k_960x720_sync.py \
   --model assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/semantic_segmentation/pp_liteseg/pp-liteseg-stdc1-camv
 ./build.sh --target pp-liteseg-stdc1-camvid-10k_960x720_sync   # once
 ./bin/pp-liteseg-stdc1-camvid-10k_960x720_sync \
   -m assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -79,6 +79,8 @@ python src/python_example/semantic_segmentation/pp_liteseg/pp-liteseg-stdc1-camv
 ## Source & License
 
 [PaddlePaddle/PaddleSeg/blob/release/2.8/configs/pp_liteseg/pp_liteseg_stdc1_camvid_960x720_10k.yml](https://github.com/PaddlePaddle/PaddleSeg/blob/release/2.8/configs/pp_liteseg/pp_liteseg_stdc1_camvid_960x720_10k.yml) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © PaddlePaddle. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

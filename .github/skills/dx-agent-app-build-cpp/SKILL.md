@@ -352,7 +352,7 @@ Select sample images based on the model's AI task:
 | object_detection | `../../sample/img/sample_dog.jpg` |
 | face_detection | `../../sample/img/sample_face.jpg` |
 | pose_estimation | `../../sample/img/sample_people.jpg` |
-| classification | `../../sample/ILSVRC2012/0.jpeg` |
+| classification | `../../sample/coco/0.jpeg` |
 | segmentation | `../../sample/img/sample_street.jpg` |
 
 **MUST** use task-matched images in validation commands.
