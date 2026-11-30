@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target deeplabv3_mobilenetv2_513x513_nodilation_sync   # once
 ./bin/deeplabv3_mobilenetv2_513x513_nodilation_sync \
   -m assets/models/deeplabv3_mobilenetv2_513x513_nodilation.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/deeplabv3/deeplabv3_mobilenetv2_513x513_nodilation/deeplabv3_mobilenetv2_513x513_nodilation_sync.py \
   --model assets/models/deeplabv3_mobilenetv2_513x513_nodilation.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -80,6 +80,8 @@ PascalVOC2012 · difference vs Raw in brackets.
 ## Source & License
 
 [pytorch/vision](https://github.com/pytorch/vision) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © pytorch. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

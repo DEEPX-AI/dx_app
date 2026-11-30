@@ -2,7 +2,7 @@
   "version": 1,
   "name": "logistics-volume-alert",
   "nodes": [
-    { "id": "cam",    "type": "source", "uri": "sample/img/sample_baggage_cart_airport.jpg" },
+    { "id": "cam",    "type": "source", "uri": "sample/img/sample_suitcase.jpg" },
     { "id": "det",    "model": "yolo26-n_640x640" },
     { "id": "seg",    "model": "yolo26-n-seg_640x640" },
     { "id": "depth",  "model": "yolo26-depth-n_768x768" },

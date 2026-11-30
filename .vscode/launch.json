@@ -320,7 +320,7 @@
                 "-m",
                 "assets/models/efficientad-m-autoencoder_256x256.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -475,7 +475,7 @@
                 "-m",
                 "assets/models/efficientad-m-autoencoder_256x256.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -630,7 +630,7 @@
                 "-m",
                 "assets/models/patchcore_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -785,7 +785,7 @@
                 "-m",
                 "assets/models/patchcore_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -940,7 +940,7 @@
                 "-m",
                 "assets/models/depthanythingv2-vitb_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1095,7 +1095,7 @@
                 "-m",
                 "assets/models/depthanythingv2-vitb_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1250,7 +1250,7 @@
                 "-m",
                 "assets/models/fastdepth_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1405,7 +1405,7 @@
                 "-m",
                 "assets/models/fastdepth_224x224.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1560,7 +1560,7 @@
                 "-m",
                 "assets/models/scdepthv3_256x320.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1715,7 +1715,7 @@
                 "-m",
                 "assets/models/scdepthv3_256x320.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_kitchen.jpg",
                 "-l",
                 "30"
             ],
@@ -1870,7 +1870,7 @@
                 "-m",
                 "assets/models/yolo26-depth-l_768x768.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -2025,7 +2025,7 @@
                 "-m",
                 "assets/models/yolo26-depth-l_768x768.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -25740,7 +25740,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-i",
-                "sample/img/sample_street.jpg",
+                "sample/dope/000000.png",
                 "-l",
                 "30"
             ],
@@ -25767,7 +25767,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-i",
-                "sample/img",
+                "sample/dope",
                 "-l",
                 "30"
             ],
@@ -25895,7 +25895,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-i",
-                "sample/img/sample_street.jpg",
+                "sample/dope/000000.png",
                 "-l",
                 "30"
             ],
@@ -25922,7 +25922,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-i",
-                "sample/img",
+                "sample/dope",
                 "-l",
                 "30"
             ],
@@ -26360,7 +26360,7 @@
                 "-m",
                 "assets/models/yolopv2_384x640.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -26515,7 +26515,7 @@
                 "-m",
                 "assets/models/yolopv2_384x640.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -29770,7 +29770,7 @@
                 "-m",
                 "assets/models/bisenetv1_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -29925,7 +29925,7 @@
                 "-m",
                 "assets/models/bisenetv1_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30080,7 +30080,7 @@
                 "-m",
                 "assets/models/casvit-t-fpn-resnet50_512x512.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30235,7 +30235,7 @@
                 "-m",
                 "assets/models/casvit-t-fpn-resnet50_512x512.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30390,7 +30390,7 @@
                 "-m",
                 "assets/models/ddrnet23-slim_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30545,7 +30545,7 @@
                 "-m",
                 "assets/models/ddrnet23-slim_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30700,7 +30700,7 @@
                 "-m",
                 "assets/models/deeplabv3-resnet101_512x512.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -30855,7 +30855,7 @@
                 "-m",
                 "assets/models/deeplabv3-resnet101_512x512.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31010,7 +31010,7 @@
                 "-m",
                 "assets/models/fcn8_resnet18_1024x1920.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31165,7 +31165,7 @@
                 "-m",
                 "assets/models/fcn8_resnet18_1024x1920.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31320,7 +31320,7 @@
                 "-m",
                 "assets/models/pidnet-s_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31475,7 +31475,7 @@
                 "-m",
                 "assets/models/pidnet-s_1024x2048.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31630,7 +31630,7 @@
                 "-m",
                 "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31785,7 +31785,7 @@
                 "-m",
                 "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -31940,7 +31940,7 @@
                 "-m",
                 "assets/models/segformer_mit-b0_512x1024.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -32095,7 +32095,7 @@
                 "-m",
                 "assets/models/segformer_mit-b0_512x1024.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -32250,7 +32250,7 @@
                 "-m",
                 "assets/models/stdc1-seg50_512x1024.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -32405,7 +32405,7 @@
                 "-m",
                 "assets/models/stdc1-seg50_512x1024.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_road.jpg",
                 "-l",
                 "30"
             ],
@@ -32560,7 +32560,7 @@
                 "-m",
                 "assets/models/unet_mobilenetv2_256x256.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_dog.jpg",
                 "-l",
                 "30"
             ],
@@ -32715,7 +32715,7 @@
                 "-m",
                 "assets/models/unet_mobilenetv2_256x256.dxnn",
                 "-i",
-                "sample/img/sample_parking.jpg",
+                "sample/img/sample_dog.jpg",
                 "-l",
                 "30"
             ],

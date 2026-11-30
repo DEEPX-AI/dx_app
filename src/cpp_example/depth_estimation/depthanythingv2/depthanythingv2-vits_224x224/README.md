@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target depthanythingv2-vits_224x224_sync   # once
 ./bin/depthanythingv2-vits_224x224_sync \
   -m assets/models/depthanythingv2-vits_224x224.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_kitchen.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/depth_estimation/depthanythingv2/depthanythingv2-vits_224x224/depthanythingv2-vits_224x224_sync.py \
   --model assets/models/depthanythingv2-vits_224x224.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_kitchen.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ NYUDepthv2 · difference vs Raw in brackets.
 ## Source & License
 
 [DepthAnything/Depth-Anything-V2](https://github.com/DepthAnything/Depth-Anything-V2) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © DepthAnything. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

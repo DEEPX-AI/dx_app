@@ -6,7 +6,9 @@ Zero-Shot Classification · `clip-img_vit-b16-quickgelu_224x224_metaclip-fullcc`
 
 Zero-Shot Classification model, evaluated on ILSVRC2012.
 
-**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** MIT · **Quantization** Q-Lite
+**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** CC-BY-NC-4.0 · **Quantization** Q-Lite
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (CC-BY-NC-4.0). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![CLIP ViT-B/16 QuickGELU (MetaCLIP FullCC) output](result.webp)
 
@@ -83,7 +85,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[mlfoundations/open_clip](https://github.com/mlfoundations/open_clip) — MIT (MIT License — https://opensource.org/license/mit) · © mlfoundations. Check the upstream license before commercial use.
+[mlfoundations/open_clip](https://github.com/mlfoundations/open_clip) — CC-BY-NC-4.0 (MetaCLIP weights (facebookresearch/MetaCLIP): Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/; the open_clip code is MIT) · © mlfoundations. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

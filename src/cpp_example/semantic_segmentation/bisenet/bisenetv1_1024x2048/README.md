@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target bisenetv1_1024x2048_sync   # once
 ./bin/bisenetv1_1024x2048_sync \
   -m assets/models/bisenetv1_1024x2048.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/bisenet/bisenetv1_1024x2048/bisenetv1_1024x2048_sync.py \
   --model assets/models/bisenetv1_1024x2048.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ Cityscapes · difference vs Raw in brackets.
 ## Source & License
 
 [CoinCheung/BiSeNet](https://github.com/CoinCheung/BiSeNet) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © CoinCheung. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

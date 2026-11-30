@@ -6,7 +6,9 @@ Pose Estimation · `centerpose-fpn_regnet-x1.6gf_512x512` · DX-APP Python examp
 
 Pose Estimation model, evaluated on COCOPose.
 
-**Input** 512 × 512 × 3 · **Dataset** COCOPose · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 512 × 512 × 3 · **Dataset** COCOPose · **License** NVIDIA-NC · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![CenterPose-FPN (RegNetX-1.6GF) output](result.webp)
 
@@ -83,7 +85,9 @@ COCOPose · difference vs Raw in brackets.
 
 ## Source & License
 
-[NVlabs/CenterPose](https://github.com/NVlabs/CenterPose) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © NVlabs. Check the upstream license before commercial use.
+[NVlabs/CenterPose](https://github.com/NVlabs/CenterPose) — NVIDIA-NC (NVIDIA Source Code License-NC — research or evaluation use only; see the LICENSE file of the source repository) · © NVlabs. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

@@ -1,5 +1,18 @@
 # RELEASE_NOTES
 
+## v3.3.1 / 2026-11-30
+
+### 1. Changed
+- `download_models.py` asks for a y/n acknowledgement of the model license notice before downloading on a terminal.
+- Model license labels follow its upstream(original repository) license.
+- Sample images that cannot be redistributed are replaced: `sample/ILSVRC2012` → `sample/coco`, `sample_parking.jpg` → `sample_road.jpg`, `sample_baggage_cart_airport.jpg` → `sample_suitcase.jpg`, and new `sample_denoising.jpg`, `sample_dark_room.jpg`, `sample_lowlight.jpg`
+- Remove `docs/` and `tests/` from the DX-APP release package (the manuals now live on the DEEPX Tech Docs site)
+
+### 2. Fixed
+
+### 3. Added
+- `THIRD_PARTY_NOTICES`, a License column in `MODELS.md`, and license notes in the example READMEs and model cards
+
 ## DX-APP v3.3.0 / 2026-10-23
 
 ### 1. Changed
@@ -39,8 +52,6 @@
 - Registered 147 DX Model Zoo models, including RT-DETR, YOLOv12, YOLOv13, pre-optimized YOLO, anomaly detection, image matting, CLIP retrieval, person re-id, and visual place recognition
 - Sample galleries for re-id, image retrieval, and visual place recognition
 - `dx_postprocess` classes for the eight postprocessors that had none (50 → 58 pybind classes): `EfficientADPostProcess`, `AnomalyFeaturePostProcess` (PatchCore), `RTDETRPostProcess` (RT-DETR v1/v2/v3), `MaskRTDETRPostProcess`, `PreoptTopKPostProcess` (YOLO26 pre-optimized detection and pose), `PicoDetPostProcess` (PP-ShiTu mainbody), `PPMattingPostProcess` and `CLIPTextPostProcess`. Anomaly maps, masks and alpha mattes come back at the model's resolution and the examples resize them, since the module has no OpenCV
-
----
 
 ## DX-APP v3.2.2 / 2026-08-14
 

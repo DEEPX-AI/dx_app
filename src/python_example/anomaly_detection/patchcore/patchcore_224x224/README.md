@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/anomaly_detection/patchcore/patchcore_224x224/patchcore_224x224_sync.py \
   --model assets/models/patchcore_224x224.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/anomaly_detection/patchcore/patchcore_224x224/patchcor
 ./build.sh --target patchcore_224x224_sync   # once
 ./bin/patchcore_224x224_sync \
   -m assets/models/patchcore_224x224.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ MVTecAD · difference vs Raw in brackets.
 ## Source & License
 
 [amazon-science/patchcore-inspection](https://github.com/amazon-science/patchcore-inspection) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © amazon-science. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

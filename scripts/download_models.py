@@ -53,6 +53,14 @@ CA_BUNDLE_ENV_VARS    = ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSL_CERT_FILE"
 # Identifier. $DXAPP_TLS_RELAX_X509_STRICT=1 clears that one flag; the
 # chain, the host name and the certificate requirement stay as they are.
 RELAX_X509_STRICT_ENV = "DXAPP_TLS_RELAX_X509_STRICT"
+# The third-party license notice asks for a y/n acknowledgement before a
+# download. $DXAPP_ACCEPT_LICENSE=1 (or --accept-license) gives it up front,
+# for scripts and CI jobs that already went through the notice.
+ACCEPT_LICENSE_ENV = "DXAPP_ACCEPT_LICENSE"
+# A CI job is unattended even when its runner gives it a terminal: GitHub
+# Actions (cloud and GHES runners) sets both of these, most other CI
+# systems set CI. There the notice is printed and never asked.
+CI_ENV_MARKERS = (("CI", ("true", "1")), ("GITHUB_ACTIONS", ("true",)))
 # OpenSSL's messages (crypto/x509/x509_txt.c) for checks that only strict
 # mode makes, and that a proxy CA typically fails. Not exhaustive.
 X509_STRICT_ONLY_ERRORS = (
@@ -533,7 +541,19 @@ examples:
   # use a custom manifest
   python3 scripts/download_models.py --manifest /path/to/custom_manifest.json --all
 
+  # scripts and CI: acknowledge the third-party license notice up front
+  python3 scripts/download_models.py --all --accept-license
+
+license notice:
+  Before a download the third-party license notice is shown and, on a
+  terminal, must be acknowledged with y (n cancels the download).
+  --list and --dry-run only show it. In a CI job (CI=true or
+  GITHUB_ACTIONS=true) and without a terminal the notice is shown and
+  the download continues.
+
 environment:
+  DXAPP_ACCEPT_LICENSE=1
+      same as --accept-license
   REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE, SSL_CERT_FILE
       the CA bundle to verify TLS with (else the OS trust store, else certifi)
   DXAPP_TLS_RELAX_X509_STRICT=1
@@ -574,6 +594,9 @@ environment:
                       metavar="FILE",    help="save parsed model list to a JSON file")
     misc.add_argument("--manifest", type=str, default=None, metavar="FILE",
                       help=f"path to manifest JSON file (default: {DEFAULT_MANIFEST})")
+    misc.add_argument("--accept-license", action="store_true",
+                      help="acknowledge the third-party license notice without the y/n "
+                           f"question (also: {ACCEPT_LICENSE_ENV}=1)")
     # The --internal local-copy mode is gone. Its options still parse so existing
     # command lines (CI jobs) keep working; main() ignores them with a warning.
     misc.add_argument("--internal", action="store_true", help=argparse.SUPPRESS)
@@ -752,6 +775,53 @@ def _print_filtered_model_list(models: list[dict], output_dir: Path):
     head(f"{'─'*60}\n")
 
 
+def _stdin_is_tty() -> bool:
+    """Whether somebody can answer a question on stdin."""
+    try:
+        return sys.stdin is not None and sys.stdin.isatty()
+    except (AttributeError, ValueError):     # replaced or closed stdin
+        return False
+
+
+def confirm_license_notice(accepted: bool = False, environ=None, is_tty=None, ask=None) -> bool:
+    """Have the user acknowledge the third-party license notice printed above.
+
+    True: go on with the download. False: the user answered n (or closed
+    the input), so nothing may be downloaded.
+
+    Only y / yes continues and only n / no cancels; anything else, Enter
+    included, asks again, so the notice cannot be passed by accident.
+    In a CI job and without a terminal nobody can answer: the notice was
+    still printed, and the run continues so unattended jobs keep working.
+    """
+    environ = os.environ if environ is None else environ
+    if accepted or environ.get(ACCEPT_LICENSE_ENV) == "1":
+        info(f"License notice acknowledged up front (--accept-license / {ACCEPT_LICENSE_ENV}=1).")
+        return True
+    for name, values in CI_ENV_MARKERS:
+        if environ.get(name, "").lower() in values:
+            info(f"CI job ({name}={environ[name]}): the license notice is shown, not asked.")
+            return True
+    if not (_stdin_is_tty() if is_tty is None else is_tty):
+        warn("No terminal to confirm the license notice on: continuing. Pass "
+             f"--accept-license (or set {ACCEPT_LICENSE_ENV}=1) to acknowledge it explicitly.")
+        return True
+    ask = input if ask is None else ask
+    print(f"  Have you read the notice above? Type {_C}y{_RST} to continue or {_C}n{_RST} to cancel.")
+    while True:
+        try:
+            answer = ask("  I have read the license notice [y/n] > ").strip().lower()
+        except EOFError:
+            print()
+            return False
+        if answer in ("y", "yes"):
+            print()
+            return True
+        if answer in ("n", "no"):
+            return False
+        print(f"  {_Y}Please answer y or n.{_RST}")
+
+
 def main():
     args = parse_args()
     ignored = [opt for opt, given in (("--internal", args.internal),
@@ -781,21 +851,35 @@ def main():
     head(f"{_DOUBLE_LINE}\n")
 
     # Third-party license notice
-    print(f"  {_Y}┌────────────────────────────────────────────────────────┐{_RST}")
-    print(f"  {_Y}│  ⚠  THIRD-PARTY LICENSE NOTICE                       │{_RST}")
-    print(f"  {_Y}│                                                       │{_RST}")
-    print(f"  {_Y}│  The sample models (.dxnn) and dataset images are     │{_RST}")
-    print(f"  {_Y}│  compiled from third-party open-source projects and   │{_RST}")
-    print(f"  {_Y}│  are provided for EVALUATION AND DEVELOPMENT          │{_RST}")
-    print(f"  {_Y}│  PURPOSES ONLY. NOT licensed for commercial use.      │{_RST}")
-    print(f"  {_Y}│                                                       │{_RST}")
-    print(f"  {_Y}│  For commercial deployment, obtain licenses from the  │{_RST}")
-    print(f"  {_Y}│  original model/dataset providers.                    │{_RST}")
-    print(f"  {_Y}│                                                       │{_RST}")
-    print(f"  {_Y}│  Details: Third-Party License page (link below)       │{_RST}")
-    print(f"  {_Y}└────────────────────────────────────────────────────────┘{_RST}")
+    _notice = (
+        "  ⚠  THIRD-PARTY LICENSE NOTICE",
+        "",
+        "  The sample models (.dxnn) are compiled from",
+        "  third-party open-source projects and are provided",
+        "  for EVALUATION AND DEVELOPMENT PURPOSES ONLY.",
+        "  NOT licensed for commercial use.",
+        "",
+        "  Each model keeps its upstream license. Some are",
+        "  AGPL-3.0 / GPL-3.0 / LGPL-3.0 or non-commercial.",
+        "  Per-model licenses: MODELS.md",
+        "",
+        "  For commercial deployment, obtain licenses from the",
+        "  original model providers.",
+        "",
+        "  Details: Third-Party License page (link below)",
+    )
+    _box = 56
+    print(f"  {_Y}┌{'─' * _box}┐{_RST}")
+    for _line in _notice:
+        print(f"  {_Y}│{_line:<{_box}}│{_RST}")
+    print(f"  {_Y}└{'─' * _box}┘{_RST}")
     print(f"  {_Y}https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/Appendix_Third_Party_License/{_RST}")
     print()
+
+    # Nothing is downloaded by --list / --dry-run: they only show the notice.
+    if not (args.dry_run or args.list) and not confirm_license_notice(args.accept_license):
+        warn("Download cancelled: the third-party license notice was not acknowledged.")
+        sys.exit(1)
 
     models = load_manifest(manifest_path)
     models, missing = _apply_filters(models, args)

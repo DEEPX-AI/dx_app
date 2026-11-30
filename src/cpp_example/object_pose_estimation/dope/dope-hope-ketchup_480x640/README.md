@@ -6,7 +6,9 @@ Object Pose Estimation · `dope-hope-ketchup_480x640` · DX-APP C++ example
 
 Object Pose Estimation model, evaluated on HOPE.
 
-**Input** 480 × 640 × 3 · **Dataset** HOPE · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 480 × 640 × 3 · **Dataset** HOPE · **License** NVIDIA-NC · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![DOPE (HOPE Ketchup) output](../../../../python_example/object_pose_estimation/dope/dope-hope-ketchup_480x640/result.webp)
 
@@ -27,7 +29,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target dope-hope-ketchup_480x640_sync   # once
 ./bin/dope-hope-ketchup_480x640_sync \
   -m assets/models/dope-hope-ketchup_480x640.dxnn \
-  -i sample/img/sample_street.jpg
+  -i sample/dope/000000.png
 ```
 
 **Python**
@@ -35,7 +37,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/object_pose_estimation/dope/dope-hope-ketchup_480x640/dope-hope-ketchup_480x640_sync.py \
   --model assets/models/dope-hope-ketchup_480x640.dxnn \
-  --image sample/img/sample_street.jpg
+  --image sample/dope/000000.png
 ```
 
 ## Accuracy
@@ -81,7 +83,9 @@ HOPE · difference vs Raw in brackets.
 
 ## Source & License
 
-[NVlabs/Deep_Object_Pose](https://github.com/NVlabs/Deep_Object_Pose) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © NVlabs. Check the upstream license before commercial use.
+[NVlabs/Deep_Object_Pose](https://github.com/NVlabs/Deep_Object_Pose) — NVIDIA-NC (NVIDIA Source Code License — non-commercial research or evaluation use; see the license file of the source repository) · © NVlabs. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

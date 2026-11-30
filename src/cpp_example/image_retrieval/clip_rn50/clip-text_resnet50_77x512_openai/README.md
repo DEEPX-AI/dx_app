@@ -79,6 +79,8 @@ ImageNetText · difference vs Raw in brackets.
 
 [https://huggingface.co/timm/resnet50_clip.openai](https://huggingface.co/timm/resnet50_clip.openai) — MIT (MIT License — https://opensource.org/license/mit) · © timm. Check the upstream license before commercial use.
 
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
+
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 
 ---

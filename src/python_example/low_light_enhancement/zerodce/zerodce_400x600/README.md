@@ -6,7 +6,9 @@ Image Enhancement · `zerodce_400x600` · DX-APP Python example
 
 Image Enhancement model, evaluated on LOL.
 
-**Input** 400 × 600 × 3 · **Dataset** LOL · **License** CC BY-NC 4.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 400 × 600 × 3 · **Dataset** LOL · **License** CC-BY-NC-4.0 · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (CC-BY-NC-4.0). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![Zero-DCE output](result.webp)
 
@@ -83,7 +85,9 @@ LOL · difference vs Raw in brackets.
 
 ## Source & License
 
-[Li-Chongyi/Zero-DCE](https://github.com/Li-Chongyi/Zero-DCE) — CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/) · © Li-Chongyi. Check the upstream license before commercial use.
+[Li-Chongyi/Zero-DCE](https://github.com/Li-Chongyi/Zero-DCE) — CC-BY-NC-4.0 (Creative Commons Attribution-NonCommercial 4.0, as stated in the source README — https://creativecommons.org/licenses/by-nc/4.0/) · © Li-Chongyi. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 
