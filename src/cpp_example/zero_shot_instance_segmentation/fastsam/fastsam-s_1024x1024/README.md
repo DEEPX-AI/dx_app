@@ -6,7 +6,9 @@ Zero-Shot Segmentation · `fastsam-s_1024x1024` · DX-APP C++ example
 
 Zero-Shot Segmentation model, evaluated on COCO.
 
-**Input** 1024 × 1024 × 3 · **Dataset** COCO · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 1024 × 1024 × 3 · **Dataset** COCO · **License** AGPL-3.0 · **Quantization** Q-Lite, Q-Pro
+
+> **AGPL-3.0 model.** The upstream license of this model is the GNU AGPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or offer it as a network service. See [Source & License](#source--license).
 
 ![FastSAM-s output](../../../../python_example/zero_shot_instance_segmentation/fastsam/fastsam-s_1024x1024/result.webp)
 
@@ -81,7 +83,9 @@ COCO · difference vs Raw in brackets.
 
 ## Source & License
 
-[CASIA-IVA-Lab/FastSAM](https://github.com/CASIA-IVA-Lab/FastSAM) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © CASIA-IVA-Lab. Check the upstream license before commercial use.
+[CASIA-IVA-Lab/FastSAM](https://github.com/CASIA-IVA-Lab/FastSAM) — AGPL-3.0 (GNU Affero General Public License v3.0 — https://www.gnu.org/licenses/agpl-3.0.html) · © CASIA-IVA-Lab. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

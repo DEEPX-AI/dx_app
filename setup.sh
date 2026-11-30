@@ -23,6 +23,7 @@ WORKERS_ARG=""
 NO_JSON_ARG=""
 CATEGORY_ARG=""
 DEMO_MODELS_ARG=""
+ACCEPT_LICENSE_ARG=""
 MODELS_ARG=""
 MODELS_ARGS=()
 IGNORED_INTERNAL_OPTS=()
@@ -44,7 +45,9 @@ show_help() {
     print_colored "Options:" "GREEN"
     print_colored "  --docker_volume_path=<path>    Set Docker volume path (required in container mode)" "GREEN"
     print_colored "  [--manifest=<path>]            Use an alternate manifest JSON file for model downloads" "GREEN"
-    print_colored "  [--all]                        Download all models non-interactively" "GREEN"
+    print_colored "  [--all]                        Download all models without the model selection" "GREEN"
+    print_colored "  [--accept-license]             Acknowledge the third-party license notice without the" "GREEN"
+    print_colored "                                 y/n question (asked on a terminal before a download)" "GREEN"
     print_colored "  [--dry-run]                    List models that would be downloaded without downloading" "GREEN"
     print_colored "  [--list]                       List available models without downloading" "GREEN"
     print_colored "  [--workers=<N>]                Parallel download threads (default: 4)" "GREEN"
@@ -60,6 +63,7 @@ show_help() {
     print_colored "  [--verbose]                    Enable verbose (debug) logging." "GREEN"
     print_colored "  [--help]                       Show this help message" "GREEN"
     print_colored "Environment:" "GREEN"
+    print_colored "  DXAPP_ACCEPT_LICENSE=1         Same as --accept-license" "GREEN"
     print_colored "  DXAPP_SETUP_PYTHON=<python>    Python that runs the model downloader (default: the active" "GREEN"
     print_colored "                                 virtualenv, else ../venv-dx-runtime, else python3)" "GREEN"
     print_colored "  DXAPP_TLS_RELAX_X509_STRICT=1  Behind a TLS-inspecting proxy on Python 3.13+: turn off only" "GREEN"
@@ -114,6 +118,10 @@ while [ $# -gt 0 ]; do
             ;;
         --all)
             DOWNLOAD_ALL_ARGS="--all"
+            shift
+            ;;
+        --accept-license)
+            ACCEPT_LICENSE_ARG="--accept-license"
             shift
             ;;
         --dry-run)
@@ -266,6 +274,9 @@ setup_assets() {
     fi
     if [ -n "$DEMO_MODELS_ARG" ]; then
         SETUP_MODEL_ARGS="$SETUP_MODEL_ARGS $DEMO_MODELS_ARG"
+    fi
+    if [ -n "$ACCEPT_LICENSE_ARG" ]; then
+        SETUP_MODEL_ARGS="$SETUP_MODEL_ARGS $ACCEPT_LICENSE_ARG"
     fi
     if [ -n "$MODELS_ARG" ]; then
         SETUP_MODEL_ARGS="$SETUP_MODEL_ARGS $MODELS_ARG"

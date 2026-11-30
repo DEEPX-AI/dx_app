@@ -6,7 +6,9 @@ Keypoint Detection · `superpoint_480x640` · DX-APP Python example
 
 Keypoint Detection model, evaluated on HPatches.
 
-**Input** 480 × 640 × 3 · **Dataset** HPatches · **License** Non-commercial · **Quantization** Q-Lite, Q-Pro
+**Input** 480 × 640 × 3 · **Dataset** HPatches · **License** MagicLeap-NC · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license). The keypoint tracking and track drawing of this example are ported from the upstream demo; see [THIRD_PARTY_NOTICES](../../../../../THIRD_PARTY_NOTICES), section 5.2.
 
 ![SuperPoint output](result.webp)
 
@@ -83,7 +85,9 @@ HPatches · difference vs Raw in brackets.
 
 ## Source & License
 
-[magicleap/SuperPointPretrainedNetwork](https://github.com/magicleap/SuperPointPretrainedNetwork) — Non-commercial (Non-commercial use only — see the source repository for terms) · © magicleap. Check the upstream license before commercial use.
+[magicleap/SuperPointPretrainedNetwork](https://github.com/magicleap/SuperPointPretrainedNetwork) — MagicLeap-NC (SuperPoint Software License Agreement — academic or non-profit noncommercial research use; see the LICENSE file of the source repository) · © magicleap. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

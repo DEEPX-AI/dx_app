@@ -185,4 +185,8 @@ The sample models (`.dxnn`) and dataset images are for evaluation and developmen
 deployment. They come from third-party projects and datasets with their own licenses →
 [Third-Party License](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/Appendix_Third_Party_License/)
 
+Bundled third-party source code and the origin of each sample data folder are listed in
+[THIRD_PARTY_NOTICES](./THIRD_PARTY_NOTICES); the original license of each sample model, stated on the basis of
+the model weights, is in [MODELS.md](./MODELS.md).
+
 Copyright © DEEPX Co., Ltd.

@@ -98,6 +98,7 @@ def setup_models(args: argparse.Namespace) -> int:
     if args.category:       cmd.extend(["--category", args.category])
     if args.demo_models:    cmd.append("--demo-models")
     if args.manifest:       cmd.extend(["--manifest", args.manifest])
+    if args.accept_license: cmd.append("--accept-license")
     if args.models:         cmd.extend(["--models"] + args.models)
 
     if args.verbose:
@@ -293,6 +294,8 @@ examples:
                     help="list available models without downloading")
     dl.add_argument("--force",    action="store_true",
                     help="force overwrite if files already exist")
+    dl.add_argument("--accept-license", action="store_true",
+                    help="acknowledge the third-party license notice without the y/n question")
     dl.add_argument("--force-remove-models", action="store_true",
                     help="force remove and re-download models")
     dl.add_argument("--force-remove-videos", action="store_true",

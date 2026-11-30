@@ -6,7 +6,9 @@ Face Detection · `scrfd-500m_640x640` · DX-APP C++ example
 
 Face Detection model, evaluated on WiderFace.
 
-**Input** 640 × 640 × 3 · **Dataset** WiderFace · **License** MIT · **Quantization** Q-Lite, Q-Pro
+**Input** 640 × 640 × 3 · **Dataset** WiderFace · **License** Non-commercial · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![SCRFD-500M output](../../../../python_example/face_detection/scrfd/scrfd-500m_640x640/result.webp)
 
@@ -81,7 +83,9 @@ WiderFace · difference vs Raw in brackets.
 
 ## Source & License
 
-[deepinsight/insightface/tree/master/detection/scrfd](https://github.com/deepinsight/insightface/tree/master/detection/scrfd) — MIT (MIT License — https://opensource.org/license/mit) · © InsightFace. Check the upstream license before commercial use.
+[deepinsight/insightface/tree/master/detection/scrfd](https://github.com/deepinsight/insightface/tree/master/detection/scrfd) — Non-commercial (InsightFace pretrained models are provided for non-commercial research purposes; the InsightFace code is MIT — see the source repository) · © InsightFace. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

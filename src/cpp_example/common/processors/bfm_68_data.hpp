@@ -2,7 +2,10 @@
  * @file bfm_68_data.hpp
  * @brief BFM (Basel Face Model) 68-landmark data for 3DDFA v2 reconstruction.
  *
- * Extracted from 3DDFA_V2 (MIT License, cleardusk/3DDFA_V2).
+ * Extracted from the modified BFM 2009 model shipped with cleardusk/3DDFA_V2.
+ * The 3DDFA_V2 code is MIT, but the face model data is for academic use only;
+ * commercial use requires a license from the University of Basel
+ * (see THIRD_PARTY_NOTICES, section 5.1).
  * Contains: mean face shape, shape/expression basis, parameter normalization.
  */
 

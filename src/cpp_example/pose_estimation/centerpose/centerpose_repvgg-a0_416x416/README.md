@@ -6,7 +6,9 @@ Pose Estimation · `centerpose_repvgg-a0_416x416` · DX-APP C++ example
 
 Pose Estimation model, evaluated on COCOPose.
 
-**Input** 416 × 416 × 3 · **Dataset** COCOPose · **License** MIT · **Quantization** Q-Lite, Q-Pro
+**Input** 416 × 416 × 3 · **Dataset** COCOPose · **License** NVIDIA-NC · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![CenterPose (RepVGG-A0) output](../../../../python_example/pose_estimation/centerpose/centerpose_repvgg-a0_416x416/result.webp)
 
@@ -81,7 +83,9 @@ COCOPose · difference vs Raw in brackets.
 
 ## Source & License
 
-[NVlabs/CenterPose](https://github.com/NVlabs/CenterPose) — MIT (MIT License — https://opensource.org/license/mit) · © NVlabs. Check the upstream license before commercial use.
+[NVlabs/CenterPose](https://github.com/NVlabs/CenterPose) — NVIDIA-NC (NVIDIA Source Code License-NC — research or evaluation use only; see the LICENSE file of the source repository) · © NVlabs. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

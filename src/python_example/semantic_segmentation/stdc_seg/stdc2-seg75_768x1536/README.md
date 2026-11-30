@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/stdc_seg/stdc2-seg75_768x1536/stdc2-seg75_768x1536_sync.py \
   --model assets/models/stdc2-seg75_768x1536.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/semantic_segmentation/stdc_seg/stdc2-seg75_768x1536/st
 ./build.sh --target stdc2-seg75_768x1536_sync   # once
 ./bin/stdc2-seg75_768x1536_sync \
   -m assets/models/stdc2-seg75_768x1536.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ Cityscapes · difference vs Raw in brackets.
 ## Source & License
 
 [MichaelFan01/STDC-Seg](https://github.com/MichaelFan01/STDC-Seg) — MIT (MIT License — https://opensource.org/license/mit) · © MichaelFan01. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

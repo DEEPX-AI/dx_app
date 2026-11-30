@@ -70,7 +70,7 @@ set(DXAPP_POSTPROCESS_INCLUDES
 # =============================================================================
 # Common Libraries
 # =============================================================================
-set(COMMON_LIBS ${OpenCV_LIBS} ${DXRT_LIB})
+set(COMMON_LIBS ${OpenCV_LIBS} ${DXRT_LIB} Threads::Threads)
 
 # Platform-specific filesystem library linking for C++17
 if(NOT STD_FS_NO_LIB_NEEDED)
@@ -307,9 +307,6 @@ if(DXAPP_BUILD_GRAPH_TESTS)
     # dxapp_graph_cli_obj: cli::ProjectArgs, an exported project's command line.
     target_link_libraries(graph_engine_test dxapp_graph_cli_obj dxapp_graph_consumer_obj
         dxapp_graph_obj dxapp_graph_models_obj dxapp_common_obj ${COMMON_LIBS})
-    if(NOT MSVC)
-        target_link_libraries(graph_engine_test pthread)
-    endif()
 endif()
 
 # Plain-assert tests for common/ code outside the graph engine (processors,
@@ -335,9 +332,6 @@ if(DXAPP_BUILD_COMMON_TESTS)
         ${DXAPP_POSTPROCESS_INCLUDES}
     )
     target_link_libraries(common_unit_test ${COMMON_LIBS})
-    if(NOT MSVC)
-        target_link_libraries(common_unit_test pthread)
-    endif()
 endif()
 
 # =============================================================================
@@ -421,9 +415,6 @@ foreach(GRAPH_APP multi_model_graph_sync multi_model_graph_async)
     target_link_libraries(${GRAPH_APP}
         dxapp_graph_cli_obj dxapp_graph_consumer_obj dxapp_graph_obj
         dxapp_graph_models_obj)
-    if(NOT MSVC)
-        target_link_libraries(${GRAPH_APP} pthread)
-    endif()
 endforeach()
 
 # =============================================================================
@@ -503,9 +494,6 @@ function(add_variant_example VARIANT_DIR VARIANT_NAME KIND)
         return()
     endif()
     add_example(${VARIANT_NAME}_${KIND} ${_SRC} "")
-    if(KIND STREQUAL "async" AND NOT MSVC)
-        target_link_libraries(${VARIANT_NAME}_${KIND} pthread)
-    endif()
 endfunction()
 
 # Sources stay under src/cpp_example. These variants are not registered and
@@ -556,9 +544,6 @@ foreach(MULTI_CAT ${_MULTI_CATEGORIES})
 
         if(EXISTS ${_MODEL_DIR}/${MODEL}_async.cpp)
             add_example(${MODEL}_async ${_MODEL_DIR}/${MODEL}_async.cpp "")
-            if(NOT MSVC)
-                target_link_libraries(${MODEL}_async pthread)
-            endif()
         endif()
     endforeach()
 endforeach()

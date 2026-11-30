@@ -632,7 +632,7 @@ inline std::string getDefaultSampleImage(const std::string& taskType,
     if (taskType == "hand_detection")         return "sample/img/sample_hand.jpg";
     if (taskType == "face_alignment")         return "sample/img/sample_face_a1.jpg";
     if (taskType == "instance_segmentation")  return "sample/img/sample_street.jpg";
-    if (taskType == "semantic_segmentation")  return "sample/img/sample_parking.jpg";
+    if (taskType == "semantic_segmentation")  return "sample/img/sample_road.jpg";
     if (taskType == "classification" || taskType == "image_classification")
         return "sample/img/sample_dog.jpg";
     if (taskType == "zero_shot_image_classification") return "sample/img/sample_dog.jpg";
@@ -643,9 +643,9 @@ inline std::string getDefaultSampleImage(const std::string& taskType,
         return "sample/img/sample_person_a1.jpg";
     if (taskType == "low_light_enhancement")  return "sample/img/sample_lowlight.jpg";
     if (taskType == "object_pose_estimation") return "sample/dope/000000.png";
-    if (taskType == "anomaly_detection")      return "sample/img/sample_parking.jpg";
+    if (taskType == "anomaly_detection")      return "sample/img/sample_road.jpg";
     if (taskType == "zero_shot_instance_segmentation") return "sample/img/sample_street.jpg";
-    if (taskType == "depth_estimation")       return "sample/img/sample_parking.jpg";
+    if (taskType == "depth_estimation")       return "sample/img/sample_road.jpg";
     if (taskType == "image_denoising")        return "sample/img/sample_denoising.jpg";
     if (taskType == "image_enhancement")      return "sample/img/sample_lowlight.jpg";
     if (taskType == "embedding")              return "sample/img/face_pair";

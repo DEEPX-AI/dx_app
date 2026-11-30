@@ -6,7 +6,9 @@ Zero-Shot Classification · `clip-img_vit-l14-quickgelu_224x224_dfn2b` · DX-APP
 
 Zero-Shot Classification model, evaluated on ILSVRC2012.
 
-**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** MIT · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** Non-commercial · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![CLIP ViT-L/14 QuickGELU (DFN-2B) output](result.webp)
 
@@ -85,7 +87,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[mlfoundations/open_clip](https://github.com/mlfoundations/open_clip) — MIT (MIT License — https://opensource.org/license/mit) · © mlfoundations. Check the upstream license before commercial use.
+[mlfoundations/open_clip](https://github.com/mlfoundations/open_clip) — Non-commercial (DFN weights (apple/DFN2B-CLIP-ViT-L-14): Apple Machine Learning Research Model license, research purposes — https://huggingface.co/apple/DFN2B-CLIP-ViT-L-14/blob/main/LICENSE; the open_clip code is MIT) · © mlfoundations. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 
