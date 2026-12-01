@@ -6,7 +6,9 @@ Attribute Recognition · `deepmar_resnet50_224x224` · DX-APP C++ example
 
 Attribute Recognition model, evaluated on PETA.
 
-**Input** 224 × 224 × 3 · **Dataset** PETA · **License** MIT · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** PETA · **License** Custom License (Academic Research Only) · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![DeepMAR ResNet-50 output](../../../../python_example/person_attribute/deepmar/deepmar_resnet50_224x224/result.webp)
 
@@ -81,7 +83,9 @@ PETA · difference vs Raw in brackets.
 
 ## Source & License
 
-[dangweili/pedestrian-attribute-recognition-pytorch](https://github.com/dangweili/pedestrian-attribute-recognition-pytorch) — MIT (MIT License — https://opensource.org/license/mit) · © dangweili. Check the upstream license before commercial use.
+[dangweili/pedestrian-attribute-recognition-pytorch](https://github.com/dangweili/pedestrian-attribute-recognition-pytorch) — Custom License (Academic Research Only) (the source repository has no license file; its README states the code should only be used for academic research) · © dangweili. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

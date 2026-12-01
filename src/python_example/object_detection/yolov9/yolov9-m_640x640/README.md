@@ -8,6 +8,8 @@ Object Detection model, evaluated on COCO.
 
 **Input** 640 × 640 × 3 · **Dataset** COCO · **License** GPL-3.0 · **Quantization** Q-Lite, Q-Pro
 
+> **GPL-3.0 model.** The upstream license of this model is the GNU GPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or a product that contains it. See [Source & License](#source--license).
+
 ![YOLOv9-m output](result.webp)
 
 Full card with copy buttons and dark/light theme (open it in a browser; GitHub shows its source): [model.html](model.html)
@@ -84,6 +86,8 @@ COCO · difference vs Raw in brackets.
 ## Source & License
 
 [WongKinYiu/yolov9](https://github.com/WongKinYiu/yolov9) — GPL-3.0 (GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html) · © WongKinYiu. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

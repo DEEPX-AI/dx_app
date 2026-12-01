@@ -6,7 +6,9 @@ Object Detection · `yolov5-x_640x640` · DX-APP C++ example
 
 Object Detection model, evaluated on COCO.
 
-**Input** 640 × 640 × 3 · **Dataset** COCO · **License** GPL-3.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 640 × 640 × 3 · **Dataset** COCO · **License** AGPL-3.0 · **Quantization** Q-Lite, Q-Pro
+
+> **AGPL-3.0 model.** The upstream license of this model is the GNU AGPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or offer it as a network service. See [Source & License](#source--license).
 
 ![Ultralytics YOLOv5-x output](../../../../python_example/object_detection/yolov5/yolov5-x_640x640/result.webp)
 
@@ -81,7 +83,9 @@ COCO · difference vs Raw in brackets.
 
 ## Source & License
 
-[ultralytics/yolov5](https://github.com/ultralytics/yolov5) — GPL-3.0 (GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html) · © Ultralytics. Check the upstream license before commercial use.
+[ultralytics/yolov5](https://github.com/ultralytics/yolov5) — AGPL-3.0 (GNU Affero General Public License v3.0 — https://www.gnu.org/licenses/agpl-3.0.html) · © Ultralytics. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

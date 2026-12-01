@@ -3,6 +3,11 @@ SuperPoint Keypoint Visualizer with inter-frame sparse optical flow tracking.
 
 Ports the PointTracker + draw_tracks from the original Magic Leap SuperPoint
 demo (DeTone & Malisiewicz, 2018) to work with our SuperPointResult format.
+
+Third-party notice: adapted from demo_superpoint.py of
+magicleap/SuperPointPretrainedNetwork, Copyright (c) Magic Leap, Inc.,
+SuperPoint Software License Agreement (academic or non-profit noncommercial
+research use only). See THIRD_PARTY_NOTICES, section 5.2.
 """
 
 import numpy as np

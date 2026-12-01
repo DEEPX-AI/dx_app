@@ -81,7 +81,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[openai/CLIP](https://github.com/openai/CLIP) — MIT (MIT License — https://opensource.org/license/mit) · © openai. Check the upstream license before commercial use.
+[mlfoundations/open_clip](https://github.com/mlfoundations/open_clip) — MIT (MIT License — https://opensource.org/license/mit) · © mlfoundations. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

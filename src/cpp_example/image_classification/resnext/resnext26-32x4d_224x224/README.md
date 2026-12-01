@@ -6,7 +6,7 @@ Classification · `resnext26-32x4d_224x224` · DX-APP C++ example
 
 Classification model, evaluated on ImageNet (ILSVRC2012).
 
-**Input** 224 × 224 × 3 · **Dataset** ImageNet (ILSVRC2012) · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** ImageNet (ILSVRC2012) · **License** MIT · **Quantization** Q-Lite, Q-Pro
 
 ![ResNeXt-26 (32x4d) output](../../../../python_example/image_classification/resnext/resnext26-32x4d_224x224/result.webp)
 
@@ -81,7 +81,9 @@ ImageNet (ILSVRC2012) · difference vs Raw in brackets.
 
 ## Source & License
 
-[pytorch/vision](https://github.com/pytorch/vision) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © pytorch. Check the upstream license before commercial use.
+[osmr/imgclsmob](https://github.com/osmr/imgclsmob) — MIT (MIT License — https://opensource.org/license/mit) · © osmr. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

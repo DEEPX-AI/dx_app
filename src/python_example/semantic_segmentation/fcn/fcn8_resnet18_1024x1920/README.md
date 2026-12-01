@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/fcn/fcn8_resnet18_1024x1920/fcn8_resnet18_1024x1920_sync.py \
   --model assets/models/fcn8_resnet18_1024x1920.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/semantic_segmentation/fcn/fcn8_resnet18_1024x1920/fcn8
 ./build.sh --target fcn8_resnet18_1024x1920_sync   # once
 ./bin/fcn8_resnet18_1024x1920_sync \
   -m assets/models/fcn8_resnet18_1024x1920.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -83,7 +83,9 @@ Cityscapes · difference vs Raw in brackets.
 
 ## Source & License
 
-[pytorch/vision](https://github.com/pytorch/vision) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © pytorch. Check the upstream license before commercial use.
+[open-mmlab/mmsegmentation](https://github.com/open-mmlab/mmsegmentation) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © OpenMMLab. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

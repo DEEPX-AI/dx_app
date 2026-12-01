@@ -40,7 +40,7 @@ target_include_directories(_dx_graph PRIVATE ${OpenCV_INCLUDE_DIRS} ${PROJECT_RO
     ${PROJECT_ROOT}/src/utility/ ${CPP_EXAMPLE_DIR} ${CPP_EXAMPLE_DIR}/common/processors
     ${DXAPP_POSTPROCESS_INCLUDES})
 target_link_libraries(_dx_graph PRIVATE dxapp_graph_consumer_obj dxapp_graph_obj
-    dxapp_graph_models_obj dxapp_common_obj ${COMMON_LIBS} pthread)
+    dxapp_graph_models_obj dxapp_common_obj ${COMMON_LIBS})
 set_target_properties(_dx_graph PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${DX_GRAPH_PACKAGE_DIR})
 
 # The package's pure-Python files. Copied by a build rule rather than

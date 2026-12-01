@@ -81,7 +81,9 @@ WiderFace · difference vs Raw in brackets.
 
 ## Source & License
 
-[deepinsight/insightface](https://github.com/deepinsight/insightface) — MIT (MIT License — https://opensource.org/license/mit) · © InsightFace. Check the upstream license before commercial use.
+[biubug6/Pytorch_Retinaface](https://github.com/biubug6/Pytorch_Retinaface) — MIT (MIT License — https://opensource.org/license/mit) · © biubug6. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

@@ -7,7 +7,7 @@
   "input_height": 480,
   "image_only": true,
   "registry_image_only": true,
-  "default_image": "sample/img/sample_street.jpg",
+  "default_image": "sample/dope/000000.png",
   "default_video": "assets/videos/snowboard.mp4",
   "zoo_canonical": true,
   "published": true,

@@ -6,7 +6,7 @@ Classification · `ghostnet_224x224` · DX-APP C++ example
 
 Classification model, evaluated on ILSVRC2012.
 
-**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** No License · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** ILSVRC2012 · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
 
 ![GhostNet output](../../../../python_example/image_classification/ghostnet/ghostnet_224x224/result.webp)
 
@@ -81,7 +81,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[huawei-noah/Efficient-AI-Backbones](https://github.com/huawei-noah/Efficient-AI-Backbones) — No License (No license declared by the source repository (all rights reserved by default)) · © huawei-noah. Check the upstream license before commercial use.
+[huawei-noah/Efficient-AI-Backbones/tree/master/ghostnet_pytorch](https://github.com/huawei-noah/Efficient-AI-Backbones/tree/master/ghostnet_pytorch) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © huawei-noah. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

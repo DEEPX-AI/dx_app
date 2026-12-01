@@ -6,7 +6,7 @@ Classification · `resnet18_224x224_brecq` · DX-APP C++ example
 
 Classification model, evaluated on ILSVRC2012.
 
-**Input** 224 × 224 · **Dataset** ILSVRC2012 · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 · **Dataset** ILSVRC2012 · **License** MIT · **Quantization** Q-Lite, Q-Pro
 
 ![ResNet-18 (BRECQ) output](../../../../python_example/image_classification/resnet/resnet18_224x224_brecq/result.webp)
 
@@ -79,7 +79,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[yhhhli/BRECQ](https://github.com/yhhhli/BRECQ) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © yhhhli. Check the upstream license before commercial use.
+[yhhhli/BRECQ](https://github.com/yhhhli/BRECQ) — MIT (MIT License — https://opensource.org/license/mit) · © yhhhli. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

@@ -6,7 +6,9 @@ Embedding · `arcface_mobilefacenet_112x112` · DX-APP Python example
 
 Embedding model, evaluated on LFW.
 
-**Input** 112 × 112 × 3 · **Dataset** LFW · **License** MIT · **Quantization** Q-Lite, Q-Pro
+**Input** 112 × 112 × 3 · **Dataset** LFW · **License** InsightFace Model License (Non-Commercial Research) · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (see the upstream terms). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![ArcFace MobileFaceNet output](result.webp)
 
@@ -83,7 +85,9 @@ LFW · difference vs Raw in brackets.
 
 ## Source & License
 
-[deepinsight/insightface](https://github.com/deepinsight/insightface) — MIT (MIT License — https://opensource.org/license/mit) · © InsightFace. Check the upstream license before commercial use.
+[deepinsight/insightface](https://github.com/deepinsight/insightface) — InsightFace Model License (Non-Commercial Research) (InsightFace pretrained models are provided for non-commercial research purposes; the InsightFace code is MIT — see the source repository) · © InsightFace. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

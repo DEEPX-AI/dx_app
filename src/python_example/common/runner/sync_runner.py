@@ -215,7 +215,7 @@ def _parse_loop_value(args) -> int:
 # ======================================================================
 
 _IMG_STREET = "sample/img/sample_street.jpg"
-_IMG_PARKING = "sample/img/sample_parking.jpg"
+_IMG_ROAD = "sample/img/sample_road.jpg"
 # Super-resolution needs a genuinely low-resolution input, otherwise the upscaled
 # output is indistinguishable from the source. The right size depends on the
 # model's scale factor: ESPCN (x2/x3/x4) reads a 275x150 crop, Real-ESRGAN
@@ -256,7 +256,7 @@ _DEFAULT_SAMPLE_IMAGE = {
     "hand_landmark":          "sample/img/sample_hand.jpg",
     "face_alignment":         "sample/img/sample_face_a1.jpg",
     "instance_segmentation":  _IMG_STREET,
-    "semantic_segmentation":  _IMG_PARKING,
+    "semantic_segmentation":  _IMG_ROAD,
     "classification":         "sample/img/sample_dog.jpg",
     "image_classification":   "sample/img/sample_dog.jpg",
     "oriented_object_detection": "sample/img/sample_airport_satellite_view.png",
@@ -271,7 +271,7 @@ _DEFAULT_SAMPLE_IMAGE = {
     "low_light_enhancement":  "sample/img/sample_lowlight.jpg",
     "zero_shot_image_classification": "sample/img/sample_dog.jpg",
     "zero_shot_instance_segmentation": _IMG_STREET,
-    "depth_estimation":       _IMG_PARKING,
+    "depth_estimation":       _IMG_ROAD,
     "image_denoising":        "sample/img/sample_denoising.jpg",
     "super_resolution":       _IMG_LOWRES_275x150,
     "image_enhancement":      "sample/img/sample_lowlight.jpg",
@@ -281,12 +281,12 @@ _DEFAULT_SAMPLE_IMAGE = {
     "ppu":                    _IMG_STREET,
     "keypoint_detection":     _IMG_STREET,
     "object_pose_estimation": "sample/dope/000000.png",
-    "panoptic_driving_perception": _IMG_PARKING,
+    "panoptic_driving_perception": _IMG_ROAD,
     "3d_object_detection":    "sample/kitti/velodyne/000049.bin",
     # No industrial-defect sample ships with dx_app, and these models produce a
     # feature response for any input, so a structured scene is the honest default
     # rather than a stand-in that implies a defect dataset is bundled.
-    "anomaly_detection":      _IMG_PARKING,
+    "anomaly_detection":      _IMG_ROAD,
 }
 
 # Per-model sample image overrides, applied ahead of the task default.

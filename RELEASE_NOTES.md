@@ -1,5 +1,21 @@
 # RELEASE_NOTES
 
+## DX-APP v3.3.1 / 2026-11-27
+
+### 1. Changed
+- `download_models.py` asks for a y/n acknowledgement of the model license notice before downloading on a terminal.
+- Model license labels now follow the upstream license of the model weights rather than the source code.
+- Sample images that cannot be redistributed are replaced: `sample/ILSVRC2012` → `sample/coco`, `sample_parking.jpg` → `sample_road.jpg`, `sample_baggage_cart_airport.jpg` → `sample_suitcase.jpg`, and new `sample_denoising.jpg`, `sample_dark_room.jpg`, `sample_lowlight.jpg`
+- Remove `docs/` and `tests/` from the DX-APP release package (the manuals now live on the DEEPX Tech Docs site)
+
+### 2. Fixed
+- None
+
+### 3. Added
+- `THIRD_PARTY_NOTICES`, a License column in `MODELS.md`, and license notes in the example READMEs and model cards
+
+---
+
 ## DX-APP v3.3.0 / 2026-10-23
 
 ### 1. Changed

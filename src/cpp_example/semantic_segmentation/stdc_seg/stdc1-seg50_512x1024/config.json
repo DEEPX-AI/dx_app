@@ -7,7 +7,7 @@
   "input_height": 512,
   "image_only": false,
   "registry_image_only": false,
-  "default_image": "sample/img/sample_parking.jpg",
+  "default_image": "sample/img/sample_road.jpg",
   "default_video": "assets/videos/blackbox-city-road.mp4",
   "zoo_canonical": false,
   "published": true,

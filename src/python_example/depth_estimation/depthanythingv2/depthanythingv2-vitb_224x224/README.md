@@ -6,7 +6,9 @@ Depth Estimation · `depthanythingv2-vitb_224x224` · DX-APP Python example
 
 Depth Estimation model, evaluated on NYUDepthv2.
 
-**Input** 224 × 224 × 3 · **Dataset** NYUDepthv2 · **License** CC BY-NC 4.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** NYUDepthv2 · **License** CC-BY-NC-4.0 · **Quantization** Q-Lite, Q-Pro
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (CC-BY-NC-4.0). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 ![Depth-Anything-V2-ViT-B output](result.webp)
 
@@ -26,7 +28,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/depth_estimation/depthanythingv2/depthanythingv2-vitb_224x224/depthanythingv2-vitb_224x224_sync.py \
   --model assets/models/depthanythingv2-vitb_224x224.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_kitchen.jpg
 ```
 
 **C++**
@@ -35,7 +37,7 @@ python src/python_example/depth_estimation/depthanythingv2/depthanythingv2-vitb_
 ./build.sh --target depthanythingv2-vitb_224x224_sync   # once
 ./bin/depthanythingv2-vitb_224x224_sync \
   -m assets/models/depthanythingv2-vitb_224x224.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_kitchen.jpg
 ```
 
 ## Accuracy
@@ -83,7 +85,9 @@ NYUDepthv2 · difference vs Raw in brackets.
 
 ## Source & License
 
-[DepthAnything/Depth-Anything-V2](https://github.com/DepthAnything/Depth-Anything-V2) — CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/) · © DepthAnything. Check the upstream license before commercial use.
+[DepthAnything/Depth-Anything-V2](https://github.com/DepthAnything/Depth-Anything-V2) — CC-BY-NC-4.0 (Depth-Anything-V2 Base/Large weights: Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/; the code is Apache-2.0) · © DepthAnything. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

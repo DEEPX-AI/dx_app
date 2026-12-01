@@ -6,7 +6,9 @@ Object Detection · `efficientdet-d1_640x640` · DX-APP Python example
 
 Object Detection model, evaluated on COCO.
 
-**Input** 640 × 640 × 3 · **Dataset** COCO · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 640 × 640 × 3 · **Dataset** COCO · **License** LGPL-3.0 · **Quantization** Q-Lite, Q-Pro
+
+> **LGPL-3.0 model.** The upstream license of this model is the GNU LGPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or a product that contains it. See [Source & License](#source--license).
 
 ![EfficientDet-D1 output](result.webp)
 
@@ -85,7 +87,9 @@ COCO · difference vs Raw in brackets.
 
 ## Source & License
 
-[google/automl/tree/master/efficientdet](https://github.com/google/automl/tree/master/efficientdet) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © Google. Check the upstream license before commercial use.
+[zylo117/Yet-Another-EfficientDet-Pytorch](https://github.com/zylo117/Yet-Another-EfficientDet-Pytorch) — LGPL-3.0 (GNU Lesser General Public License v3.0 — https://www.gnu.org/licenses/lgpl-3.0.html) · © zylo117. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

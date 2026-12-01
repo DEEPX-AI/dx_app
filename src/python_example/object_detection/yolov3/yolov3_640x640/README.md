@@ -6,7 +6,7 @@ Object Detection · `yolov3_640x640` · DX-APP Python example
 
 Object Detection model, evaluated on COCO 2017.
 
-**Input** 640 × 640 × 3 · **Dataset** COCO 2017 · **License** Public Domain · **Quantization** Q-Lite, Q-Pro
+**Input** 640 × 640 × 3 · **Dataset** COCO 2017 · **License** YOLO License · **Quantization** Q-Lite, Q-Pro
 
 ![YOLOv3 Darknet (640x640) output](result.webp)
 
@@ -83,7 +83,9 @@ COCO 2017 · difference vs Raw in brackets.
 
 ## Source & License
 
-[AlexeyAB/darknet](https://github.com/AlexeyAB/darknet) — Public Domain (Public domain dedication — Darknet "YOLO LICENSE" (no rights reserved)) · © AlexeyAB. Check the upstream license before commercial use.
+[AlexeyAB/darknet](https://github.com/AlexeyAB/darknet) — YOLO License (Darknet "YOLO LICENSE": public domain, no restrictions — see the LICENSE file of the source repository) · © AlexeyAB. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

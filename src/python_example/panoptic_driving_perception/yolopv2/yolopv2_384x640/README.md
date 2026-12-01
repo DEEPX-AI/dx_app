@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/panoptic_driving_perception/yolopv2/yolopv2_384x640/yolopv2_384x640_sync.py \
   --model assets/models/yolopv2_384x640.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/panoptic_driving_perception/yolopv2/yolopv2_384x640/yo
 ./build.sh --target yolopv2_384x640_sync   # once
 ./bin/yolopv2_384x640_sync \
   -m assets/models/yolopv2_384x640.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -83,7 +83,9 @@ BDD100K · difference vs Raw in brackets.
 
 ## Source & License
 
-[hustvl/YOLOP](https://github.com/hustvl/YOLOP) — MIT (MIT License — https://opensource.org/license/mit) · © hustvl. Check the upstream license before commercial use.
+[CAIC-AD/YOLOPv2](https://github.com/CAIC-AD/YOLOPv2) — MIT (MIT License — https://opensource.org/license/mit) · © CAIC-AD. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

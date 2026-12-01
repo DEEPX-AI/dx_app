@@ -1,0 +1,245 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+============================================
+
+DX-APP (DEEPX application examples) is licensed under the DEEPX license in
+LICENSE. It incorporates or redistributes the third-party components listed
+below, each under its own license.
+
+  1. Bundled source code
+  2. Libraries used but not bundled
+  3. Sample data shipped in sample/
+  4. Sample models (.dxnn)
+  5. Third-party material under restricted terms
+
+NOTE: some third-party material is limited to non-commercial, research or
+evaluation use by its original licensor. See sections 3 to 5.
+
+-------------------------------------------------------------------------------
+1. Bundled source code
+-------------------------------------------------------------------------------
+
+1.1 cxxopts  (extern/cxxopts.hpp)
+    License: MIT
+    Copyright (c) 2014-2022 Jarryd Beck
+
+1.2 JSON for Modern C++ / nlohmann::json
+    (src/cpp_example/common/third_party/nlohmann_json.hpp)
+    License: MIT
+    Copyright (c) 2013-2023 Niels Lohmann <https://nlohmann.me>
+    The single header also contains code from the following projects, whose
+    notices are retained in the file:
+      - Grisu2 (dtoa)            MIT,        Copyright (c) 2009 Florian Loitsch
+      - UTF-8 decoder            MIT,        Copyright (c) 2008-2009 Bjoern Hoehrmann
+      - Hedley                   CC0-1.0,    Copyright (c) 2016-2021 Evan Nemerson
+      - Abseil (portions)        Apache-2.0, Copyright 2018 The Abseil Authors
+
+MIT License (applies to 1.1 and 1.2):
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+
+The Apache License 2.0 text is available at
+https://www.apache.org/licenses/LICENSE-2.0 ; CC0-1.0 at
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+-------------------------------------------------------------------------------
+2. Libraries used but not bundled
+-------------------------------------------------------------------------------
+
+The following are linked dynamically or installed by the user and are NOT
+redistributed in this repository:
+
+  - OpenCV (C++)          Apache-2.0
+  - opencv-python         Apache-2.0 (the PyPI wheel bundles FFmpeg and Qt
+                          builds under LGPL; see the package's own notices)
+  - numpy                 BSD-3-Clause
+  - DX-RT                 DEEPX Proprietary
+
+install.sh downloads and installs system packages from the OS distribution on
+the user's machine (for example FFmpeg, x264, GStreamer, GTK). DEEPX does not
+redistribute them. Some of these packages are licensed under the GPL or LGPL.
+If you redistribute a built DX-APP binary, a container image or a device image
+that contains them, you are responsible for complying with their licenses.
+
+-------------------------------------------------------------------------------
+3. Sample data shipped in sample/
+-------------------------------------------------------------------------------
+
+Sample data is provided for evaluation and demonstration only. DEEPX does not
+claim ownership of third-party data and grants no rights to it; the original
+terms below apply. Unless a license below permits it, do not use it in a
+commercial product or redistribute it without permission from the original
+rights holders.
+
+  sample/kitti/
+      Frames 000049 and 000535 (image_2, velodyne, calib, label_2) of the
+      KITTI Vision Benchmark Suite, Karlsruhe Institute of Technology and
+      Toyota Technological Institute at Chicago.
+      License: CC BY-NC-SA 3.0 (non-commercial, share-alike),
+      https://creativecommons.org/licenses/by-nc-sa/3.0/
+      https://www.cvlibs.net/datasets/kitti/
+
+  sample/coco/
+      Four photographs of the COCO 2017 validation set, used as distributed
+      in COCO. Each is licensed by its author under CC BY 2.0
+      (https://creativecommons.org/licenses/by/2.0/). See
+      sample/coco/SOURCE.md.
+        0.jpeg  COCO 000000252332, "Gordes - Stop sign" by Elliott Brown
+                https://www.flickr.com/photos/ell-r-brown/5836914735/
+        1.jpeg  COCO 000000232489, "Best pizza in the world, @Coccina2go :)"
+                by Angela Antunes (Flickr: photo_blackangel)
+                https://www.flickr.com/photos/photo_blackangel/7163918053/
+        2.jpeg  COCO 000000290833, "zebras, big and small" by popofatticus
+                https://www.flickr.com/photos/barretthall/169854910/
+        3.jpeg  COCO 000000234660, "Kyushu Shinkansen" by Karl Baron
+                https://www.flickr.com/photos/kalleboo/9244258043/
+
+  sample/vpr/
+      Toy dataset of gmberton/VPR-methods-evaluation (repository license: MIT,
+      Copyright (c) 2023 Gabriele Berton). See sample/vpr/SOURCE.md.
+
+  sample/img/  -- third-party images (see sample/img/SOURCE.md)
+      Photographs of the COCO 2017 dataset (https://cocodataset.org), used
+      as distributed in COCO. Each is licensed by its author under
+      CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/). See also
+      https://cocodataset.org/#termsofuse
+        sample_kitchen.jpg  COCO 000000397133, "Kitchen"
+                by Maggie Stephens
+                https://www.flickr.com/photos/maggiew/6255196340/
+        sample_dark_room.jpg  COCO 000000022360, "Untitled"
+                by The Integer Club
+                https://www.flickr.com/photos/integer_club/8615700341/
+        sample_lowlight.jpg  COCO 000000412551, "Untitled"
+                by David Mican
+                https://www.flickr.com/photos/davidmican/41875162/
+        sample_suitcase.jpg  COCO 000000513505, "outdated"
+                by Taz (Flickr: sporkist)
+                https://www.flickr.com/photos/sporkist/143198576/
+      sample_street.jpg, sample_horse.jpg
+          data/dog.jpg and data/horses.jpg of the Darknet YOLO demo
+          (https://github.com/pjreddie/darknet).
+      sample_road.jpg
+          Front camera image of frame 065838 of the Zenseact Open Dataset
+          (ZOD) Frames. Copyright (C) 2022 Zenseact AB.
+          License: CC BY-SA 4.0,
+          https://creativecommons.org/licenses/by-sa/4.0/
+          https://zod.zenseact.com/license/
+          Changes: fisheye projection rectified, resized, cropped to
+          1080x540 and encoded as JPEG. The result.webp images of the
+          examples that show this image are adaptations of it under the
+          same license.
+          Notice required by Zenseact AB:
+          "For this dataset, Zenseact AB has taken all reasonable measures
+          to remove all personally identifiable information, including
+          faces and license plates. To the extent that you like to request
+          removal of specific images from the dataset, please contact
+          privacy@zenseact.com."
+      sample_dog.jpg
+          Resized "Taka Shiba.jpg", Wikimedia Commons; released into the public
+          domain by its author.
+          https://commons.wikimedia.org/wiki/File:Taka_Shiba.jpg
+      sample_hand.jpg
+          Third-party image (source: clipart-library.com).
+
+  sample/img/  -- generated demo images (no third-party dataset source)
+      sample_lowres165x90.png, sample_lowres275x150.png,
+      sample_face.jpg, sample_face_a1.jpg, sample_face_a2.jpg,
+      sample_face_b.jpg, face_pair/*, sample_person_a1.jpg,
+      sample_person_a2.jpg, sample_person_b.jpg, person_pair/*,
+      sample_crowd.jpg, sample_people.jpg, sample_airport_satellite_view.png,
+      sample_driver_monitoring.png,
+      sample_denoising.jpg (grayscale crop of sample_face.jpg with Gaussian
+      noise added)
+
+  sample/reid/
+      Crops of the generated person images in sample/img/ (sample_crowd,
+      sample_people, sample_person_a1, sample_person_a2, sample_person_b).
+
+  sample/dope/
+      000000.png, 000001.png, 000003.png: synthetic images rendered by DEEPX
+      with the data generation scripts of NVlabs/Deep_Object_Pose
+      (BlenderProc), using the "Ketchup" 3D model of the NVIDIA HOPE
+      dataset (Copyright (C) 2021 NVIDIA Corporation, CC BY-NC-SA 4.0,
+      https://github.com/swtyree/hope-dataset) and the background image
+      data_generation/backgrounds/messy_office.png of
+      NVlabs/Deep_Object_Pose.
+      License of the HOPE model:
+      https://creativecommons.org/licenses/by-nc-sa/4.0/
+      License of NVlabs/Deep_Object_Pose: NVIDIA Source Code License
+      (non-commercial: research or evaluation use only),
+      https://github.com/NVlabs/Deep_Object_Pose/blob/master/license.md
+      See sample/dope/SOURCE.md, which includes that license.
+
+  sample/gallery/*.bin
+      Feature databases computed by DEEPX from the images above
+      (reid_* from sample/reid/, retrieval_* from sample/coco/ and
+      sample/img/, vpr_* from sample/vpr/). The terms of the source images
+      apply.
+
+-------------------------------------------------------------------------------
+4. Sample models (.dxnn)
+-------------------------------------------------------------------------------
+
+Sample models downloaded by setup_sample_models.sh are compiled from third-party
+projects. The license given for each model is stated on the basis of the model
+WEIGHTS: it is the upstream license of the weights the .dxnn is compiled from,
+not that of the model's source code. Where a source licenses its code and its
+weights differently, the weights' license is shown. It is given for reference
+and is separate from the DX-APP source license:
+
+  - AGPL-3.0 / GPL-3.0 / LGPL-3.0 models: check the copyleft obligations before
+    you distribute the model (AGPL-3.0: or offer it as a network service).
+  - Models limited to non-commercial or research use (CC-BY-NC-4.0,
+    InsightFace Model License (Non-Commercial Research), NVIDIA Source
+    Code License-NC, Magic Leap Custom License (Academic/Noncommercial),
+    Custom License (Academic Research Only), Apple Machine Learning
+    Research Model License): check the upstream terms before any
+    commercial use.
+
+The license of each model is listed in MODELS.md and in each example README
+("License" and "Source & License"). The names and values follow the
+Weights license of the DX-ModelZoo MODEL_LICENSES.md.
+
+-------------------------------------------------------------------------------
+5. Third-party material under restricted terms
+-------------------------------------------------------------------------------
+
+The following material comes from sources whose terms limit use to
+non-commercial, academic or research purposes. It is provided for evaluation
+and demonstration only. DEEPX grants no rights to it; check the original
+terms before any other use.
+
+5.1 3D face model data for the 3DDFA_V2 example
+    (src/cpp_example/common/processors/bfm_68_data.hpp,
+     src/python_example/common/processors/_bfm_data.py)
+    68-landmark subset (mean shape, shape and expression bases, parameter
+    normalization) of the modified Basel Face Model 2009 distributed with
+    cleardusk/3DDFA_V2. The 3DDFA_V2 code is MIT; per its bfm/readme.md the
+    face model is for academic use only and commercial use requires a license
+    from the University of Basel.
+    https://github.com/cleardusk/3DDFA_V2
+    https://faces.dmi.unibas.ch/bfm/
+
+5.2 SuperPoint keypoint tracking and track drawing
+    (src/python_example/common/visualizers/superpoint_visualizer.py,
+     src/cpp_example/keypoint_detection/superpoint/superpoint_480x640/factory/superpoint_tracker.hpp)
+    Ported from the PointTracker of demo_superpoint.py in
+    magicleap/SuperPointPretrainedNetwork, Copyright (c) Magic Leap, Inc.
+    SuperPoint Software License Agreement: academic or non-profit
+    organization noncommercial research use only.
+    https://github.com/magicleap/SuperPointPretrainedNetwork
