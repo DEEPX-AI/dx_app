@@ -8,6 +8,8 @@ Depth Estimation model, evaluated on NYUDepthv2.
 
 **Input** 320 × 256 × 3 · **Dataset** NYUDepthv2 · **License** GPL-3.0 · **Quantization** Q-Lite, Q-Pro
 
+> **GPL-3.0 model.** The upstream license of this model is the GNU GPL-3.0, which is separate from the DX-APP source license. Check its obligations before you distribute the model or a product that contains it. See [Source & License](#source--license).
+
 ![SC-DepthV3 output](../../../../python_example/depth_estimation/scdepthv3/scdepthv3_256x320/result.webp)
 
 Full card with copy buttons and dark/light theme (open it in a browser; GitHub shows its source): [model.html](../../../../python_example/depth_estimation/scdepthv3/scdepthv3_256x320/model.html)
@@ -27,7 +29,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target scdepthv3_256x320_sync   # once
 ./bin/scdepthv3_256x320_sync \
   -m assets/models/scdepthv3_256x320.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_kitchen.jpg
 ```
 
 **Python**
@@ -35,7 +37,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/depth_estimation/scdepthv3/scdepthv3_256x320/scdepthv3_256x320_sync.py \
   --model assets/models/scdepthv3_256x320.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_kitchen.jpg
 ```
 
 ## Accuracy
@@ -82,6 +84,8 @@ NYUDepthv2 · difference vs Raw in brackets.
 ## Source & License
 
 [JiawangBian/sc_depth_pl](https://github.com/JiawangBian/sc_depth_pl) — GPL-3.0 (GNU General Public License v3.0 — https://www.gnu.org/licenses/gpl-3.0.html) · © JiawangBian. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

@@ -83,7 +83,9 @@ BSD100 · difference vs Raw in brackets.
 
 ## Source & License
 
-[xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — BSD-3-Clause (BSD 3-Clause License — https://opensource.org/license/bsd-3-clause) · © xinntao. Check the upstream license before commercial use.
+[ai-forever/Real-ESRGAN](https://github.com/ai-forever/Real-ESRGAN) — BSD-3-Clause (BSD 3-Clause License — https://opensource.org/license/bsd-3-clause) · © ai-forever. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

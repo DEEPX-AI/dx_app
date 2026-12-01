@@ -1,4 +1,8 @@
 """BFM 68-landmark data for 3DDFA v2 (auto-generated, do not edit)."""
+# Third-party notice: extracted from the modified Basel Face Model 2009 shipped
+# with cleardusk/3DDFA_V2. The 3DDFA_V2 code is MIT, but the face model data is
+# for academic use only; commercial use requires a license from the University
+# of Basel. See THIRD_PARTY_NOTICES, section 5.1.
 import base64, io, zlib, numpy as np
 
 _BFM_B64 = (

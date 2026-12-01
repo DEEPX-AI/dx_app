@@ -27,7 +27,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ./build.sh --target fastdepth_224x224_sync   # once
 ./bin/fastdepth_224x224_sync \
   -m assets/models/fastdepth_224x224.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_kitchen.jpg
 ```
 
 **Python**
@@ -35,7 +35,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/depth_estimation/fastdepth/fastdepth_224x224/fastdepth_224x224_sync.py \
   --model assets/models/fastdepth_224x224.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_kitchen.jpg
 ```
 
 ## Accuracy
@@ -82,6 +82,8 @@ NYU Depth V2 · difference vs Raw in brackets.
 ## Source & License
 
 [dwofk/fast-depth](https://github.com/dwofk/fast-depth) — MIT (MIT License — https://opensource.org/license/mit) · © dwofk. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

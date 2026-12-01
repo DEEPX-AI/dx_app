@@ -6,7 +6,7 @@ Classification · `efficientformerv2-l_224x224` · DX-APP Python example
 
 Classification model, evaluated on ImageNet.
 
-**Input** 224 × 224 × 3 · **Dataset** ImageNet · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 224 × 224 × 3 · **Dataset** ImageNet · **License** MIT · **Quantization** Q-Lite, Q-Pro
 
 ![EfficientFormerV2-L output](result.webp)
 
@@ -83,7 +83,9 @@ ImageNet · difference vs Raw in brackets.
 
 ## Source & License
 
-[snap-research/EfficientFormer](https://github.com/snap-research/EfficientFormer) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © Snap Research. Check the upstream license before commercial use.
+[snap-research/EfficientFormer](https://github.com/snap-research/EfficientFormer) — MIT (MIT License — https://opensource.org/license/mit) · © Snap Research. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

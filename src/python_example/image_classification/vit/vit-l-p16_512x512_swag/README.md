@@ -6,7 +6,9 @@ Classification · `vit-l-p16_512x512_swag` · DX-APP Python example
 
 Classification model, evaluated on ILSVRC2012.
 
-**Input** 512 × 512 × 3 · **Dataset** ILSVRC2012 · **License** BSD-3-Clause · **Quantization** Q-Lite
+**Input** 512 × 512 × 3 · **Dataset** ILSVRC2012 · **License** CC-BY-NC-4.0 · **Quantization** Q-Lite
+
+> **Non-commercial model.** The upstream license of this model allows non-commercial use only (CC-BY-NC-4.0). Check the upstream terms before any commercial use. See [Source & License](#source--license).
 
 Full card with copy buttons and dark/light theme (open it in a browser; GitHub shows its source): [model.html](model.html)
 
@@ -81,7 +83,9 @@ ILSVRC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[https://pytorch.org/vision/stable/models/generated/torchvision.models.vit_l_16.html#torchvision.models.vit_l_16](https://pytorch.org/vision/stable/models/generated/torchvision.models.vit_l_16.html#torchvision.models.vit_l_16) — BSD-3-Clause (BSD 3-Clause License — https://opensource.org/license/bsd-3-clause) · © PyTorch (Torch Contributors). Check the upstream license before commercial use.
+[https://pytorch.org/vision/stable/models/generated/torchvision.models.vit_l_16.html](https://pytorch.org/vision/stable/models/generated/torchvision.models.vit_l_16.html) — CC-BY-NC-4.0 (SWAG weights (facebookresearch/SWAG): Creative Commons Attribution-NonCommercial 4.0 — https://creativecommons.org/licenses/by-nc/4.0/; the torchvision code is BSD-3-Clause) · © PyTorch (Torch Contributors). Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

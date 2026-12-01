@@ -551,7 +551,7 @@ print(f"PASS: Postprocessor matches — {registry_key} → {actual_class}")
 | object_detection | `sample/img/sample_dog.jpg` | >= 1 (dog, bicycle, etc.) |
 | face_detection | `sample/img/sample_face.jpg` | >= 1 face |
 | pose_estimation | `sample/img/sample_people.jpg` | >= 1 person |
-| classification | `sample/ILSVRC2012/0.jpeg` | top_k >= 1 |
+| classification | `sample/coco/0.jpeg` | top_k >= 1 |
 | instance_segmentation | `sample/img/sample_street.jpg` | >= 1 instance |
 | semantic_segmentation | `sample/img/sample_street.jpg` | non-empty mask |
 | obb_detection | `sample/dota8_test/P0177.png` | >= 1 oriented bbox |

@@ -38,12 +38,7 @@ if(CCACHE_PROGRAM)
     message(STATUS "Using ccache: ${CCACHE_PROGRAM}")
 endif()
 
-# Provide portable thread target; on MSVC supply a stub for existing pthread links
 find_package(Threads REQUIRED)
-if(MSVC AND NOT TARGET pthread)
-    add_library(pthread INTERFACE)
-    target_link_libraries(pthread INTERFACE Threads::Threads)
-endif()
 
 if (MSVC)
     if (DEFINED ENV{WindowsSdkDir})

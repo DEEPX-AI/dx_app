@@ -6,7 +6,7 @@ Semantic Segmentation · `deeplabv3-resnet101_512x512` · DX-APP Python example
 
 Semantic Segmentation model, evaluated on PascalVOC2012.
 
-**Input** 512 × 512 × 3 · **Dataset** PascalVOC2012 · **License** Apache-2.0 · **Quantization** Q-Lite, Q-Pro
+**Input** 512 × 512 × 3 · **Dataset** PascalVOC2012 · **License** BSD-3-Clause · **Quantization** Q-Lite, Q-Pro
 
 ![DeepLabV3 (ResNet-101) output](result.webp)
 
@@ -26,7 +26,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/semantic_segmentation/deeplabv3/deeplabv3-resnet101_512x512/deeplabv3-resnet101_512x512_sync.py \
   --model assets/models/deeplabv3-resnet101_512x512.dxnn \
-  --image sample/img/sample_parking.jpg
+  --image sample/img/sample_road.jpg
 ```
 
 **C++**
@@ -35,7 +35,7 @@ python src/python_example/semantic_segmentation/deeplabv3/deeplabv3-resnet101_51
 ./build.sh --target deeplabv3-resnet101_512x512_sync   # once
 ./bin/deeplabv3-resnet101_512x512_sync \
   -m assets/models/deeplabv3-resnet101_512x512.dxnn \
-  -i sample/img/sample_parking.jpg
+  -i sample/img/sample_road.jpg
 ```
 
 ## Accuracy
@@ -83,7 +83,9 @@ PascalVOC2012 · difference vs Raw in brackets.
 
 ## Source & License
 
-[pytorch/vision](https://github.com/pytorch/vision) — Apache-2.0 (Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0) · © pytorch. Check the upstream license before commercial use.
+[pytorch/vision](https://github.com/pytorch/vision) — BSD-3-Clause (BSD 3-Clause License — https://opensource.org/license/bsd-3-clause) · © pytorch. Check the upstream license before commercial use.
+
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
 
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 

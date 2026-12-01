@@ -83,6 +83,8 @@ KITTI · difference vs Raw in brackets.
 
 [maudzung/SFA3D](https://github.com/maudzung/SFA3D) — MIT (MIT License — https://opensource.org/license/mit) · © maudzung. Check the upstream license before commercial use.
 
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
+
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 
 ---

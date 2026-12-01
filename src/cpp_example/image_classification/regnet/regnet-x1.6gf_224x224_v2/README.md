@@ -83,6 +83,8 @@ ImageNet · difference vs Raw in brackets.
 
 [pytorch/vision](https://github.com/pytorch/vision) — BSD-3-Clause (BSD 3-Clause License — https://opensource.org/license/bsd-3-clause) · © pytorch. Check the upstream license before commercial use.
 
+License basis: the license above is that of the upstream model weights this example's `.dxnn` is compiled from. Where a source licenses its code and its weights differently, the weights' license is shown. It is given for reference; check the upstream terms before use.
+
 Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 
 ---
