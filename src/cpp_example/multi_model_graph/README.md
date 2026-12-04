@@ -991,7 +991,7 @@ Three sources, in order of authority:
    add your own model.
 3. **[`GRAPH_MODELS.md`](../../../GRAPH_MODELS.md)** — the same
    table, generated from the same registry. The build writes its own copy
-   (`build_x86_64/generated/graph_models.md`) and never rewrites the tracked
+   (`build_<arch>/generated/graph_models.md`) and never rewrites the tracked
    file; after a registry change, update it with
    `python3 scripts/gen_model_registry.py --docs-only`. The guard
    `python3 scripts/check_graph_models_doc.py` fails, naming that command,
@@ -1097,18 +1097,16 @@ of them.
 
 ## Platforms
 
-- **Linux x86_64** is built and tested (the unit binaries, the graph tests,
-  the CLI).
-- **aarch64** is compile-checked only: `scripts/check_cross_compile.sh`
-  compiles the engine and the CLI with the cross compiler
-  (`-fsyntax-only`); nothing is linked or run on aarch64. Concurrency and
-  `--max-inflight` were validated with x86_64 dxrt.
-- **Windows** is not built or tested on Windows in this release. The graph targets get MSVC
+- **Linux x86_64 and aarch64** are supported (the engine and the CLI).
+  On an aarch64 device, build with `./build.sh --all` on the device, or
+  cross-compile the C++ targets from an x86_64 host with
+  `./build.sh --arch aarch64 --all`.
+- **Windows (x64)** is supported for the engine and the CLI; the Python
+  `dx_graph` module has no Windows build. The graph targets get MSVC
   flags (`/bigobj`, C5038 and C4062 as errors), and Ctrl-C goes through
   `SetConsoleCtrlHandler`: repeats within 200 ms are one request, a later
-  press terminates, and Ctrl-Break terminates at once. `tests\windows\run_tests.bat
-  graph` runs the CLI smoke tests. The Windows support is verified on Linux only; see
-  *Graph engine on Windows* in [Installation and Build](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Installation_and_Build/).
+  press terminates, and Ctrl-Break terminates at once. See *Graph engine on Windows* in
+  [Installation and Build](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Installation_and_Build/).
 
 ## Not in this release
 

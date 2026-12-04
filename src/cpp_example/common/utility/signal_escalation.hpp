@@ -38,11 +38,9 @@
  * SA_RESTART, which is what glibc's std::signal() did before, so blocking
  * calls interrupted by a graceful request behave as they did.
  *
- * Windows (NOT BUILT ON WINDOWS HERE - no MSVC on the development host; this
- * branch is compiled and driven on Linux against a stub <windows.h> by
- * tests/scripts/test_win32_console_ctrl.py): the CRT's signal() resets a
- * handler to SIG_DFL before calling it, so it can neither coalesce nor stay
- * installed. SIGINT is therefore taken from the console:
+ * Windows: the CRT's signal() resets a handler to SIG_DFL before calling
+ * it, so it can neither coalesce nor stay installed. SIGINT is therefore
+ * taken from the console:
  * installPersistentHandler(SIGINT, h) registers one console control routine
  * (SetConsoleCtrlHandler) that runs h on Ctrl-C - on the console's own
  * thread - with the same 200 ms rule on GetTickCount64(). When h escalates

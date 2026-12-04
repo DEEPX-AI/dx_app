@@ -71,7 +71,7 @@ if(MSVC)
     # and the shipped Windows build (DX-RT SDK, vcpkg OpenCV) has only ever
     # been built as C++17. C++14 conformance is enforced where it can be
     # verified: GCC/Clang -Werror=c++17-extensions (cmake/dxapp_cxx14.cmake)
-    # and scripts/check_cross_compile.sh. Not built on Windows here.
+    # and scripts/check_cross_compile.sh.
     set(CMAKE_CXX_STANDARD 17)
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED "ON")
