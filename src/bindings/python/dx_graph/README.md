@@ -42,9 +42,10 @@ PYTHONPATH=bin/python /path/to/python -c "import dx_graph; print(dx_graph.build_
 
 What `./build.sh` does with the module:
 
-- **`./build.sh --all`** configures `build_x86_64`, builds every target (the
+- **`./build.sh --all`** configures `build_<arch>` (`build_x86_64` on an
+  x86_64 host, `build_aarch64` on an aarch64 one), builds every target (the
   module and the `multi_model_graph_{sync,async}` CLI included), installs
-  them into `build_x86_64/release`, and copies that into the repository: the
+  them into `build_<arch>/release`, and copies that into the repository: the
   CLI binaries land in `bin/`, the package in **`bin/python/dx_graph`**
   (`_dx_graph.<ext>` and `__init__.py`) and the example beside it in
   `bin/python/dx_graph_examples/run_graph.py`. It then pip-installs
@@ -57,13 +58,13 @@ What `./build.sh` does with the module:
   `-DDXAPP_PYTHON`), else `--venv_path <venv>` (its `bin/python`), else the
   active virtualenv's `python` (`$VIRTUAL_ENV`). With none of these,
   `build.sh` passes nothing and CMake keeps its own choice: the value cached
-  in `build_x86_64`, or on a first configure whatever `python3` is first on
+  in `build_<arch>`, or on a first configure whatever `python3` is first on
   `PATH` — on a machine with conda that is conda's Python, and the module it
   builds does not import in any other interpreter (the
   `_dx_graph.cpython-3XX-...so` file name carries the version it was built
   for). So always name it on the first build.
 - **`./build.sh --clean`** pip-uninstalls `dx_postprocess` from the
-  `--python_exec` interpreter, deletes `build_x86_64` — the cached
+  `--python_exec` interpreter, deletes `build_<arch>` — the cached
   `DXAPP_PYTHON` with it — together with `bin/`, `lib/` and `include/` (so
   `bin/python/dx_graph` too), then builds as above. A cross build
   (`--arch` other than the host's) deletes only its own build directory. Without
@@ -72,9 +73,8 @@ What `./build.sh` does with the module:
   `--clean` or `rm -rf bin/python/dx_graph`.
 
 A cross build (`--arch aarch64`) skips the module (`dx_graph Python module
-skipped: cross build ...`) unless `-DDXAPP_CROSS_PYTHON_GRAPH=ON` and the
-target Python's `-DPython_INCLUDE_DIR` are given; that path is not covered
-by the release tests.
+skipped: cross build ...`), as it skips `dx_postprocess`. Build both on the
+target with `./build.sh --all` there.
 
 The configure step names what it chose:
 
@@ -94,12 +94,13 @@ Building by hand instead of `build.sh`: the toolchain file is required, and
 the result stays in the build tree until you copy it:
 
 ```bash
-cmake -S . -B build_x86_64 -G Ninja -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain.x86_64.cmake \
+ARCH=$(uname -m)   # x86_64 or aarch64
+cmake -S . -B build_$ARCH -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain.$ARCH.cmake \
       -DDXAPP_PYTHON=/path/to/python
-ninja -C build_x86_64
+ninja -C build_$ARCH
 rm -rf bin/python/dx_graph bin/python/dx_graph_examples && mkdir -p bin/python
-cp -r build_x86_64/python/dx_graph build_x86_64/python/dx_graph_examples bin/python/
+cp -r build_$ARCH/python/dx_graph build_$ARCH/python/dx_graph_examples bin/python/
 ```
 
 The module is built for the interpreter given at build time
@@ -450,8 +451,7 @@ your own graph and hardware.
 - One thread per `Graph` at a time (see above).
 - Not pip-installable yet: the module is built by `./build.sh --all` (or the
   CMake build) and used from `bin/python` through `PYTHONPATH`. No wheels, no
-  Windows build, and a cross build skips it unless the target's Python is
-  named.
+  Windows build, and a cross build skips it.
 - Run only — no graph construction or editing API, no Python stages.
 - No advance check that a graph's models fit in device memory (see *Device
   memory*), and no SIGTERM handler (see *Ctrl-C and `stall_timeout_ms`*).

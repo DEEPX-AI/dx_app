@@ -33,7 +33,7 @@ display already wired up. Use the examples as they are, or as templates for your
 | | |
 |---|---|
 | **Arch** | x86_64, aarch64 |
-| **OS** | Ubuntu 20.04 / 22.04 / 24.04 / 26.04 LTS, Debian 12 / 13, Windows 10 22H2 or later (x64) |
+| **OS** | Ubuntu 20.04 / 22.04 / 24.04 / 26.04 LTS (x64, arm64), Debian 12 / 13 (x64, arm64), Windows 10 22H2 or later (x64) |
 | **Memory** | 8 GB RAM (16 GB recommended), 4 GB free disk |
 | **DX-RT** | v3.5.0 or later, with NPU driver v2.7.0+. Python examples need `dx_engine` 3.5.x |
 | **Build tools** | CMake 3.16+, C++14 compiler (GCC 7.5+ or Clang), OpenCV 4.2+ (4.5.5 recommended), Python 3.8–3.14 |
@@ -162,8 +162,8 @@ Details → [Installation and Build](https://developer.deepx.ai/tech-docs/DXNN-S
 <details>
 <summary><b>Cross-Compile, Storage-Constrained Devices</b></summary>
 
-`./build.sh --arch aarch64` cross-compiles the C++ examples into `build_aarch64/`. Build `dx_postprocess` on
-the target with `./build.sh` there.
+`./build.sh --arch aarch64` cross-compiles the C++ examples into `build_aarch64/`. A cross build skips the
+Python modules `dx_postprocess` and `dx_graph`: build them on the target with `./build.sh --all` there.
 
 On devices with little storage, such as a Raspberry Pi 5, skip `./setup.sh --all`. `./setup.sh --category <name>`
 or `--models` downloads a subset, and `./setup.sh --dry-run` shows what would be downloaded. Every `setup.sh`

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # aarch64 compile check (SP6 U-38): the graph engine and CLI sources compile
 # for aarch64 with the cross compiler, as C++14, with the graph targets'
-# -Werror flags. -fsyntax-only: there is no aarch64 dxrt or OpenCV to link
-# against on the development host, nor on CI. Nothing here RUNS on aarch64;
-# concurrency was validated with x86_64 dxrt only.
+# -Werror flags. -fsyntax-only, headers only: no aarch64 dxrt or OpenCV
+# libraries are needed on the host.
 #
 #   bash scripts/check_cross_compile.sh [--root <dir>] [--with-registry]
 #

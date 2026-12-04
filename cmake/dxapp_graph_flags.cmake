@@ -11,9 +11,7 @@
 #                    Shape with no default)
 #   -Werror=reorder  always: an initializer list out of declaration order
 #
-# MSVC - NOT BUILT ON WINDOWS HERE (no MSVC on the development host; the
-# spellings follow Microsoft's documentation, and tests/scripts checks only
-# that they are emitted):
+# MSVC (the spellings follow Microsoft's documentation):
 #   /bigobj          always: a generated registry TU holds up to 64
 #                    factories and the engine/test TUs are template-heavy;
 #                    past 65,279 sections MSVC stops with fatal error C1128

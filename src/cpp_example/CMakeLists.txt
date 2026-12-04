@@ -423,10 +423,8 @@ endforeach()
 # The module is built for ONE interpreter: DXAPP_PYTHON (default: the active
 # virtualenv's python, else python3 on PATH). No pybind11 for it means no
 # module, not a failed configure - the CLI never needs Python. A cross build
-# skips it unless the target's Python is named (cmake/dxapp_platform.cmake).
+# skips it (cmake/dxapp_platform.cmake).
 option(DXAPP_BUILD_PYTHON_GRAPH "Build the dx_graph Python module" ON)
-option(DXAPP_CROSS_PYTHON_GRAPH
-    "Build dx_graph in a cross build too (needs -DPython_INCLUDE_DIR of the target Python)" OFF)
 include(${PROJECT_ROOT}/cmake/dxapp_platform.cmake)
 dxapp_python_graph_decision(DXAPP_PYTHON_GRAPH_BUILD DXAPP_PYTHON_GRAPH_WHY)
 if(DXAPP_PYTHON_GRAPH_BUILD)
