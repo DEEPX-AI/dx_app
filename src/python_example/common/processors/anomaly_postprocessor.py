@@ -10,11 +10,12 @@ multi-network methods:
 * **PatchCore** needs a memory bank of training-set features to turn its embedding
   into a distance.
 
-dx_app has no in-tree multi-model application pattern (the multi-model cascade work is
-staged under ``dx-agent-dev/``, not ``src/``), so each variant gets a single-model
-feature-extraction example: the per-pixel magnitude of the feature response, rendered
-as a heatmap. That is a real, working application -- it just is not the published
-EfficientAD or PatchCore metric, and ``AnomalyResult.score`` documents that it is a
+Both are served properly now -- EfficientAD by :class:`EfficientADPostprocessor`, which
+the runner feeds with all three networks, and PatchCore by
+:class:`PatchCorePostprocessor`, which scores against a memory bank built from good
+images. This class is what is left when neither is available: one network and no
+reference, so the per-pixel magnitude of the feature response, rendered as a heatmap.
+It is not an anomaly score, and ``AnomalyResult.score`` documents that it is a
 relative severity only.
 
 None of the four ``.dxnn`` files is published (403), so the decode is written to the
@@ -26,10 +27,10 @@ from __future__ import annotations
 
 from typing import List, Sequence, Tuple
 
-import cv2
 import numpy as np
 
 from ..base import AnomalyResult, IPostprocessor, PreprocessContext
+from ..utility import anomaly_map_on_image
 
 
 def _shapes(outputs: Sequence[np.ndarray]) -> str:
@@ -92,13 +93,13 @@ class AnomalyFeaturePostprocessor(IPostprocessor):
         normalised = ((response - low) / span) if span > 1e-12 \
             else np.zeros_like(response)
 
-        heatmap = cv2.resize(normalised, (ctx.original_width, ctx.original_height),
-                             interpolation=cv2.INTER_LINEAR)
-        heatmap = np.clip(heatmap, 0.0, 1.0).astype(np.float32)
+        # On the part of the frame the model saw (all of it, or the centre crop);
+        # the score is read there too, so cut-away margins do not dilute it.
+        heatmap, seen = anomaly_map_on_image(normalised, ctx)
 
         return [AnomalyResult(
             heatmap=heatmap,
-            score=float(np.percentile(heatmap, self.score_percentile)),
+            score=float(np.percentile(seen, self.score_percentile)),
             channels=channels,
         )]
 

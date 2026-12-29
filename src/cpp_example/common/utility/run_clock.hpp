@@ -7,8 +7,6 @@
  * to Total Time, so Overall FPS read low on short runs (30 images at 405 FPS read 107). The run
  * now ends at the last completed frame, so Overall FPS agrees with the inference throughput and
  * with [PROGRESS] avg_fps.
- *
- * Contract: tests/progress/test_run_clock.cpp
  */
 #ifndef DXAPP_RUN_CLOCK_HPP
 #define DXAPP_RUN_CLOCK_HPP

@@ -18,9 +18,7 @@
  * ---------------------------------
  * Same reason as graph_cli.hpp: this is consumer code. It includes the
  * concrete registry's neighbourhood (the input factory) and is linked
- * next to StaticModelRegistry, which
- * scripts/check_graph_boundary.py keeps out of every file under
- * common/graph/. Living here keeps that guard meaningful.
+ * next to StaticModelRegistry, which no file under common/graph/ may name.
  */
 #ifndef DXAPP_MULTI_MODEL_GRAPH_GRAPH_CONSUMER_HPP
 #define DXAPP_MULTI_MODEL_GRAPH_GRAPH_CONSUMER_HPP
@@ -68,8 +66,8 @@ std::string DefaultModelDir();
  * @brief One frame's report.
  *
  * Deliberately carries nothing executor-specific - no timings, no
- * executor name - because tests/cpp_example/test_graph_cli.py compares the
- * sync binary's file with the async binary's byte for byte. Ordering is
+ * executor name - because the sync binary's file and the async binary's
+ * are the same byte for byte. Ordering is
  * already canonical: node_results and roi_results are std::maps (keyed by
  * node id) and each roi_results vector was stable_sorted by ByOrigin -
  * (parent_node, parent_index, roi_index) - by whichever executor produced
@@ -304,22 +302,11 @@ class MissingModelsError : public std::runtime_error {
         : std::runtime_error(text) {}
 };
 
-/// `"<name>" is the old name of "<variant>"`, or an alias of it (R6).
-/// Empty when `name` is the model's own key.
-std::string AliasNote(const std::string& name, const ModelInfo& info,
-                      const std::map<std::string, ModelAlias>& aliases);
-
-/// One `note: node "<id>": <AliasNote>` line per model node named by an old
-/// name or an alias, in node order. --check prints these on stdout and a
-/// run (PrepareGraph) on stderr, so a name never resolves silently.
-std::string AliasNotes(const GraphSpec& spec, const IModelRegistry& registry);
-
 /**
  * @brief The CLI's exact build sequence.
  *
- * Parse the file (T0), validate it against the registry (T0), print the
- * AliasNotes on stderr, check every .dxnn exists in model_dir (T1, fatal
- * here), build. Parse and validation
+ * Parse the file (T0), validate it against the registry (T0), check every
+ * .dxnn exists in model_dir (T1, fatal here), build. Parse and validation
  * failures throw GraphError; absent artifacts throw MissingModelsError; a
  * failure inside Build throws whatever Build throws. *spec is assigned as
  * soon as the file parses; *graph is built only when every check passed.

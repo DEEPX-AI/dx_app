@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ResNeXt101_64x4d
+./setup_sample_models.sh --models resnext101-64x4d_224x224
 ```
 
 **Python**

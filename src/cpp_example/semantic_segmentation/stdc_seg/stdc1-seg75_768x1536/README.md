@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models stdc1_seg75_768x1536
+./setup_sample_models.sh --models stdc1-seg75_768x1536
 ```
 
 **C++**

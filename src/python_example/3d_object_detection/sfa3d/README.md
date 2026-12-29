@@ -74,19 +74,19 @@ cd src/python_example/3d_object_detection/sfa3d/sfa3d_608x608
 # 1 sync — one .bin
 python sfa3d_608x608_sync.py \
   -m ../../../../../assets/models/sfa3d_608x608.dxnn \
-  -i ../../../../../sample/kitti/velodyne/000049.bin
+  -i ../../../../../sample/zod/velodyne/018591.bin
 
 # 2 async — velodyne directory batch
 python sfa3d_608x608_async.py \
   -m ../../../../../assets/models/sfa3d_608x608.dxnn \
-  -i ../../../../../sample/kitti/velodyne
+  -i ../../../../../sample/zod/velodyne
 
 # 3 / 4 C++ postprocess variants (dx_postprocess required; falls back to the Python postprocessor if it is missing)
 python sfa3d_608x608_sync_cpp_postprocess.py  -m <model.dxnn> -i <bin or velodyne directory>
 python sfa3d_608x608_async_cpp_postprocess.py -m <model.dxnn> -i <velodyne directory>
 ```
 
-If the input is omitted, the default sample `sample/kitti/velodyne/000049.bin` is used.
+If the input is omitted, the default sample `sample/zod/velodyne/018591.bin` is used.
 
 ### 3-2. C++ (built binaries)
 
@@ -94,14 +94,14 @@ If the input is omitted, the default sample `sample/kitti/velodyne/000049.bin` i
 # sync — one .bin
 ./sfa3d_608x608_sync \
   -m assets/models/sfa3d_608x608.dxnn \
-  -i sample/kitti/velodyne/000049.bin
+  -i sample/zod/velodyne/018591.bin
 
 # async — velodyne directory batch, save, headless
 ./sfa3d_608x608_async \
   -m assets/models/sfa3d_608x608.dxnn \
-  -i sample/kitti/velodyne \
-  --calib-dir sample/kitti/calib \
-  --image2-dir sample/kitti/image_2 \
+  -i sample/zod/velodyne \
+  --calib-dir sample/zod/calib \
+  --image2-dir sample/zod/image_2 \
   --save --no-display
 ```
 
@@ -121,7 +121,7 @@ If the input is omitted, the default sample `sample/kitti/velodyne/000049.bin` i
 | `--loop`, `-l` | inference repeat count |
 | `--show-log` | per-frame verbose log (quiet by default) |
 
-> With the default KITTI layout (`velodyne/` + `calib/` + `image_2/`),
+> With the KITTI-compatible demo layout (`velodyne/` + `calib/` + `image_2/`),
 > `--calib-dir` and `--image2-dir` can be omitted.
 > Both Python and C++ accept `-h` / `--help`. The C++ binary spells the long
 > options `--model_path` / `--image_path`; the short forms are the same.
@@ -135,10 +135,10 @@ If the input is omitted, the default sample `sample/kitti/velodyne/000049.bin` i
 
 | Frame | Description |
 |-------|-------------|
-| `000049` | Car — default demo |
-| `000535` | Car / Pedestrian |
+| `018591` | ZOD front camera and LiDAR — default demo |
+| `065838` | ZOD front camera and LiDAR — second demo |
 
-Sample data: `sample/kitti/{velodyne,calib,image_2,label_2}/`
+Sample data: `sample/zod/{velodyne,calib,image_2,label_2}/` ([source and license](../../../../sample/zod/SOURCE.md)). The KITTI accuracy figures in the model card use the official KITTI benchmark.
 
 ---
 
@@ -164,9 +164,9 @@ Sample data: `sample/kitti/{velodyne,calib,image_2,label_2}/`
 
 ## 7. Visualization (BEV)
 
-- The **model-input BEV** is not modified (preprocessor grid: +y maps to the right column).
-- For **display only**, the BEV raster is flipped horizontally first, then boxes, the legend, and labels are drawn in display coordinates `col = (y_max - y)`.
-- Panel titles (for example `"BEV"`) are drawn after the flip, so the text is not mirrored.
+- The **model-input BEV** is SFA3D's own map (maudzung/SFA3D `makeBEVMap`): x [0, 50] m runs DOWN the rows (`row = floor(x / res)`), +y maps to the right column, and the channels are [intensity, height, density] of each cell's highest point.
+- For **display only**, the raster is turned 180 degrees (forward up, +y to the left, as SFA3D's own demo shows it), then boxes, the legend, and labels are drawn in display coordinates `row = (x_max - x)`, `col = (y_max - y)`.
+- Panel titles (for example `"BEV"`) are drawn after the turn, so the text is not mirrored.
 - When both calib (`--calib-dir`) and a camera image (`--image2-dir`) are present, a Cam+Box (perspective projection) view is rendered as well.
 
 ---

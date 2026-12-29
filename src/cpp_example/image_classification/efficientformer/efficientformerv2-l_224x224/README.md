@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models efficientformerv2_l
+./setup_sample_models.sh --models efficientformerv2-l_224x224
 ```
 
 **C++**

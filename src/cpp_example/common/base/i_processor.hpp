@@ -17,6 +17,7 @@
 #include <opencv2/dnn/dnn.hpp>
 #endif
 #endif
+#include <algorithm>
 #include <cmath>
 #include <vector>
 #include <memory>
@@ -33,6 +34,9 @@ namespace dxapp {
 struct PreprocessContext {
     int pad_x{0};
     int pad_y{0};
+    // A letterbox with the image at the top-left (makeLetterboxImage pad_edge):
+    // both pads are 0, which the postprocessors otherwise read as "stretched".
+    bool pad_edge{false};
     float scale{1.0f};
     float scale_x{0.0f};
     float scale_y{0.0f};
@@ -44,6 +48,34 @@ struct PreprocessContext {
     int input_height{0};
 
     cv::Mat source_image;
+
+    // Token-input models (CLIP text): index of the end-of-text token in the
+    // input sequence, the row the postprocessor projects. -1 = not a text input.
+    int eot_position{-1};
+
+    // The part of the original image the model input covers, in original pixels,
+    // when the preprocessor cut margins away (resize + centre crop).
+    // view_w <= 0: the whole image. A dense output (an anomaly map) belongs on
+    // this rectangle, not on the full frame.
+    float view_x{0.0f};
+    float view_y{0.0f};
+    float view_w{0.0f};
+    float view_h{0.0f};
+
+    /// The view as pixel bounds inside the image; the whole image when there is
+    /// none. floor(v + 0.5): Python's view_rect() has to land on the same pixel.
+    cv::Rect viewRect() const {
+        if (view_w <= 0.0f || view_h <= 0.0f || original_width <= 0 || original_height <= 0) {
+            return cv::Rect(0, 0, original_width, original_height);
+        }
+        const auto px = [](double v) { return static_cast<int>(std::floor(v + 0.5)); };
+        const int x0 = std::min(std::max(px(view_x), 0), original_width - 1);
+        const int y0 = std::min(std::max(px(view_y), 0), original_height - 1);
+        const int x1 = std::min(std::max(px(static_cast<double>(view_x) + view_w), x0 + 1), original_width);
+        const int y1 = std::min(std::max(px(static_cast<double>(view_y) + view_h), y0 + 1), original_height);
+        return cv::Rect(x0, y0, x1 - x0, y1 - y0);
+    }
+    bool hasView() const { return view_w > 0.0f && view_h > 0.0f; }
 
     PreprocessContext() = default;
     ~PreprocessContext() = default;
@@ -228,6 +260,11 @@ struct FaceDetectionResult {
  * @brief Pose estimation result with keypoints
  */
 struct PoseResult {
+    // DOPE-only calibrated pose payload; empty for other pose models.
+    cv::Mat dope_R, dope_t, dope_camera_matrix, dope_distortion;
+    std::vector<cv::Point2d> dope_projected;
+    std::vector<unsigned char> dope_valid;
+    std::string dope_pose_status;
     std::vector<float> box;  // x1, y1, x2, y2 (optional bounding box)
     float confidence{0.0f};
     std::vector<Keypoint> keypoints;  // 17 keypoints for COCO pose
@@ -281,18 +318,24 @@ struct DepthResult {
 /**
  * @brief Anomaly-detection response
  *
- * Mirrors the Python AnomalyResult. Two producers, two meanings:
+ * Mirrors the Python AnomalyResult. Three producers:
  * EfficientADPostprocessor runs all three networks and returns EfficientAD's own
  * combination of their disagreements, with `score` read off the RAW combination so it
- * ranks frames; AnomalyFeaturePostprocessor sees one network and can only report a
- * feature magnitude, with `score` off the normalised map. `heatmap` is always
- * normalised against its own frame, so a hot region stays visible whatever the
- * absolute magnitudes -- it is not comparable between frames.
+ * ranks frames; AnomalyFeaturePostprocessor sees one network and no reference and can
+ * only report a feature magnitude, with `score` off the normalised map. For those two
+ * `heatmap` is normalised against its own frame, so a hot region stays visible
+ * whatever the absolute magnitudes -- it is not comparable between frames -- and
+ * `threshold` is 0.
+ * PatchCorePostprocessor scores each patch by its squared distance to the nearest
+ * patch of a memory bank of known-good images: `score` is the largest patch score,
+ * `threshold` the score above which the frame is farther from the good set than any
+ * good image was, and `heatmap` is on a fixed scale with `threshold` at 0.5.
  */
 struct AnomalyResult {
-    cv::Mat heatmap;      // Float H x W, 0..1, frame-relative
+    cv::Mat heatmap;      // Float H x W, 0..1
     float score{0.0f};
     int channels{0};
+    float threshold{0.0f};  // 0: this producer has none
 
     AnomalyResult() = default;
 };

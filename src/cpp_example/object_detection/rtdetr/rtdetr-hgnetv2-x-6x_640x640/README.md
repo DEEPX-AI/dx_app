@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models rtdetr_hgnetv2_x_6x_640x640
+./setup_sample_models.sh --models rtdetr-hgnetv2-x-6x_640x640
 ```
 
 **C++**

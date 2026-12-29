@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models MobileNetV3Large
+./setup_sample_models.sh --models mobilenetv3-large_224x224
 ```
 
 **Python**

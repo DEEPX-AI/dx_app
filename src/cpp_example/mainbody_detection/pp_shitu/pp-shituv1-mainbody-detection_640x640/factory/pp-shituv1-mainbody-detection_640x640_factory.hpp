@@ -12,7 +12,7 @@
 #define PP_SHITUV1_MAINBODY_DETECTION_640X640_FACTORY_HPP
 
 #include "common/base/i_factory.hpp"
-#include "common/processors/letterbox_preprocessor.hpp"
+#include "common/processors/simple_resize_preprocessor.hpp"
 #include "common/processors/picodet_postprocessor.hpp"
 #include "common/visualizers/detection_visualizer.hpp"
 #include "common/config/model_config.hpp"
@@ -30,7 +30,10 @@ public:
         : conf_threshold_(conf_threshold), nms_threshold_(nms_threshold) {}
 
     PreprocessorPtr createPreprocessor(int input_width, int input_height) override {
-        return std::make_unique<DetectionPreprocessor>(input_width, input_height);
+        // Official PP-ShiTu: direct RGB bicubic resize. Normalization is in DXNN.
+        auto preprocessor = std::make_unique<SimpleResizePreprocessor>(input_width, input_height);
+        preprocessor->setCenterCrop(0, input_width, input_height, cv::INTER_CUBIC, false);
+        return preprocessor;
     }
 
     PostprocessorPtr<DetectionResult> createPostprocessor(

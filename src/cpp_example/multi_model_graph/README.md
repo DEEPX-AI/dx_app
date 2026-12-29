@@ -29,18 +29,15 @@ python3 scripts/download_models.py --models yolo26-s_640x640   # fetch the .dxnn
 No `cmake`, no `ninja`, no recompilation — the same binary, reading a
 different word out of a JSON file. The same edit works for the segmenter,
 the pose model, and every second-stage model in the cascade samples: any of
-the 492 models that [`GRAPH_MODELS.md`](../../../GRAPH_MODELS.md)
+the models that [`GRAPH_MODELS.md`](../../../GRAPH_MODELS.md)
 counts as running in a graph, as long as its `produces` and `consumes`
 columns fit the slot.
 `--check` tells you before you run whether they fit.
 
 **Model names are variants**: the `.dxnn` file stem, as in
-`yolov8-n_640x640`. A graph may still name a model by its old registry name
-(`yolov8n`) or an `alias_of` name; `--check` resolves it and says so on one
-line per node (`note: node "od": "yolov8n" is the old name of
-"yolov8-n_640x640"`), a run (and `dx_graph.Graph`) prints the same line on
-stderr, and the table at the end of `GRAPH_MODELS.md` lists every old
-name. The shipped samples use variant names.
+`yolov8-n_640x640`, and a model has no other name. Any other spelling is
+`MODEL_UNKNOWN`, and the error suggests the nearest variant
+(`did you mean "yolov8-n_640x640"?`).
 
 **Model files**: `python3 scripts/download_models.py --models <name...>` fetches
 models into `assets/models` (`--output <dir>` elsewhere), and `--all` fetches
@@ -74,14 +71,13 @@ Two binaries are built from one engine and differ in exactly one value:
 | `multi_model_graph_async` | dispatch-on-ready. Every node whose inputs are ready is submitted before any of them is waited on |
 
 Both produce the same `FrameReport` for the same input — `--report` writes
-it as JSON, and `tests/cpp_example/test_graph_cli.py` compares the two files
-byte for byte on real hardware for **all twenty-two shipped sample graphs**
-(a graph whose model file is missing is skipped), covering
+it as JSON, and the two files are the same byte for byte on real hardware
+for **all twenty-two shipped sample graphs**, covering
 every payload shape they produce — `frame`, `boxes`, `obboxes`,
 `keypoints`, `labelmap`, `densemap`, `image`, `scores`, `vector` and
 `records`. The C++
-`FrameReport::operator==`, used by the unit suite, compares every shape
-exactly too, `obboxes` included.
+`FrameReport::operator==` compares every shape exactly too, `obboxes`
+included.
 
 Shipped samples, next to the CLI sources in `src/cpp_example/multi_model_graph/`:
 
@@ -744,11 +740,11 @@ below is real output from `--check`, except the three marked otherwise.
 | `GRAPH_CYCLE` | the nodes do not form a DAG | `ERROR [GRAPH_CYCLE] graph: cycle detected among: a, b`<br>`  -> a graph must be acyclic` |
 | `GRAPH_ORPHAN` | a node no source can reach, or a graph with no source | `ERROR [GRAPH_ORPHAN] node "lost": unreachable from any source`<br>`  -> connect it with an edge, or remove it` |
 | `GRAPH_RESERVED` | a key held back for a later release | `ERROR [GRAPH_RESERVED] g.json node[1]: "prompt" is reserved for text-conditioned models and is not supported in this release`<br>`  -> remove "prompt"; see README.md for the models this build runs` |
-| `MODEL_UNKNOWN` | the name is not in the registry | `ERROR [MODEL_UNKNOWN] node "od": unknown model "YoloV8N" - not in config/model_registry.json`<br>`  -> did you mean "yolov8-n_640x640"? run --list-models, or see GRAPH_MODELS.md` |
-| `MODEL_NO_TASK` | registered without a task *(no model this build ships is in this state; not real output)* | `ERROR [MODEL_NO_TASK] node "od": model "X" has no task registered`<br>`  -> ./scripts/add_model.sh --model X --task <task>` |
+| `MODEL_UNKNOWN` | the name is not a registered variant | `ERROR [MODEL_UNKNOWN] node "od": unknown model "YoloV8N" - not in config/model_registry.json`<br>`  -> did you mean "yolov8-n_640x640"? run --list-models, or see GRAPH_MODELS.md` |
+| `MODEL_NO_TASK` | registered without a task *(no model this build ships is in this state; not real output)* | `ERROR [MODEL_NO_TASK] node "od": model "X" has no task registered`<br>`  -> ./scripts/add_model.sh X <task>` |
 | `MODEL_NOT_READY` | registered, but the graph engine cannot run it: no factory, no postprocessor, or an interface with no graph stage (the four anomaly models in this release) | `ERROR [MODEL_NOT_READY] node "ad": model "patchcore_224x224" is registered but cannot run: anomaly detection is not graph-ready in this release`<br>`  -> see GRAPH_MODELS.md for models usable in graphs` |
-| `MODEL_MISSING` | the `.dxnn` is not in `--model-dir` | *(from a run: `--check` lists the same files and the same command without failing)*<br>`ERROR [MODEL_MISSING] graph "person-reid": 2 model files are not in ./no_models`<br>`  node "od"  model yolov8-n_640x640  ->  ./no_models/yolov8-n_640x640.dxnn`<br>`  node "reid"  model casvit-t_224x224  ->  ./no_models/casvit-t_224x224.dxnn`<br>`  -> python3 scripts/download_models.py --models YoloV8N casvit_t --output ./no_models` |
-| `MODEL_LOAD` | the `.dxnn` is present but the runtime cannot load it (device memory, device state, an incompatible file). `--check` reports the cases it can see without the NPU, a file that is not a `.dxnn` and a v9 file on DX-RT older than 3.5.0 (see *Model files*), and exits 1; whether the models fit in device memory shows only when they load | *(real output on DX-M1, from a run, not from `--check`, of a graph that names its models by their old names)*<br>`ERROR [MODEL_LOAD] node "sr2": model "realesrgan_x2" (realesrgan-x2_192x192.dxnn) could not be loaded: [dxrt-exception] Invalid model exception {"failed to register task":lib/task.cpp:145:Task}`<br>`  -> the NPU's device memory may be full: this graph loaded 3 model(s) before this one, and every node loads its own copy, even of the same model, unless the nodes set "engine": {"share": true} (another process on the NPU uses memory too); share an engine, lower a node's "engine": {"buffers": N} (DX-RT's default is 6), remove a node or use a smaller model - DX-M1 cannot hold a second realesrgan-x2_192x192 next to yolov8-n_640x640 and resnet50_224x224` |
+| `MODEL_MISSING` | the `.dxnn` is not in `--model-dir` | *(from a run: `--check` lists the same files and the same command without failing)*<br>`ERROR [MODEL_MISSING] graph "person-reid": 2 model files are not in ./no_models`<br>`  node "od"  model yolov8-n_640x640  ->  ./no_models/yolov8-n_640x640.dxnn`<br>`  node "reid"  model casvit-t_224x224  ->  ./no_models/casvit-t_224x224.dxnn`<br>`  -> python3 scripts/download_models.py --models yolov8-n_640x640 casvit-t_224x224 --output ./no_models` |
+| `MODEL_LOAD` | the `.dxnn` is present but the runtime cannot load it (device memory, device state, an incompatible file). `--check` reports the cases it can see without the NPU, a file that is not a `.dxnn` and a v9 file on DX-RT older than 3.5.0 (see *Model files*), and exits 1; whether the models fit in device memory shows only when they load | *(real output on DX-M1, from a run, not from `--check`)*<br>`ERROR [MODEL_LOAD] node "sr2": model "realesrgan-x2_192x192" (realesrgan-x2_192x192.dxnn) could not be loaded: [dxrt-exception] Invalid model exception {"failed to register task":lib/task.cpp:145:Task}`<br>`  -> the NPU's device memory may be full: this graph loaded 3 model(s) before this one, and every node loads its own copy, even of the same model, unless the nodes set "engine": {"share": true} (another process on the NPU uses memory too); share an engine, lower a node's "engine": {"buffers": N} (DX-RT's default is 6), remove a node or use a smaller model - DX-M1 cannot hold a second realesrgan-x2_192x192 next to yolov8-n_640x640 and resnet50_224x224` |
 
 `MODEL_LOAD` names the node and keeps the runtime's own reason whole. Its
 hint depends on how far loading got: after other models loaded, it is the
@@ -760,14 +756,10 @@ is `use the v8 file (dxnn/2_4_0) or upgrade DX-RT to >= 3.5.0` instead:
 downloading again would fetch the same v9 file.
 
 Note the download command in `MODEL_MISSING`: the name it prints is the
-**model zoo's** spelling, which is almost never the variant (`yolov8-n_640x640`
-is `YoloV8N` there, `yolo26-l-obb_1024x1024` is `yolo26l-obb`): 488 of the
-497 registered models differ this way. `download_models.py --models` accepts the zoo's
-name, the `.dxnn` file name with or without `.dxnn` (which is the variant),
-or the old registry name, in any letter case, but the zoo's name is the
-manifest's own spelling, so that is the one the CLI prints. It is compiled into
-the binary from `scripts/modelzoo_manifest.json` at build time, so a binary
-deployed without a source tree prints the same name. Every registered model is
+variant, which `download_models.py --models` takes, like the `.dxnn` file
+name, in any letter case. It is compiled into the binary from
+`scripts/modelzoo_manifest.json` at build time, so a binary deployed without
+a source tree prints the same name. Every registered model is
 published, so a missing file is always offered that command. A future row with
 `published` false is left out of the command and gets its own line:
 `is not published by the model zoo yet; download_models.py cannot download it`.
@@ -831,8 +823,7 @@ streams: 2 - one per source node, read in turn, one frame from each
   cam2      -> od, reid
 ```
 
-Before the table, `--check` prints a `note:` line for each node that names
-a model by an old name; after it, what a node needs besides its `.dxnn`.
+After the table, `--check` prints what a node needs besides its `.dxnn`.
 None of these lines changes the exit code:
 
 ```console
@@ -850,8 +841,7 @@ note: node "c": the CLIP prompt bank is Python-only; in a graph this model outpu
   `[MISSING]`. A run resolves the same `gallery` the same way, so it opens
   the file `--check` found from any working directory.
 * `note: ...`: a fact about the model in a graph, such as the CLIP note
-  above, or, before the table, `note: node "od": "yolov8n" is the old name
-  of "yolov8-n_640x640"`.
+  above.
 
 An anomaly model is refused before any of this (`MODEL_NOT_READY`, exit 1);
 its message names the companion engines it would need.
@@ -889,8 +879,8 @@ One JSON object on stdout, nothing on stderr; exit 0 when `errors` is
 empty, else 1. A usage error (`--check --json` with no path, `--list-models`
 together with `--check`, a bad option value) is exit 2 with the message and
 the usage text on stderr and nothing on stdout. Real output, for a graph
-`two-od` whose `od` (old name `yolov8n`) and `od2` share one engine and a
-0-byte `yolov8-n_640x640.dxnn`, feeding a `cls` (`resnet50`, not downloaded)
+`two-od` whose `od` and `od2` share one engine and a
+0-byte `yolov8-n_640x640.dxnn`, feeding a `cls` (`resnet50_224x224`, not downloaded)
 with a crop edge from `od` and a plain edge from `od2`; `what` is shortened:
 
 ```console
@@ -905,11 +895,11 @@ $ ./bin/multi_model_graph_sync --check two_od.json --json --model-dir models
     {"code": "GRAPH_EDGE", "where": "edge \"od2\"->\"cls\"", "what": "\"od2\" produces boxes, and a plain edge carries only ...",
      "how": "add \"roi\": {} to crop \"od2\"'s boxes, or feed \"cls\" from a source node",
      "node": null, "edge": {"from": "od2", "to": "cls"}},
-    {"code": "MODEL_LOAD", "where": "node \"od\"", "what": "model \"yolov8n\" (yolov8-n_640x640.dxnn) is not a loadable .dxnn: ...",
-     "how": "download it again: python3 scripts/download_models.py --models YoloV8N --output models",
+    {"code": "MODEL_LOAD", "where": "node \"od\"", "what": "model \"yolov8-n_640x640\" (yolov8-n_640x640.dxnn) is not a loadable .dxnn: ...",
+     "how": "download it again: python3 scripts/download_models.py --models yolov8-n_640x640 --output models",
      "node": "od", "edge": null},
     {"code": "MODEL_LOAD", "where": "node \"od2\"", "what": "model \"yolov8-n_640x640\" (yolov8-n_640x640.dxnn) is not a loadable .dxnn: ...",
-     "how": "download it again: python3 scripts/download_models.py --models YoloV8N --output models",
+     "how": "download it again: python3 scripts/download_models.py --models yolov8-n_640x640 --output models",
      "node": "od2", "edge": null}
   ],
   "models": [
@@ -922,16 +912,13 @@ $ ./bin/multi_model_graph_sync --check two_od.json --json --model-dir models
     {"node": "cls", "model": "resnet50_224x224", "file": "resnet50_224x224.dxnn",
      "state": "missing", "container": null,
      "engine": {"buffers": 0, "share": false, "shared_with": null}}
-  ],
-  "notes": ["note: node \"od\": \"yolov8n\" is the old name of \"yolov8-n_640x640\"",
-            "note: node \"cls\": \"resnet50\" is the old name of \"resnet50_224x224\""]
+  ]
 }
 ```
 
 - `graph`: the graph's `"name"`, else the path given.
 - `errors`: at most one parse/validation error (`ValidateGraph` stops at the first), then one `MODEL_LOAD` per model node whose present file cannot load. `node`/`edge`: validation errors are matched against the parsed graph (`node "<id>"`, `edge "<from>"->"<to>"` in `where`); parse errors by the index in `where` (`node[i]`, `edge[i]`) looked up in the raw JSON file (`from`/`to` are `null` when that key is missing). Both `null` when the error is about the whole graph (`GRAPH_CYCLE`, `GRAPH_VERSION`, no source, unreadable file).
 - `models`: one entry per model node, in declaration order, when the file parsed (also when validation failed): `state` is `present`, `missing`, `invalid` (not a `.dxnn`), `unloadable` (container this DX-RT cannot load) or `unknown` (model not registered; then `file` and `container` are `null`); `container` is `"v8"`/`"v9"` or `null`; `engine.buffers` 0 means DX-RT's default; `engine.shared_with` is the owner's id for a sharing node that is not the owner, else `null`. No device-memory figure (see *Device memory*).
-- `notes`: the `note:` lines `--check` prints for old names, one string each.
 
 Object keys come out in alphabetical order; the order above is for reading.
 
@@ -954,9 +941,7 @@ name (`boxes`, `obboxes`, `instances`, `keypoints`, `labelmap`, `densemap`,
 `image`, `scores`, `vector`, `boxes3d`). Together they answer the question a
 task name cannot: *which model can I put in the second stage?*
 
-One row per registered model (497), named by its variant, then one
-`alias of <variant>` row per `alias_of` name (the old registry names are not
-listed; `GRAPH_MODELS.md` has them). `published` is `no` for a model the
+One row per registered model (531), named by its variant. `published` is `no` for a model the
 model zoo does not publish yet. `file` is the container version of the
 model's `.dxnn` in `--model-dir`: `v8`, `v9`, `missing`, or `invalid` for a
 file without the `DXNN` header; when this DX-RT cannot load the file it
@@ -975,14 +960,13 @@ filter is exit 2 with the text error on stderr and nothing on stdout:
   {"model": "yolov8-n_640x640", "task": "object_detection", "produces": "boxes",
    "consumes": "full_frame", "input": {"width": 640, "height": 640}, "published": true,
    "file": "yolov8-n_640x640.dxnn", "container": "v9", "ready": true, "reason": "",
-   "ports": [], "alias_of": null},
+   "ports": []},
   {"model": "yolopv2_384x640", "...": "...",
-   "ports": [{"name": "drivable", "shape": "labelmap"}, {"name": "lane", "shape": "labelmap"}]},
-  {"model": "deit_base384_distilled", "alias_of": "deit-b_384x384_distilled", "...": "every other field copied from the variant"}
+   "ports": [{"name": "drivable", "shape": "labelmap"}, {"name": "lane", "shape": "labelmap"}]}
 ]
 ```
 
-`container` is exactly the table's `file` column (`v8`, `v9`, `v9 (needs DX-RT >= 3.5.0)`, `missing`, `invalid`). Rows come in table order: models, then `alias_of` rows. `--consumes`/`--produces`/`--model-dir` apply as in the table.
+`container` is exactly the table's `file` column (`v8`, `v9`, `v9 (needs DX-RT >= 3.5.0)`, `missing`, `invalid`). Rows come in table order. `--consumes`/`--produces`/`--model-dir` apply as in the table.
 
 Three sources, in order of authority:
 
@@ -994,7 +978,7 @@ Three sources, in order of authority:
    (`build_<arch>/generated/graph_models.md`) and never rewrites the tracked
    file; after a registry change, update it with
    `python3 scripts/gen_model_registry.py --docs-only`. The guard
-   `python3 scripts/check_graph_models_doc.py` fails, naming that command,
+   `python3 scripts/gen_model_registry.py --check-docs` fails, naming that command,
    when the tracked file is stale.
 
 ---
@@ -1337,6 +1321,7 @@ front end can add up `parse_model` figures itself.
 | `--input [<source>=]<uri>` | each source node's `uri` | image, video, `camera:<N>`, `rtsp://...`. Repeatable, once per source: `<source>=` names the source node it replaces, and a graph with several sources needs it (see *Several sources: one stream each*) |
 | `--output <file>` | none | the rendered result. `.mp4`, `.avi` or `.mkv` (any letter case): one video (codec `mp4v` for `.mp4`/`.mkv`, `MJPG` for `.avi`; the source's fps when it is between 1 and 240, else 30). On Windows use `.mp4` or `.avi`: `.mkv` needs OpenCV's FFmpeg video backend, which the Windows build does not include, and fails with exit 1. Any other extension, or none: images, exactly `<file>` for a single image, `<stem>_<index><ext>` for each frame of a multi-frame source. Images from a live source (`camera:`, `rtsp://`, from `--input` or the graph's `uri`) never end, so they need `--frames N`; without it the run is refused (exit 2) before any model loads. A directory that does not exist fails before any model loads too (`could not write <file>: directory <dir> does not exist`, exit 1). With several sources, one file set per stream: one video `<stem>_<source_id><ext>` each, or images `<stem>_<source_id>_<index><ext>`, always numbered; both checks apply to each stream |
 | `--display` | off | show each rendered frame in a window. `q` or ESC stops the run gracefully, as Ctrl-C does; closing the window does not stop it (the next frame reopens it). Needs a window system: with none of `DISPLAY`, `WAYLAND_DISPLAY`, `QT_QPA_PLATFORM` set it is refused (exit 2). One that is set but does not answer (`DISPLAY=:99` with no server there, `QT_QPA_PLATFORM=xcb` without `DISPLAY`) is refused the same way, before any model loads: a window is opened once in a child process first, because Qt aborts the process that cannot connect. With several sources, one window, `multi_model_graph`, a grid of the streams with each cell labelled with its source id (see *Results for front ends*); `q` or ESC stops the run |
+| `--no-display` | — | no window, which is already the default. Accepted so that a script can give every example `--no-display` (the other examples show a window unless given it); of `--display` and `--no-display`, the later one wins |
 | `--draw <id[,id...]>` | every node | draw only these nodes, in the window, `--output` and `--output-layers`; every node still runs, prints and reports. A logic node's id draws its overlay (a zone's polygon, a line's arrow, its labels): `--draw zone` draws the zone but not its detector's boxes, `--draw od,zone` both. The events panel lists only the drawn nodes' events, so it shows when a drawn node raises one. Repeatable; ids are comma-separated. An id that is not a node of the graph, or is a source, is a usage error (exit 2) naming the graph's other nodes: `--draw: "nope" is not a node of this graph that draws; its nodes: od, seg, depth`. With `--check` or a listing it is a usage error too |
 | `--output-layers <dir>` | none | per frame, the clean source frame and each drawn node's drawing alone on a transparent RGBA PNG the size of the frame, plus `<dir>/layers.json` listing them in stacking order (see *Results for front ends*). `<dir>` is made when it does not exist (its parent must; otherwise exit 1, before any model loads). A video, camera or RTSP source needs `--frames N` (exit 2 otherwise): it writes every frame. With `--check` or a listing it is a usage error (exit 2) |
 | `--report <file>` | none | every `FrameReport` as JSON, ordered by `(node, parent_index, roi_index)`. Written frame by frame and finalized on every exit short of a kill (see *`--report`* below) |
@@ -1349,7 +1334,7 @@ front end can add up `parse_model` figures itself.
 | `--frames <N>` | all | stop after N frames; with several sources, after N frames of each stream |
 | `--loop` | off | a video file that ends starts again from its first frame, so the run goes on until Ctrl-C, `q`/ESC in `--display` or `--frames N` (per stream). Frame indices, stream time, `[PROGRESS]` and the event panel keep counting; each restart starts the stream's trackers (new ids from 0) and its logic nodes afresh (zone members, line crossings and counts, dwell stays, a condition's edge and cooldown), so every pass raises the events the first one did. Images, cameras and RTSP are unaffected. With per-frame image `--output` and a video source it needs `--frames N` (exit 2 otherwise); with `--check`, `--list-models` or `--list-ops` it is a usage error (exit 2) |
 | `--check [<file>]` | — | validate and report without opening the NPU, then exit: 0 for a valid graph (missing `.dxnn` files are listed, not an error), 1 for an invalid graph or a present `.dxnn` that cannot load here (not a `.dxnn`, or a container this DX-RT cannot load) |
-| `--list-models` | — | every model, then the `alias of` rows; filter with `--consumes` / `--produces`; `--model-dir` sets the directory the `file` column reads |
+| `--list-models` | — | every model; filter with `--consumes` / `--produces`; `--model-dir` sets the directory the `file` column reads |
 | `--list-ops` | — | every logic and cpu op: inputs, output, tracking, accepted kinds; with `--json` the full catalog, params included (see *`--list-ops --json`*). Takes no graph |
 | `--json` | off | with `--check`, `--list-models` or `--list-ops`: one JSON document on stdout instead of the tables (see *`--list-models --json`* and *`--check --json`*). With anything else it is a usage error (exit 2) |
 | `--help` | — | |
@@ -1568,7 +1553,7 @@ knows for the factory's result type (`UNKNOWN PORT`).
 `vitpose-s_256x192` decodes its output as the 17 VitPose heatmaps, as the
 Python example does; its C++ and Python keypoints agree to within 2.1e-5 px,
 and it reads neither `score_threshold` nor `nms_threshold`.
-`dark-hrnet-w32_256x192` uses the same decoder, and its C++ and Python
+`dark-hrnet-w32_192x256` uses the same decoder, and its C++ and Python
 keypoints agree to the same 2.1e-5 px on its v9 `.dxnn`.
 
 ## Your own registry (`IModelRegistry`)
@@ -1607,8 +1592,8 @@ with dx_graph.Graph("src/cpp_example/multi_model_graph/cascade_od_reid_track.jso
         canvas = g.render(report)                    # this frame's --output image
 ```
 
-Reports, renderings and error messages are the CLI's own, checked on hardware
-by `tests/cpp_example/test_graph_python.py`. Every `run()` and `stream()`
+Reports, renderings and error messages are the CLI's own, checked on
+hardware. Every `run()` and `stream()`
 starts with the graph's trackers reset, as the CLI starts on its input, so a
 reused Graph gives what a fresh one gives; track ids follow objects across
 the frames of one stream. A graph with several sources reads them all with

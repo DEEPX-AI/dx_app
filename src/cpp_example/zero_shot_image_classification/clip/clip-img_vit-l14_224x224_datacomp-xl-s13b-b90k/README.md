@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ViT-L-14-datacomp_xl_s13b_b90k-1
+./setup_sample_models.sh --models clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k
 ```
 
 **C++**

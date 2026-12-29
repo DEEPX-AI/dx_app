@@ -33,7 +33,7 @@
     "include_stream_inputs": true
   },
   "preprocessor": {
-    "class": "LetterboxPreprocessor",
+    "class": "SimpleResizePreprocessor",
     "args": [
       {
         "token": "input_width"
@@ -42,7 +42,13 @@
         "token": "input_height"
       }
     ],
-    "kwargs": {},
+    "kwargs": {
+      "crop_resize": {
+        "width": 640,
+        "height": 640,
+        "interpolation": "bicubic"
+      }
+    },
     "config_overrides": {}
   },
   "postprocessor": {

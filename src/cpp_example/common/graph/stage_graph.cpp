@@ -119,7 +119,7 @@ bool SameVectorData(const VectorData& a, const VectorData& b) {
  * @brief Exact equality for a classifier's scores, top-k included.
  *
  * Added in Task 11, when the first parity fixture running a REAL
- * classification stage (a resnet50 ROI consumer behind a real detector)
+ * classification stage (a resnet50_224x224 ROI consumer behind a real detector)
  * made kScores reachable. Before that, kScores sat in the fail-closed
  * group below and any parity test producing one would have failed
  * regardless of what the two executors did - which is the correct default,

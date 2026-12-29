@@ -85,7 +85,7 @@ ul.dl .l a{border:1px solid var(--line);border-radius:999px;padding:4px 11px;fon
 <section class=panel><h2>Quick start</h2>
 <p class=sub>Run from the dx_app root after ./install.sh and ./build.sh.</p>
 <div class=cmd><div class=bar><span>Get the model</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre><span class=c># from the dx_app root</span>
-./setup_sample_models.sh --models ulfgfd-RFB-320_without_postprocessing</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/face_detection/ulfgfd/ulfgfd-rfb_240x320_nopp/ulfgfd-rfb_240x320_nopp_sync.py \
+./setup_sample_models.sh --models ulfgfd-rfb_240x320_nopp</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/face_detection/ulfgfd/ulfgfd-rfb_240x320_nopp/ulfgfd-rfb_240x320_nopp_sync.py \
   --model assets/models/ulfgfd-rfb_240x320_nopp.dxnn \
   --image sample/img/sample_face.jpg</pre></div><div class=cmd><div class=bar><span>C++</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>./build.sh --target ulfgfd-rfb_240x320_nopp_sync   # once
 ./bin/ulfgfd-rfb_240x320_nopp_sync \

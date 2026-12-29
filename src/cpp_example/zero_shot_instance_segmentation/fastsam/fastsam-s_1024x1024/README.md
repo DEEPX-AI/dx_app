@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models FastSAM-s
+./setup_sample_models.sh --models fastsam-s_1024x1024
 ```
 
 **C++**

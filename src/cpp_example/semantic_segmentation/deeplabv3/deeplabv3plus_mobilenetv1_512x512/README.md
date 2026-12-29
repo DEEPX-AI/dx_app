@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DeepLabV3PlusMobilenet
+./setup_sample_models.sh --models deeplabv3plus_mobilenetv1_512x512
 ```
 
 **C++**

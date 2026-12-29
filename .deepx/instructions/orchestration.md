@@ -34,11 +34,11 @@ Exit criteria: Agent knows task, model, variant(s), and all component classes.
 Present the plan:
 ```
 Files to create:
-  src/python_example/object_detection/yolov8n/
+  src/python_example/object_detection/yolov8/yolov8-n_640x640/
     factory/__init__.py
-    factory/yolov8n_factory.py
-    yolov8n_sync.py
-    yolov8n_async.py
+    factory/yolov8-n_640x640_factory.py
+    yolov8-n_640x640_sync.py
+    yolov8-n_640x640_async.py
     config.json
     __init__.py
 
@@ -87,10 +87,10 @@ When the master router (dx-app-builder) delegates to a specialist:
 ```yaml
 contract:
   task: "Build Python sync+async app"
-  model: "yolov8n"
+  model: "yolov8-n_640x640"
   task_type: "object_detection"
   variants: ["sync", "async"]
-  target_dir: "src/python_example/object_detection/yolov8n/"
+  target_dir: "src/python_example/object_detection/yolov8/yolov8-n_640x640/"
   factory_interface: "IDetectionFactory"
   config:
     score_threshold: 0.25

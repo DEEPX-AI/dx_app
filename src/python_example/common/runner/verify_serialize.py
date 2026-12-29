@@ -159,6 +159,7 @@ def _ser_anomaly(items, img_h, img_w):
         if getattr(first, "heatmap", None) is not None else {},
         "score": float(first.score),
         "channels": int(first.channels),
+        "threshold": float(getattr(first, "threshold", 0.0) or 0.0),
     }
 
 
@@ -211,6 +212,10 @@ def _ser_embedding(items, img_h, img_w):
             "has_nan": bool(np.isnan(vec).any())
             if vec is not None and vec.size > 0 else False,
             "model_type": str(first.model_type),
+            # The vector itself, so a record can be checked against a reference
+            # (e.g. to rank a CLIP image embedding against its prompt bank).
+            "values": [round(float(v), 6) for v in np.asarray(vec).reshape(-1)]
+            if vec is not None else [],
         },
     }
 
@@ -294,11 +299,49 @@ def _ser_superpoint(items, img_h, img_w):
 
 
 def _ser_dope(items, img_h, img_w):
-    return {"image_height": img_h, "image_width": img_w, "detections": [
-        {"bbox": [], "conf": float(d.confidence),
-         "keypoints": [{"x": float(k[0]) * img_w, "y": float(k[1]) * img_h, "conf": float(c)}
-                       for k, c in zip(np.asarray(d.keypoints), np.asarray(d.all_conf))],
-         "has_pose": d.pose is not None} for d in items]}
+    detections = []
+    for d in items:
+        valid = (
+            np.ones(len(d.keypoints), bool) if d.valid_mask is None else d.valid_mask
+        )
+        pose = (
+            None
+            if d.pose is None
+            else {
+                "R": np.asarray(d.pose["R"]).tolist(),
+                "t": np.asarray(d.pose["t"]).reshape(3).tolist(),
+                "units": "cm",
+            }
+        )
+        detections.append(
+            {
+                "bbox": [],
+                "conf": float(d.confidence),
+                "keypoints": [
+                    {
+                        "x": float(k[0]) * img_w,
+                        "y": float(k[1]) * img_h,
+                        "conf": float(c),
+                        "valid": bool(v),
+                    }
+                    for k, c, v in zip(d.keypoints, d.all_conf, valid)
+                ],
+                "has_pose": pose is not None,
+                "pose": pose,
+                "pose_status": d.pose_status,
+                "camera_matrix": (
+                    None
+                    if d.camera_matrix is None
+                    else np.asarray(d.camera_matrix).tolist()
+                ),
+                "distortion": (
+                    None
+                    if d.distortion is None
+                    else np.asarray(d.distortion).reshape(-1).tolist()
+                ),
+            }
+        )
+    return {"image_height": img_h, "image_width": img_w, "detections": detections}
 
 
 def _ser_face_alignment(items, img_h, img_w):
@@ -332,7 +375,39 @@ _SERIALIZER_MAP = {
 }
 
 
-def _serialize_results(results: Any, image_hw: tuple) -> dict:
+def _ser_raw_instance_seg(results, img_h, img_w, ctx=None):
+    """Raw dx_postprocess instance segmentation: ``(detections [N, >=6], masks)``.
+
+    The ``*_cpp_postprocess`` instance-segmentation scripts hand this tuple to
+    their visualizer without a convert function. Boxes are in model input space
+    (letterboxed); *ctx* maps them to the image, as the visualizer does.
+    """
+    detections, masks = results
+    dets = []
+    for i, det in enumerate(np.asarray(detections)):
+        x1, y1, x2, y2, score, class_id = (float(v) for v in det[:6])
+        if ctx is not None:
+            from ..utility.preprocessing import scale_to_original
+            x1, y1 = scale_to_original(x1, y1, ctx)
+            x2, y2 = scale_to_original(x2, y2, ctx)
+        mask = masks[i] if masks is not None and i < len(masks) else None
+        has_mask = mask is not None and np.asarray(mask).size > 0
+        dets.append({"bbox": [x1, y1, x2, y2], "conf": score, "class_id": int(class_id),
+                     "class_name": "", "has_mask": bool(has_mask),
+                     "mask_shape": list(np.asarray(mask).shape) if has_mask else []})
+    return {"image_height": img_h, "image_width": img_w, "detections": dets}
+
+
+def _ser_raw_class_map(class_map, img_h, img_w):
+    """Raw dx_postprocess semantic segmentation: an integer [H, W] class map."""
+    ids = np.unique(class_map)
+    return {"image_height": img_h, "image_width": img_w,
+            "mask_shape": [int(n) for n in class_map.shape],
+            "unique_classes": int(ids.size),
+            "class_ids": [int(v) for v in ids]}
+
+
+def _serialize_results(results: Any, image_hw: tuple, ctx: Any = None) -> dict:
     """
     Convert postprocess results to a JSON-serializable dictionary.
 
@@ -363,6 +438,12 @@ def _serialize_results(results: Any, image_hw: tuple) -> dict:
         return serializer(items, img_h, img_w)
 
     # Raw C++ postprocess output (``*_cpp_postprocess`` without a convert function)
+    if (isinstance(results, tuple) and len(results) == 2 and isinstance(results[0], np.ndarray)
+            and results[0].ndim == 2 and results[0].shape[1] >= 6):
+        return _ser_raw_instance_seg(results, img_h, img_w, ctx)
+    if (isinstance(results, np.ndarray) and results.ndim == 2
+            and np.issubdtype(results.dtype, np.integer)):
+        return _ser_raw_class_map(results, img_h, img_w)
     if isinstance(first, np.ndarray):
         if len(items) > 1 and all(isinstance(x, np.ndarray) for x in items):
             return {"image_height": img_h, "image_width": img_w,
@@ -382,6 +463,7 @@ def dump_verify_json(
     task: str,
     image_hw: tuple,
     verbose: bool = False,
+    ctx: Any = None,
 ) -> Optional[str]:
     """
     Serialize results; write them to ``<model>.json`` (the last frame) and
@@ -402,7 +484,7 @@ def dump_verify_json(
     Path to written JSON file, or None on error.
     """
     try:
-        data = _serialize_results(results, image_hw)
+        data = _serialize_results(results, image_hw, ctx)
         data["task"] = task
         data["model"] = os.path.basename(model_path)
         data["model_path"] = model_path

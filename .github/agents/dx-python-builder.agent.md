@@ -442,7 +442,7 @@ src/python_example/<task>/<family>/
 ```
 
 ORT-off entry scripts, when present, stay in the family directory
-(for example `yolov8n_sync_ort_off.py`).
+(for example `yolov8-n_640x640_sync_ort_off.py`).
 
 ## Preprocessor / Postprocessor / Visualizer Lookup
 
@@ -517,7 +517,7 @@ that match the model's AI task. Do NOT use generic `test.jpg` or `input.jpg`.
 | obb_detection | `P0177.png`, `P0284.png` | `sample/dota8_test/` |
 | instance_segmentation, semantic_segmentation | `sample_street.jpg`, `sample_road.jpg` | `sample/img/` |
 | classification | `0.jpeg`, `1.jpeg` | `sample/coco/` |
-| super_resolution | `sample_lowres275x150.png` (espcn_x2/x3/x4), `sample_lowres165x90.png` (realesrgan_x2/x4/x8) | `sample/img/` |
+| super_resolution | `sample_lowres275x150.png` (espcn-x2/x3/x4_17x17), `sample_lowres165x90.png` (realesrgan-x2/x4/x8_192x192) | `sample/img/` |
 | image_enhancement | `sample_lowlight.jpg`, `sample_dark_room.jpg` | `sample/img/` |
 | image_denoising | `sample_denoising.jpg` | `sample/img/` |
 | depth_estimation | `sample_street.jpg` | `sample/img/` |

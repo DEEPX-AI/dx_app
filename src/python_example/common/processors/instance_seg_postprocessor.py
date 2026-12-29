@@ -26,6 +26,7 @@ from functools import partial
 from typing import List
 
 from ..base import IPostprocessor, PreprocessContext, InstanceSegResult
+from ..utility.labels import name_for
 
 
 class InstanceSegPostprocessor(IPostprocessor):
@@ -57,6 +58,7 @@ class InstanceSegPostprocessor(IPostprocessor):
         self.num_classes = self.config.get('num_classes', 80)
         self.num_masks = self.config.get('num_masks', 32)
         self.max_detections = self.config.get('max_detections', 0)
+        self.fastsam_mask_refinement = bool(self.config.get('fastsam_mask_refinement', False))
 
     # ---- output alignment ------------------------------------------------
     def _align_outputs(self, outputs: List[np.ndarray]):
@@ -170,16 +172,23 @@ class InstanceSegPostprocessor(IPostprocessor):
         results = []
         for i, idx in enumerate(keep):
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
             orig_mask = self._crop_mask_to_original(scaled_masks[i], ctx, box)
+            binary_mask = (orig_mask > 0.5).astype(np.uint8)
+            if self.fastsam_mask_refinement:
+                # Fill pinholes with a centered odd kernel. Union with the
+                # original preserves every small, thin, or border component.
+                closed_mask = cv2.morphologyEx(
+                    binary_mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+                binary_mask = cv2.bitwise_or(binary_mask, closed_mask)
             results.append(InstanceSegResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(confidences[idx]),
-                class_id=int(cls_ids[idx]),
-                mask=(orig_mask > 0.5).astype(np.uint8),
+                class_id=int(cls_ids[idx]), class_name=name_for(self, int(cls_ids[idx])),
+                mask=binary_mask,
             ))
         return results
 

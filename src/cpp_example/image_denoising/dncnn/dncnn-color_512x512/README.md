@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DnCNN_Color_Blind
+./setup_sample_models.sh --models dncnn-color_512x512
 ```
 
 **C++**

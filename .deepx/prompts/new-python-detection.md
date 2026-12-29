@@ -6,7 +6,7 @@
 
 | Variable | Description | Example |
 |---|---|---|
-| `{model_name}` | Model name from model_registry.json | `yolo26n` |
+| `{model_name}` | App name for file and target names (the model the user named) | `yolo26n` |
 | `{variant}` | Python variant to generate | `sync`, `async`, `sync_cpp_postprocess`, `async_cpp_postprocess` |
 | `{input_source}` | Primary input for testing | `image`, `video`, `usb`, `rtsp` |
 
@@ -18,7 +18,7 @@ with `{input_source}` as the primary input source.
 ### Step 1: Query Model Registry
 
 Read `config/model_registry.json` and verify:
-- `{model_name}` exists in the registry
+- the model's variant (the registry key, its `.dxnn` stem, e.g. `yolo26-n_640x640`) exists in the registry
 - `task` is `"object_detection"`
 - `supported` is `true`
 - Extract `input_size`, `default_threshold`, `nms_threshold`, `labels_file`

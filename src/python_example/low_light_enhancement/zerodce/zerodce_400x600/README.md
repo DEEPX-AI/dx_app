@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models zero_dce
+./setup_sample_models.sh --models zerodce_400x600
 ```
 
 **Python**

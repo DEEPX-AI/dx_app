@@ -40,7 +40,7 @@ def test_full_video_pipeline():
     """Takes > 30 seconds. Skipped in CI fast mode."""
     ...
 
-@pytest.mark.model(name="yolov8n")
+@pytest.mark.model(name="yolov8-n_640x640")
 def test_yolov8n_detection():
     """Requires specific model to be downloaded."""
     ...

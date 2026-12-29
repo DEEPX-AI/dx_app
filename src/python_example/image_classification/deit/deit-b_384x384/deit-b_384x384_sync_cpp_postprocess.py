@@ -43,7 +43,8 @@ def on_engine_init(runner):
     from dx_postprocess import ClassificationPostProcess
 
     config = runner.factory.config
-    runner._cpp_postprocessor = ClassificationPostProcess(config.get("top_k", 5))
+    runner._cpp_postprocessor = ClassificationPostProcess(
+        config.get("top_k", 5), bool(config.get("background_class", False)))
     runner._cpp_convert_fn = convert_cpp_classification
 
 

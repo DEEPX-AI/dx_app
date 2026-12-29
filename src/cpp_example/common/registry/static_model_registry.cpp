@@ -22,27 +22,9 @@ void StaticModelRegistry::Add(const ModelInfo& info, StageMaker maker) {
     makers_[info.model_name] = maker;
 }
 
-void StaticModelRegistry::AddAlias(const std::string& name, const std::string& variant,
-                                   ModelAlias::Kind kind) {
-    if (alias_variant_.find(name) == alias_variant_.end()) {
-        aliases_.push_back(ModelAlias(name, variant, kind));
-    } else {
-        for (std::size_t i = 0; i < aliases_.size(); ++i) {
-            if (aliases_[i].name == name) aliases_[i] = ModelAlias(name, variant, kind);
-        }
-    }
-    alias_variant_[name] = variant;
-}
-
-const std::string& StaticModelRegistry::Resolve(const std::string& name) const {
-    if (infos_.find(name) != infos_.end()) return name;
-    std::map<std::string, std::string>::const_iterator alias = alias_variant_.find(name);
-    return alias == alias_variant_.end() ? name : alias->second;
-}
-
 const ModelInfo* StaticModelRegistry::find(const std::string& model_name) const {
     std::map<std::string, ModelInfo>::const_iterator it =
-        infos_.find(Resolve(model_name));
+        infos_.find(model_name);
     if (it == infos_.end()) return NULL;
     return &it->second;
 }
@@ -58,18 +40,11 @@ std::vector<ModelInfo> StaticModelRegistry::list() const {
     return all;
 }
 
-std::vector<ModelAlias> StaticModelRegistry::aliases() const {
-    return aliases_;
-}
-
 std::unique_ptr<IStage> StaticModelRegistry::createStage(
     const std::string& model_name, const std::string& model_path,
     const StageParams& params) const {
-    // An alias builds its variant's stage; the messages keep the name the
-    // caller used.
-    const std::string& key = Resolve(model_name);
     std::map<std::string, ModelInfo>::const_iterator info =
-        infos_.find(key);
+        infos_.find(model_name);
     if (info == infos_.end()) {
         throw std::runtime_error("unknown model \"" + model_name + "\"");
     }
@@ -79,7 +54,7 @@ std::unique_ptr<IStage> StaticModelRegistry::createStage(
                                  info->second.not_ready_reason);
     }
     std::map<std::string, StageMaker>::const_iterator maker =
-        makers_.find(key);
+        makers_.find(model_name);
     if (maker == makers_.end() || maker->second == NULL) {
         throw std::runtime_error("model \"" + model_name +
                                  "\" is marked ready but has no constructor");

@@ -57,7 +57,7 @@ Do not batch validation to the end — catch errors file-by-file.
 When creating a new model application, follow the exact patterns of existing
 applications for the same task type:
 
-- Detection: Follow `src/python_example/object_detection/yolov8n/`
+- Detection: Follow `src/python_example/object_detection/yolov8/yolov8-n_640x640/`
 - Classification: Follow `src/python_example/classification/` examples
 - Segmentation: Follow `src/python_example/semantic_segmentation/bisenetv1/`
 
@@ -162,7 +162,7 @@ explicit user approval.
 ### Why This Matters
 
 Without output isolation, an agent asked to "build a yolo26n app" would overwrite the
-existing production `src/python_example/object_detection/yolo26n/` directory. Output
+existing production `src/python_example/object_detection/yolo26/yolo26-n_640x640/` directory. Output
 isolation ensures experiments are safely contained.
 
 ### Session ID Format

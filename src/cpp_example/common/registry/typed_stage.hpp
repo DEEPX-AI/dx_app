@@ -9,15 +9,12 @@
  *
  * WHY THIS FILE IS NOT UNDER common/graph/
  * ----------------------------------------
- * common/graph/ is the engine, and scripts/check_graph_boundary.py enforces
- * that the engine never names a concrete registry or a concrete factory.
- * This file names the concrete factories by template parameter and is
- * compiled only into the generated registry translation units; it belongs on
- * the zoo side of the i_registry.hpp boundary, next to the concrete registry
- * that hands it out. Nothing under common/graph/ includes it, and the
- * boundary guard rejects it if anything ever tries (it is neither on the
- * engine's sibling allowlist nor under an allowed prefix) - which is the
- * point, and is strictly stronger than adding it to that allowlist would be.
+ * common/graph/ is the engine, and the engine never names a concrete
+ * registry or a concrete factory. This file names the concrete factories by
+ * template parameter and is compiled only into the generated registry
+ * translation units; it belongs on the zoo side of the i_registry.hpp
+ * boundary, next to the concrete registry that hands it out. Nothing under
+ * common/graph/ includes it.
  *
  * HARDWARE FACTS THIS IMPLEMENTATION IS BUILT AROUND
  * --------------------------------------------------
@@ -248,7 +245,7 @@ StagePorts PortsFromResults(const std::vector<ResultT>&, long) {
 
 /// The ports the model declares, and only those. A converter may know more
 /// ports than one model declares; the others are dropped here, so a model
-/// that shares a converter (yolov8s_pose and SuperPoint) gains nothing.
+/// that shares a converter (yolov8-s-pose_640x640 and SuperPoint) gains nothing.
 template <class ResultT>
 StagePorts DeclaredPortsFrom(const std::vector<ResultT>& results,
                              const std::vector<PortInfo>& declared) {
@@ -302,9 +299,9 @@ std::string PortProblem(const std::vector<PortInfo>& declared) {
     return std::string();
 }
 
-/// Only IDepthEstimationFactory declares getInputNormalization(); the other
-/// fifteen interfaces do not, so this is an expression-SFINAE probe rather
-/// than a virtual on a base they do not share.
+/// IDepthEstimationFactory, IAnomalyDetectionFactory and IEmbeddingFactory
+/// declare getInputNormalization(); the other interfaces do not, so this is an
+/// expression-SFINAE probe rather than a virtual on a base they do not share.
 template <class FactoryT>
 auto InputNormalizationOf(FactoryT* factory, int)
     -> decltype(factory->getInputNormalization()) {
@@ -774,7 +771,7 @@ class TypedStage : public IStage {
      * concurrently, and dxrt promises nothing to the contrary, so without
      * this one IPostprocessor would be entered twice at once. That is a live
      * race, not a hypothetical: anchor_detection_postprocessor.hpp's
-     * align_tensors() WRITES num_classes_ on the process() path, and yolov5n
+     * align_tensors() WRITES num_classes_ on the process() path, and yolov5-n_640x640
      * uses it.
      *
      * WHY NOT mutex_. Reusing mutex_ would put a lock around the user's

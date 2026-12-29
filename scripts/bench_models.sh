@@ -29,10 +29,9 @@
 #   scripts/bench_models.sh --loops 5                        # 5 image iterations
 #   scripts/bench_models.sh --warmup 2                       # 2 warmup runs
 #   scripts/bench_models.sh --filter yolov8                  # yolov8 only
-#   scripts/bench_models.sh --task image_classification      # One task only
+#   scripts/bench_models.sh --category image_classification  # One task only
 #   scripts/bench_models.sh --video                          # Video benchmark
 #   scripts/bench_models.sh --output-dir results/bench       # Custom output dir
-#   scripts/bench_models.sh --csv-only                       # CSV only (skip table)
 #   scripts/bench_models.sh --compare logs/bench_prev/results.csv  # Compare
 #   scripts/bench_models.sh --help                           # Help
 #
@@ -131,25 +130,17 @@ CATEGORY_IMAGE=(
     [object_detection]="sample/img/sample_street.jpg"
     [face_detection]="sample/img/sample_face.jpg"
     [pose_estimation]="sample/img/sample_people.jpg"
-    [obb_detection]="sample/img/sample_airport_satellite_view.png"
-    [classification]="sample/img/sample_dog.jpg"
     [instance_segmentation]="sample/img/sample_street.jpg"
     [semantic_segmentation]="sample/img/sample_road.jpg"
     [depth_estimation]="sample/img/sample_horse.jpg"
     [image_denoising]="sample/img/sample_denoising.jpg"
     [super_resolution]="sample/img/sample_lowres275x150.png"
-    [image_enhancement]="sample/img/sample_lowlight.jpg"
-    [embedding]="sample/img/face_pair"
-    [attribute_recognition]="sample/img/sample_person_a1.jpg"
-    [reid]="sample/img/person_pair"
-    [ppu]="sample/img/sample_street.jpg"
     [hand_landmark]="sample/img/sample_hand.jpg"
     [hand_detection]="sample/img/sample_hand.jpg"
-    [face_alignment]="sample/img/sample_face_a1.jpg"
     [keypoint_detection]="sample/img/sample_street.jpg"
     [object_pose_estimation]="sample/dope/000000.png"
     [panoptic_driving_perception]="sample/img/sample_road.jpg"
-    [3d_object_detection]="sample/kitti/velodyne/000049.bin"
+    [3d_object_detection]="sample/zod/velodyne/018591.bin"
     [image_classification]="sample/img/sample_dog.jpg"
     [oriented_object_detection]="sample/img/sample_airport_satellite_view.png"
     [face_recognition]="sample/img/face_pair"
@@ -170,21 +161,13 @@ CATEGORY_VIDEO=(
     [object_detection]="assets/videos/blackbox-city-road.mp4"
     [face_detection]="assets/videos/dance-solo.mov"
     [pose_estimation]="assets/videos/dance-solo.mov"
-    [obb_detection]="assets/videos/obb.mp4"
-    [classification]="assets/videos/dogs.mp4"
     [instance_segmentation]="assets/videos/blackbox-city-road.mp4"
     [semantic_segmentation]="assets/videos/blackbox-city-road.mp4"
     [depth_estimation]="assets/videos/blackbox-city-road.mp4"
     [image_denoising]="assets/videos/noisy_hand.mp4"
     [super_resolution]="assets/videos/lowres-drone-city-road.mp4"
-    [image_enhancement]="assets/videos/lowlight.mp4"
-    [embedding]="assets/videos/face-pair-sofa.mp4"
-    [attribute_recognition]="assets/videos/person-pair-hallway.mp4"
-    [reid]="assets/videos/person-pair-hallway.mp4"
-    [ppu]="assets/videos/blackbox-city-road.mp4"
     [hand_landmark]="assets/videos/hand.mp4"
     [hand_detection]="assets/videos/hand.mp4"
-    [face_alignment]="assets/videos/face-alignment-closeup.mp4"
     [keypoint_detection]="assets/videos/snowboard.mp4"
     [object_pose_estimation]="assets/videos/snowboard.mp4"
     [panoptic_driving_perception]="assets/videos/blackbox-city-road.mp4"
@@ -203,21 +186,13 @@ CATEGORY_DISPLAY=(
     [object_detection]="Object Detection"
     [face_detection]="Face Detection"
     [pose_estimation]="Pose Estimation"
-    [obb_detection]="OBB (Oriented Bounding Box)"
-    [classification]="Classification"
     [instance_segmentation]="Instance Segmentation"
     [semantic_segmentation]="Semantic Segmentation"
     [depth_estimation]="Depth Estimation"
     [image_denoising]="Image Denoising"
     [super_resolution]="Super Resolution"
-    [image_enhancement]="Image Enhancement"
-    [embedding]="Embedding"
-    [attribute_recognition]="Attribute Recognition"
-    [reid]="Person Re-Identification"
-    [ppu]="PPU (Post-Processing Unit)"
     [hand_landmark]="Hand Landmark"
     [hand_detection]="Hand Detection"
-    [face_alignment]="Face Alignment"
     [keypoint_detection]="Keypoint Detection"
     [object_pose_estimation]="Object Pose Estimation"
     [panoptic_driving_perception]="Panoptic Driving Perception"
@@ -241,16 +216,13 @@ CATEGORY_DISPLAY=(
 
 # Run order. A task missing here is still benchmarked, after these.
 CATEGORY_ORDER=(
-    object_detection face_detection pose_estimation obb_detection
-    oriented_object_detection classification image_classification
-    instance_segmentation semantic_segmentation depth_estimation
-    image_denoising super_resolution image_enhancement low_light_enhancement
-    embedding face_recognition attribute_recognition person_attribute
-    face_attribute face_landmark reid person_reid image_retrieval
-    visual_place_recognition image_matting mainbody_detection ppu
-    hand_landmark hand_detection face_alignment
-    keypoint_detection object_pose_estimation panoptic_driving_perception
-    3d_object_detection anomaly_detection
+    object_detection face_detection pose_estimation oriented_object_detection
+    image_classification instance_segmentation semantic_segmentation
+    depth_estimation image_denoising super_resolution low_light_enhancement
+    face_recognition person_attribute face_attribute face_landmark person_reid
+    image_retrieval visual_place_recognition image_matting mainbody_detection
+    hand_landmark hand_detection keypoint_detection object_pose_estimation
+    panoptic_driving_perception 3d_object_detection anomaly_detection
     zero_shot_image_classification zero_shot_instance_segmentation
 )
 
@@ -262,12 +234,13 @@ declare -A MODEL_IMAGE_OVERRIDE=(
     [realesrgan-x2_192x192]="sample/img/sample_lowres165x90.png"
     [realesrgan-x4_192x192]="sample/img/sample_lowres165x90.png"
     [realesrgan-x8_192x192]="sample/img/sample_lowres165x90.png"
+    [patchcore_224x224]="sample/patchcore/burnt_01.jpg"
 )
 
 # Tasks whose examples take single images only (no video/stream). With --video
 # they are benchmarked on their image input instead. Same set as
 # run_examples.sh IMAGE_ONLY_CATEGORIES.
-IMAGE_ONLY_CATEGORIES="embedding reid attribute_recognition face_recognition person_attribute face_attribute person_reid image_retrieval visual_place_recognition object_pose_estimation 3d_object_detection super_resolution anomaly_detection"
+IMAGE_ONLY_CATEGORIES="face_recognition person_attribute face_attribute person_reid image_retrieval visual_place_recognition object_pose_estimation 3d_object_detection super_resolution anomaly_detection"
 
 is_image_only_category() {
     [[ " ${IMAGE_ONLY_CATEGORIES} " == *" $1 "* ]]
@@ -308,20 +281,18 @@ FILTER=""
 CATEGORY_FILTER=""
 USE_VIDEO=false
 OUTPUT_DIR=""
-CSV_ONLY=false
 COMPARE_CSV=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
         --lang)         LANG_MODE="$2";     shift 2 ;;
-        --loops|-l)     LOOPS="$2";         shift 2 ;;
-        --warmup|-w)    WARMUP="$2";        shift 2 ;;
-        --filter|-f)    FILTER="$2";        shift 2 ;;
-        --category|--task) CATEGORY_FILTER="$2"; shift 2 ;;
+        --loops)        LOOPS="$2";         shift 2 ;;
+        --warmup)       WARMUP="$2";        shift 2 ;;
+        --filter)       FILTER="$2";        shift 2 ;;
+        --category)     CATEGORY_FILTER="$2"; shift 2 ;;
         --timeout)      BENCH_TIMEOUT="$2"; shift 2 ;;
         --video)        USE_VIDEO=true;     shift ;;
         --output-dir)   OUTPUT_DIR="$2";    shift 2 ;;
-        --csv-only)     CSV_ONLY=true;      shift ;;
         --compare)      COMPARE_CSV="$2";   shift 2 ;;
         -h|--help)
             cat << 'HELPEOF'
@@ -329,18 +300,17 @@ Usage: scripts/bench_models.sh [OPTIONS]
 
 Options:
   --lang <cpp|py|both>    Language selection (default: both)
-  --loops, -l <N>         Loop iterations for image benchmark (default: 3)
-  --warmup, -w <N>        Warmup runs before measurement (default: 1)
-  --filter, -f <STR>      Only benchmark models whose variant or family contains
+  --loops <N>             Loop iterations for image benchmark (default: 3)
+  --warmup <N>            Warmup runs before measurement (default: 1)
+  --filter <STR>          Only benchmark models whose variant or family contains
                           STR (case-insensitive)
-  --category, --task <T>  Only benchmark models of task T (test_models.conf
+  --category <TASK>       Only benchmark models of this task (test_models.conf
                           column 2, e.g. image_classification)
   --timeout <SEC>         Per-run time limit, 0 = none (default: 900, env
                           BENCH_TIMEOUT)
   --video                 Use video input instead of image (longer test;
                           image-only tasks still use their image)
   --output-dir <DIR>      Custom output directory (default: logs/bench_TIMESTAMP)
-  --csv-only              Output CSV only (skip summary table)
   --compare <CSV>         Compare with previous results CSV
   -h, --help              Show this help
 
@@ -375,7 +345,7 @@ Performance Summary Columns:
 Examples:
   scripts/bench_models.sh --lang cpp --loops 5
   scripts/bench_models.sh --filter yolov8 --loops 10
-  scripts/bench_models.sh --task image_classification --lang cpp
+  scripts/bench_models.sh --category image_classification --lang cpp
   scripts/bench_models.sh --lang py --video
   scripts/bench_models.sh --compare logs/bench_20250101_120000/results.csv
 HELPEOF
@@ -448,7 +418,7 @@ fi
 # One entry per variant (the .dxnn stem, which is also the C++ executable and
 # Python script basename). A pre-v3.3.0 3-column config has no column 4; its
 # column 1 is then the executable basename (same rule as run_examples.sh).
-declare -A MODEL_FILE MODEL_CATEGORY MODEL_FAMILY
+declare -A MODEL_FILE MODEL_CATEGORY MODEL_FAMILY MODEL_TEXT_INPUT
 
 while IFS=$'\t' read -r family category model_file variant _rest; do
     [[ -z "$family" || "$family" == \#* ]] && continue
@@ -459,6 +429,22 @@ while IFS=$'\t' read -r family category model_file variant _rest; do
     MODEL_CATEGORY["$variant"]="$category"
     MODEL_FAMILY["$variant"]="$family"
 done < "${CONFIG_FILE}"
+
+if ! text_models=$("$PYTHON" - "$PY_BASE" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+for path in Path(sys.argv[1]).glob("*/*/*/config.json"):
+    if json.loads(path.read_text(encoding="utf-8")).get("cli", {}).get("include_text_inputs"):
+        print(path.parent.name)
+PYTHON
+); then
+    exit 1
+fi
+while IFS= read -r variant; do
+    [[ -z "$variant" ]] || MODEL_TEXT_INPUT["$variant"]=1
+done <<< "$text_models"
 
 echo -e "${DIM}Loaded ${#MODEL_FILE[@]} models from config${NC}" >&2
 
@@ -550,6 +536,14 @@ elif 'IMAGE PROCESSING SUMMARY' in text:
     overall_fps = 1000.0 / avg_total if avg_total else None
     frames      = len(infer_vals)
 
+elif (prompt := re.search(
+    r'(\d+) prompt\(s\): preprocess ([\d.]+) ms, inference ([\d.]+) ms, '
+    r'postprocess ([\d.]+) ms \(avg\); ([\d.]+) ms total', text
+)):
+    frames = int(prompt.group(1))
+    pre_ms, infer_ms, post_ms, wall_ms = map(float, prompt.groups()[1:])
+    infer_fps = 1000.0 / infer_ms if infer_ms else None
+    overall_fps = 1000.0 * frames / wall_ms if wall_ms else None
 else:
     print('|||||||')
     sys.exit(0)
@@ -677,6 +671,7 @@ run_bench_py() {
     local log_file="${LOG_DIR}/${model_name}_py.log"
     local py_input_flag="--image"
     [[ "$input_flag" == "-v" ]] && py_input_flag="--video"
+    [[ "$input_flag" == "--text" ]] && py_input_flag="--text"
     local cmd=("${TIMEOUT_CMD[@]}" "${PYTHON}" "${sync_script}" --model "${model_file}" "${py_input_flag}" "${input_path}" --no-display)
     BENCH_TOTAL=$((BENCH_TOTAL + 1))
 
@@ -779,14 +774,17 @@ for entry in "${BENCH_MODELS[@]}"; do
     fi
 
     # Determine input (an image input may be a directory, e.g. face_pair)
-    if $USE_VIDEO && ! is_image_only_category "$category"; then
+    if [[ -n "${MODEL_TEXT_INPUT[$model_name]:-}" ]]; then
+        input_flag="--text"
+        input_path="a photo of a dog"
+    elif $USE_VIDEO && ! is_image_only_category "$category"; then
         input_flag="-v"
         input_path="${CATEGORY_VIDEO[$category]}"
     else
         input_flag="-i"
         input_path="${MODEL_IMAGE_OVERRIDE[$model_name]:-${CATEGORY_IMAGE[$category]:-sample/img/sample_street.jpg}}"
     fi
-    if [[ -z "$input_path" || ! -e "$input_path" ]]; then
+    if [[ -z "$input_path" || ( "$input_flag" != "--text" && ! -e "$input_path" ) ]]; then
         echo -e "  ${YELLOW}[SKIP]${NC} ${model_name} (input not found: ${input_path:-<none for ${category}>})"
         for lang in "${BENCH_LANGS[@]}"; do
             csv_row "$model_name" "$lang" "$category" NO_INPUT
@@ -825,7 +823,6 @@ import csv, sys, os
 
 csv_path = os.environ.get("CSV_FILE", "")
 compare_csv = os.environ.get("COMPARE_CSV", "")
-csv_only = os.environ.get("CSV_ONLY", "false") == "true"
 
 if not csv_path or not os.path.exists(csv_path):
     print("No results CSV found")
@@ -950,11 +947,9 @@ PYEOF
 
 echo "" | tee -a "${SUMMARY_FILE}"
 
-if [[ "$CSV_ONLY" != true ]]; then
-    echo -e "${BOLD}Generating benchmark results table...${NC}"
-    CSV_FILE="$CSV_FILE" COMPARE_CSV="$COMPARE_CSV" CSV_ONLY="$CSV_ONLY" \
-        generate_summary_table | tee -a "${SUMMARY_FILE}"
-fi
+echo -e "${BOLD}Generating benchmark results table...${NC}"
+CSV_FILE="$CSV_FILE" COMPARE_CSV="$COMPARE_CSV" \
+    generate_summary_table | tee -a "${SUMMARY_FILE}"
 
 # ============================================================================
 # Final Summary

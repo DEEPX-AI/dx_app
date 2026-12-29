@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models YOLOV3_3_PPU
+./setup_sample_models.sh --models yolov3_608x608_ppu
 ```
 
 **Python**

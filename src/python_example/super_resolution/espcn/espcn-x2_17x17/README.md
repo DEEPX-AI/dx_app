@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models espcn_x2-1
+./setup_sample_models.sh --models espcn-x2_17x17
 ```
 
 **Python**

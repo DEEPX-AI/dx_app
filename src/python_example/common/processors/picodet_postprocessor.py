@@ -33,6 +33,7 @@ from typing import List, Sequence, Tuple
 import numpy as np
 
 from ..base import DetectionResult, IPostprocessor, PreprocessContext
+from ..utility.labels import name_for
 
 
 def _shapes(outputs: Sequence[np.ndarray]) -> str:
@@ -132,13 +133,6 @@ class PicoDetPostprocessor(IPostprocessor):
         conf_all = np.concatenate(confidences)
         class_all = np.concatenate(class_ids)
 
-        # Undo the letterbox, clipping as every other postprocessor here does.
-        gain = max(ctx.scale, 1e-6)
-        boxes_all[:, 0::2] = np.clip((boxes_all[:, 0::2] - ctx.pad_x) / gain,
-                                     0, ctx.original_width - 1)
-        boxes_all[:, 1::2] = np.clip((boxes_all[:, 1::2] - ctx.pad_y) / gain,
-                                     0, ctx.original_height - 1)
-
         order = np.argsort(-conf_all, kind="stable")
         areas = (np.clip(boxes_all[:, 2] - boxes_all[:, 0], 0, None)
                  * np.clip(boxes_all[:, 3] - boxes_all[:, 1], 0, None))
@@ -162,10 +156,19 @@ class PicoDetPostprocessor(IPostprocessor):
             remaining = [r for r, survives in zip(remaining, iou < self.nms_threshold)
                          if survives]
 
+        # NMS must use unclipped model coordinates. Clipping first changes IoU
+        # for boxes reaching outside the image or into letterbox padding.
+        gain_x = ctx.scale_x if ctx.scale_x > 0 else max(ctx.scale, 1e-6)
+        gain_y = ctx.scale_y if ctx.scale_y > 0 else max(ctx.scale, 1e-6)
+        boxes_all[:, 0::2] = np.clip((boxes_all[:, 0::2] - ctx.pad_x) / gain_x,
+                                     0, ctx.original_width)
+        boxes_all[:, 1::2] = np.clip((boxes_all[:, 1::2] - ctx.pad_y) / gain_y,
+                                     0, ctx.original_height)
+
         return [
             DetectionResult(box=[float(v) for v in boxes_all[i]],
                             confidence=float(conf_all[i]),
-                            class_id=int(class_all[i]))
+                            class_id=int(class_all[i]), class_name=name_for(self, int(class_all[i])))
             for i in kept
         ]
 

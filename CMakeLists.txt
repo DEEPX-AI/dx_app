@@ -70,8 +70,7 @@ if(MSVC)
     # unless _SILENCE_EXPERIMENTAL_FILESYSTEM_DEPRECATION_WARNING is defined,
     # and the shipped Windows build (DX-RT SDK, vcpkg OpenCV) has only ever
     # been built as C++17. C++14 conformance is enforced where it can be
-    # verified: GCC/Clang -Werror=c++17-extensions (cmake/dxapp_cxx14.cmake)
-    # and scripts/check_cross_compile.sh.
+    # verified: GCC/Clang -Werror=c++17-extensions (cmake/dxapp_cxx14.cmake).
     set(CMAKE_CXX_STANDARD 17)
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED "ON")

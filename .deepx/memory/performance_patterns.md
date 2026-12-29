@@ -119,10 +119,10 @@ Choosing the right model family has more impact than micro-optimizations:
 | Model | Input | Params | Relative Speed |
 |---|---|---|---|
 | nanodet_m | 320x320 | 0.9M | 4x faster |
-| yolov5n | 640x640 | 1.9M | 2x faster |
-| yolov8n | 640x640 | 3.2M | 1.5x faster |
-| yolov8s | 640x640 | 11.2M | 1.0x (baseline) |
-| yolov8m | 640x640 | 25.9M | 0.5x |
+| yolov5-n_640x640 | 640x640 | 1.9M | 2x faster |
+| yolov8-n_640x640 | 640x640 | 3.2M | 1.5x faster |
+| yolov8-s_640x640 | 640x640 | 11.2M | 1.0x (baseline) |
+| yolov8-m_640x640 | 640x640 | 25.9M | 0.5x |
 
 ---
 

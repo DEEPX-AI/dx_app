@@ -29,7 +29,11 @@ public:
 
     PreprocessorPtr createPreprocessor(int input_width, int input_height) override {
         // default: efficientnet-b2_288x288
-        return std::make_unique<DetectionPreprocessor>(input_width, input_height);
+        // The compile JSON's evaluation transform (q-lite-json/2_5_0/efficientnet-lite3_300x300.json):
+        // torchvision Resize(320, bilinear) + CenterCrop(300).
+        auto pre = std::make_unique<SimpleResizePreprocessor>(input_width, input_height);
+        pre->setCenterCrop(320, 0, 0, cv::INTER_LINEAR, /*pillow=*/true);
+        return pre;
     }
 
     PostprocessorPtr<ClassificationResult> createPostprocessor(

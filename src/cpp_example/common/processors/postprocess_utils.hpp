@@ -118,12 +118,16 @@ inline float compute_iou(const std::vector<float>& a,
 // Previously duplicated (with identical logic) in 10 PostProcess classes
 // ============================================================================
 template <typename T>
-std::vector<T> apply_nms(const std::vector<T>& dets, float threshold) {
+std::vector<T> apply_nms(const std::vector<T>& dets, float threshold, bool stable_ties = false) {
     if (dets.empty()) return {};
 
     auto sorted = dets;
-    std::sort(sorted.begin(), sorted.end(),
-              [](const T& a, const T& b) { return a.confidence > b.confidence; });
+    const auto greater_score = [](const T& a, const T& b) {
+        return a.confidence > b.confidence;
+    };
+    // FastSAM matches cv::dnn::NMSBoxes: earlier raw anchors win score ties.
+    if (stable_ties) std::stable_sort(sorted.begin(), sorted.end(), greater_score);
+    else std::sort(sorted.begin(), sorted.end(), greater_score);
 
     std::vector<bool> suppressed(sorted.size(), false);
     std::vector<T> result;

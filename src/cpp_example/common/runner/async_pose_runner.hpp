@@ -104,6 +104,7 @@ public:
         }
 
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -162,7 +163,7 @@ public:
                 if (!args.videoFile.empty()) std::cout << "[DXAPP] [INFO] Total frames: " << total_frames << std::endl;
                 std::cout << std::endl;
             }
-            if (args.saveMode) {
+            if (args.saveMode || args.dumpTensors) {
                 std::string run_name;
                 if (args.cameraIndex >= 0) run_name = "camera" + std::to_string(args.cameraIndex);
                 else if (!args.rtspUrl.empty()) run_name = "rtsp";
@@ -173,11 +174,12 @@ public:
                                      "stream", run_name);
                 fs::create_directories(run_dir);
                 writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
-                writer = initVideoWriter(
+                if (args.dumpTensors) dump_run_dir_ = run_dir;
+                if (args.saveMode) writer = initVideoWriter(
                     run_dir, fps > 0 ? fps : 30.0,
                     cv::Size(SHOW_WINDOW_SIZE_W, SHOW_WINDOW_SIZE_H),
                     video_save_path);
-                if (!writer.isOpened()) {
+                if (args.saveMode && !writer.isOpened()) {
                     std::cerr << "[DXAPP] [ERROR] Failed to open video writer." << std::endl;
                     return -1;
                 }
@@ -243,6 +245,7 @@ public:
             display_args.save_path = std::move(ud->save_path);
             display_args.frame_index = ud->frame_index;
             display_queue_.push(std::move(display_args));
+            writeAsyncDump(*ud, outputs);
             delete ud;
             return 0;
         });
@@ -264,6 +267,7 @@ public:
             auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
             fillModelInputBuffer(ie, buf, preprocessed);
             auto user_data_ptr = std::make_unique<AsyncUserData>(AsyncUserData{display_image.clone(), ctx, std::string(), {}});
+            armAsyncDump(*user_data_ptr, dump_run_dir_, preprocessed, std::string(), buffer_index);
             void* user_data = user_data_ptr.release();
             metrics_.waitForSlot();
             {
@@ -300,7 +304,7 @@ public:
         auto pipeline = [&]() {
             if (is_image) {
                 // Prepare run dir for image saves
-                if (args.saveMode) {
+                if (args.saveMode || args.dumpTensors) {
                     std::string run_kind = fs::is_directory(args.imageFilePath) ? "image-dir" : "image";
                     std::string run_name = fs::path(args.imageFilePath).filename().string();
                     std::string input_src = buildInputSourceString(
@@ -309,6 +313,7 @@ public:
                                          run_kind, run_name);
                     fs::create_directories(run_dir);
                     writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
+                    if (args.dumpTensors) dump_run_dir_ = run_dir;
                 }
 
                 for (int i = 0; i < loopTest && running_ && !g_interrupted(); ++i) {
@@ -330,10 +335,11 @@ public:
                     auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
                     fillModelInputBuffer(ie, buf, preprocessed);
                     std::string save_path;
-                    if (!run_dir.empty()) {
+                    if (!run_dir.empty() && args.saveMode) {
                         save_path = dxapp::buildPerImageSavePath(run_dir, factory_->getModelName() + "_async", imageFiles[i % imageFiles.size()], i);
                     }
                     auto ud = std::make_unique<AsyncUserData>(AsyncUserData{display_image.clone(), ctx, std::move(save_path), {}});
+                    armAsyncDump(*ud, dump_run_dir_, preprocessed, imageFiles[i % imageFiles.size()], buffer_index);
                     metrics_.waitForSlot();
                     {
                         std::lock_guard<std::mutex> lock(metrics_.metrics_mutex);
@@ -493,6 +499,7 @@ public:
     }
 
 private:
+    std::string dump_run_dir_;  // the run dir when --dump-tensors, else empty
     std::unique_ptr<FactoryT> factory_;
     std::string model_path_;
     std::atomic<bool> running_{true};
@@ -527,6 +534,8 @@ private:
              cxxopts::value<std::string>(args.configPath))
             ("show-log", "Enable verbose log output (default: quiet)",
              cxxopts::value<bool>(args.verbose)->default_value("false"))
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
         auto cmd = options.parse(argc, argv);
         if (cmd.count("help")) { std::cout << options.help() << std::endl; exit(0); }
@@ -598,14 +607,15 @@ private:
             if (!args.original_frame || args.original_frame->empty()) return;
 
             // Skip rendering entirely if nothing will consume the rendered frame
-            // DXAPP_SAVE_IMAGE consumers (CI, AI Studio) run headless with no
+            // DXAPP_SAVE_IMAGE consumers (e.g. AI Studio) run headless with no
             // --save, so the env hook must keep the frame alive too.
             // Skip the overlay for a frame that will neither be shown nor saved. The pump
             // discards most offers by design -- 294 of 367 for yolo26-n-pose -- and drawing
             // a 2.94 ms overlay for a frame about to be dropped saturated a core and cost
             // 13% throughput. Saving still forces the render, so it is checked first.
-            // DXAPP_SAVE_IMAGE must stay in here: CI and AI Studio run headless with no
-            // --save and rely on that hook, so dropping it would silently stop capturing.
+            // DXAPP_SAVE_IMAGE must stay in here: headless callers such as AI Studio run
+            // with no --save and rely on that hook, so dropping it would silently stop
+            // capturing.
             const bool must_save = save_on || !args.save_path.empty()
                                    || std::getenv("DXAPP_SAVE_IMAGE") != nullptr;
             const bool need_render = must_save

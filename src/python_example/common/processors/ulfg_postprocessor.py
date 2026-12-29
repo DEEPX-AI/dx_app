@@ -96,15 +96,16 @@ class ULFGPostprocessor(IPostprocessor):
         2. Pixel [x1,y1,x2,y2] → pass through
         3. SSD deltas [dcx,dcy,dw,dh] → decode with prior boxes
 
-        SSD deltas are detected when box values include negatives
-        (normalized and pixel coords are non-negative for valid boxes).
+        The encoding is read off the structure of every row: decoded corners
+        are ordered (x2 > x1 and y2 > y1) in every row, SSD anchor deltas are
+        not (100 % vs 3-21 % measured on rfb/slim-320, rfb-640 and the _nopp
+        exports). A share of negative values depended on the image content.
         """
-        # SSD delta detection: if many values are negative, these are anchor deltas
-        neg_ratio = np.mean(boxes_raw < 0)
-        if neg_ratio > 0.1:
+        ordered = np.mean((boxes_raw[:, 2] > boxes_raw[:, 0]) & (boxes_raw[:, 3] > boxes_raw[:, 1]))
+        if ordered < 0.9:
             return self._decode_ssd_deltas(boxes_raw)
 
-        if np.percentile(np.abs(boxes_raw), 95) < 2.0:
+        if np.max(np.abs(boxes_raw)) <= 2.0:
             return (
                 boxes_raw[:, 0] * self.input_width,
                 boxes_raw[:, 1] * self.input_height,
@@ -128,7 +129,7 @@ class ULFGPostprocessor(IPostprocessor):
 
     def _scale_box(self, x1, y1, x2, y2, ctx):
         """Scale a single box back to original image coordinates."""
-        if ctx.pad_x == 0 and ctx.pad_y == 0:
+        if ctx.pad_x == 0 and ctx.pad_y == 0 and not getattr(ctx, 'pad_edge', False):
             # Use per-axis scale from preprocessor context for correct
             # inverse mapping (handles non-square resize like 320×240).
             if hasattr(ctx, 'scale_x') and hasattr(ctx, 'scale_y') and ctx.scale_x > 0 and ctx.scale_y > 0:
@@ -138,17 +139,17 @@ class ULFGPostprocessor(IPostprocessor):
                 sx = ctx.original_width / self.input_width
                 sy = ctx.original_height / self.input_height
             return (
-                np.clip(x1 * sx, 0, ctx.original_width - 1),
-                np.clip(y1 * sy, 0, ctx.original_height - 1),
-                np.clip(x2 * sx, 0, ctx.original_width - 1),
-                np.clip(y2 * sy, 0, ctx.original_height - 1),
+                np.clip(x1 * sx, 0, ctx.original_width),
+                np.clip(y1 * sy, 0, ctx.original_height),
+                np.clip(x2 * sx, 0, ctx.original_width),
+                np.clip(y2 * sy, 0, ctx.original_height),
             )
         gain = max(ctx.scale, 1e-6)
         return (
-            np.clip((x1 - ctx.pad_x) / gain, 0, ctx.original_width - 1),
-            np.clip((y1 - ctx.pad_y) / gain, 0, ctx.original_height - 1),
-            np.clip((x2 - ctx.pad_x) / gain, 0, ctx.original_width - 1),
-            np.clip((y2 - ctx.pad_y) / gain, 0, ctx.original_height - 1),
+            np.clip((x1 - ctx.pad_x) / gain, 0, ctx.original_width),
+            np.clip((y1 - ctx.pad_y) / gain, 0, ctx.original_height),
+            np.clip((x2 - ctx.pad_x) / gain, 0, ctx.original_width),
+            np.clip((y2 - ctx.pad_y) / gain, 0, ctx.original_height),
         )
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[FaceResult]:

@@ -147,10 +147,7 @@ inline bool operator!=(const FrameReport& a, const FrameReport& b) {
  * consumer whose inbox they share), that is exactly the duplicate
  * (from, to) edge pair ValidateGraph rejects unconditionally, regardless of
  * each edge's "roi" contents (graph_config.cpp:417-424, thrown as
- * kGraphSchema "duplicate edge"). Pinned by the existing
- * TestValidateRejectsDuplicateEdge (graph_engine_test.cpp:906-920), whose
- * fixture is precisely two ROI edges from one parent into one consumer —
- * the exact shape that would otherwise produce this tie. Build() is
+ * kGraphSchema "duplicate edge"). Build() is
  * documented to run only on a validated GraphSpec (see its own kModelUnknown
  * guard's comment), so ByOrigin can rely on this rejection without adding a
  * source-edge discriminator to RoiRef.

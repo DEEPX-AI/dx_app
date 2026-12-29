@@ -20,6 +20,9 @@ class PreprocessContext:
     """
     pad_x: int = 0
     pad_y: int = 0
+    # A letterbox with the image at the top-left (pad_location="edge"): both pads
+    # are 0, which the postprocessors otherwise read as "stretched, no letterbox".
+    pad_edge: bool = False
     # Uniform scale (used for letterbox-preserving preprocessors). For
     # non-uniform resizing (stretch), prefer `scale_x`/`scale_y` below.
     scale: float = 1.0
@@ -34,6 +37,28 @@ class PreprocessContext:
     input_height: int = 0
     original_image: Optional[np.ndarray] = None  # BGR original for color restoration
     normalized_input: Optional[np.ndarray] = None  # [C,H,W] float32 [0,1] for enhancement models
+    # Token-input models (CLIP text): index of the end-of-text token in the input
+    # sequence, the row the postprocessor projects. -1 = not a text input.
+    eot_position: int = -1
+    # The part of the original image the model input covers, (x, y, w, h) in
+    # original pixels, when the preprocessor cut margins away (resize + centre
+    # crop). None: the whole image. A dense output (an anomaly map) belongs on
+    # this rectangle, not on the full frame.
+    view: Optional[Tuple[float, float, float, float]] = None
+
+    def view_rect(self) -> Optional[Tuple[int, int, int, int]]:
+        """``view`` as pixel bounds ``(x0, y0, x1, y1)`` inside the image, or
+        None for the whole image. floor(v + 0.5), not round(): the C++ peer
+        (PreprocessContext::viewRect) has to land on the same pixel."""
+        if self.view is None or self.original_width <= 0 or self.original_height <= 0:
+            return None
+        width, height = int(self.original_width), int(self.original_height)
+        x, y, w, h = self.view
+        x0 = min(max(int(np.floor(x + 0.5)), 0), width - 1)
+        y0 = min(max(int(np.floor(y + 0.5)), 0), height - 1)
+        x1 = min(max(int(np.floor(x + w + 0.5)), x0 + 1), width)
+        y1 = min(max(int(np.floor(y + h + 0.5)), y0 + 1), height)
+        return x0, y0, x1, y1
 
 
 @dataclass
@@ -136,7 +161,7 @@ class SegmentationResult:
 class AnomalyResult:
     """Anomaly-detection response.
 
-    Two producers, two meanings, and the difference matters:
+    Three producers, and the difference between them matters:
 
     * :class:`EfficientADPostprocessor` runs the teacher, student and autoencoder
       together and returns EfficientAD's own combination of their disagreements.
@@ -144,17 +169,22 @@ class AnomalyResult:
       for that model set, and NOT to a published MVTec figure, because the reference
       implementation divides by q_st/q_ae quantiles fitted on the training set and a
       .dxnn carries no such constants.
-    * :class:`AnomalyFeaturePostprocessor` sees ONE network, so it can only report the
-      magnitude of a feature response. PatchCore is scored that way here because its
-      real metric needs a memory bank of training features, which is a fit step rather
-      than a model.
+    * :class:`AnomalyFeaturePostprocessor` sees ONE network and no reference, so it
+      can only report the magnitude of a feature response.
+    * :class:`PatchCorePostprocessor` scores each patch by its squared distance to the
+      nearest patch of a memory bank of known-good images. `score` is the largest patch
+      score -- comparable across frames for one bank -- and `threshold` the score above
+      which the frame is farther from the good set than any good image was.
 
-    `heatmap` is always normalised against its own frame, so that a hot region is
-    visible whatever the absolute magnitudes; it is not comparable between frames.
+    For the first two `heatmap` is normalised against its own frame, so that a hot
+    region is visible whatever the absolute magnitudes; it is not comparable between
+    frames, and `threshold` is 0. PatchCore's `heatmap` is on a fixed scale with
+    `threshold` at 0.5.
     """
     heatmap: np.ndarray = field(default_factory=lambda: np.array([]))  # H*W float [0,1]
     score: float = 0.0
     channels: int = 0
+    threshold: float = 0.0  # 0: this producer has none
 
 
 @dataclass

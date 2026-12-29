@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models BiSeNetV2
+./setup_sample_models.sh --models bisenetv2_1024x2048
 ```
 
 **C++**

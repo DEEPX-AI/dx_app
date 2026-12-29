@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ESPCN_X4
+./setup_sample_models.sh --models espcn-x4_17x17
 ```
 
 **C++**

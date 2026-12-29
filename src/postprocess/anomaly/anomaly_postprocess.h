@@ -47,6 +47,9 @@ class EfficientADPostProcess {
     float st_weight_{0.5f};
     float ae_weight_{0.5f};
     float score_percentile_{99.0f};
+    bool calibrated_{false};
+    double q_st_start_{0.0}, q_st_end_{1.0}, q_ae_start_{0.0}, q_ae_end_{1.0};
+    int map_width_{0}, map_height_{0};
 
    public:
     /**
@@ -62,6 +65,24 @@ class EfficientADPostProcess {
                                     float score_percentile = 99.0f);
     ~EfficientADPostProcess() = default;
 
+    /**
+     * @brief Switch to the reference implementation's scoring
+     *
+     * The four quantiles of a calibration file (scripts/calibrate_efficientad.py).
+     * With them each branch is scaled so the good images' 90 % point is 0 and their
+     * 99.5 % point is 0.1, the map is the weighted sum of the two at feature
+     * resolution (not normalised per frame, not clipped), and the score is its
+     * largest cell. Each end must be above its start, or std::invalid_argument.
+     *
+     * map_width / map_height: the size of the map the calibrated models give (the
+     * file's map_width / map_height). A map of another size comes from other model
+     * files -- the Model Zoo's untrained ones give 64x64 -- and is scored as without
+     * a calibration. 0 applies the calibration to every map.
+     */
+    void set_calibration(double q_st_start, double q_st_end, double q_ae_start,
+                         double q_ae_end, int map_width = 0, int map_height = 0);
+    bool is_calibrated() const { return calibrated_; }
+
     AnomalyMapResult postprocess(const dxrt::TensorPtrs& outputs);
 
     const std::vector<std::string>& get_roles() const { return roles_; }
@@ -74,8 +95,8 @@ class EfficientADPostProcess {
  * Input: the first float (1, C, H, W) or (1, H, W, C) map in the outputs.
  * map = per-pixel L2 norm across channels, min-max normalised to 0..1.
  * score = score_percentile of that map at feature resolution. It is a relative
- * severity, not a PatchCore distance, which needs a memory bank of training
- * features. The Python example recomputes it on the map resized to the image.
+ * severity, not a PatchCore distance: for that see PatchCoreEmbeddingPostProcess.
+ * The Python example recomputes it on the map resized to the image.
  */
 class AnomalyFeaturePostProcess {
    private:
@@ -93,6 +114,38 @@ class AnomalyFeaturePostProcess {
     AnomalyMapResult postprocess(const dxrt::TensorPtrs& outputs);
 
     float get_score_percentile() const { return score_percentile_; }
+};
+
+/**
+ * @brief PatchCore patch embeddings of one frame
+ */
+struct PatchEmbeddingResult {
+    std::vector<float> embedding;  // rows x dim, row-major over the grid
+    int rows{0};                   // grid_height * grid_width
+    int dim{0};                    // layer2 channels + layer3 channels / 2
+    int grid_height{0};
+    int grid_width{0};
+};
+
+/**
+ * @brief PatchCore patch embedding: backbone features -> one vector per patch
+ *
+ * Input: the two float (1, C, H, W) feature maps of the PatchCore backbone,
+ * layer2 (the finer grid) and layer3. Follows amazon-science/patchcore-inspection
+ * (patchsize 3, 1024/1024 dimensions), whose pooling chain reduces to
+ *   first half   layer2, per channel: a 3x3 sum weighted 0.1 (0.2 at the centre)
+ *   second half  layer3: the mean of adjacent channel pairs, a 3x3 mean,
+ *                bilinear to layer2's grid (half-pixel centres)
+ * both zero padded. The anomaly score is the squared distance of each row to its
+ * nearest row of a memory bank of good images; that lookup needs the bank file
+ * and stays with the caller (PatchCorePostprocessor.score_embedding in Python).
+ */
+class PatchCoreEmbeddingPostProcess {
+   public:
+    PatchCoreEmbeddingPostProcess() = default;
+    ~PatchCoreEmbeddingPostProcess() = default;
+
+    PatchEmbeddingResult postprocess(const dxrt::TensorPtrs& outputs);
 };
 
 #endif  // ANOMALY_POSTPROCESS_H

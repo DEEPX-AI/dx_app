@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models depth_anything_v2_vits-1
+./setup_sample_models.sh --models depthanythingv2-vits_224x224
 ```
 
 **Python**

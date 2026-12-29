@@ -15,7 +15,8 @@
     "has_background": true,
     "nms_threshold": 0.45,
     "num_classes": 20,
-    "score_threshold": 0.4
+    "score_threshold": 0.4,
+    "output_label_set": "coco80"
   },
   "registry_config": {
     "score_threshold": 0.4,
@@ -60,7 +61,7 @@
     "class": "DetectionVisualizer",
     "config_overrides": {},
     "kwargs": {
-      "label_set": "voc"
+      "label_set": "coco80"
     }
   }
 }

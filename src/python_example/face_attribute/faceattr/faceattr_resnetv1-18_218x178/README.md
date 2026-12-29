@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models face_attr_resnet_v1_18
+./setup_sample_models.sh --models faceattr_resnetv1-18_218x178
 ```
 
 **Python**

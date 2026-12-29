@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models vit_t_p16_224x224
+./setup_sample_models.sh --models vit-t-p16_224x224
 ```
 
 **Python**

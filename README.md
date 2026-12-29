@@ -36,8 +36,10 @@ display already wired up. Use the examples as they are, or as templates for your
 | **OS** | Ubuntu 20.04 / 22.04 / 24.04 / 26.04 LTS (x64, arm64), Debian 12 / 13 (x64, arm64), Windows 10 22H2 or later (x64) |
 | **Memory** | 8 GB RAM (16 GB recommended), 4 GB free disk |
 | **DX-RT** | v3.5.0 or later, with NPU driver v2.7.0+. Python examples need `dx_engine` 3.5.x |
-| **Build tools** | CMake 3.16+, C++14 compiler (GCC 7.5+ or Clang), OpenCV 4.2+ (4.5.5 recommended), Python 3.8–3.14 |
+| **Build tools** | CMake 3.16+, C++14 compiler (GCC 7.5+ or Clang), OpenCV 4.2+ (4.5.5 recommended), Python 3.8+ |
 | **Models** | DX-ModelZoo 2_5_0 `.dxnn` files (format v9), which need DX-RT v3.5.0 or later |
+
+Model and video downloads require additional disk space; download only the models you need.
 
 ## Quick Start
 
@@ -68,8 +70,8 @@ cd dx_app
 
 `run_demo.sh` runs one model per demo task on a sample image or video.
 
-`./build.sh` installs `dx_postprocess` into the `python3` that is first on `PATH`. If `dx_engine` is in a
-virtualenv, activate it before you build, or pass `--venv_path <venv>`.
+`./build.sh` builds the Python bindings for the selected interpreter. Activate the environment containing
+`dx_engine` before building, or pass `--venv_path <venv>` / `--python_exec <path/to/python>`.
 
 ## Run an Example
 
@@ -98,9 +100,9 @@ Each model comes in these variants:
 | `*_sync` (C++) / `*_sync.py` | C++ / Python | Single images, debugging |
 | `*_async` (C++) / `*_async.py` | C++ / Python | Video and streams; overlaps pre-processing, inference and post-processing |
 | `*_sync_cpp_postprocess.py` | C++ (`dx_postprocess`) | Python with heavy post-processing |
-| `*_async_cpp_postprocess.py` | C++ (`dx_postprocess`) | Highest FPS from Python |
+| `*_async_cpp_postprocess.py` | C++ (`dx_postprocess`) | Video and streams with C++ post-processing |
 
-Options and runtime features → [C++ Usage Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_CPP_Example_Usage_Guide/) · [Python Usage Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Python_Example_Usage_Guide/)
+Options and runtime features — [C++ Usage Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_CPP_Example_Usage_Guide/) · [Python Usage Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Python_Example_Usage_Guide/)
 
 ## More Models and Examples
 
@@ -113,27 +115,29 @@ The default build covers only the demo models. Build and download the rest as yo
 
 ./setup.sh                                         # choose models from a menu
 ./setup.sh --models yolov9-s_640x640               # by name
-./setup.sh --all                                   # every registered model (several GB)
+./setup.sh --all                                   # every registered model (requires additional disk space)
 ```
 
 Every example folder has a model card (`README.md`) with the model's accuracy, speed and license;
 [MODELS.md](./MODELS.md) lists them all by task.
 
 To run several models in one pipeline, build with `--all` and run `bash run_multi_model_demo.sh`;
-`--check` validates every shipped graph without an NPU →
-[Multi-Model Graph](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Multi_Model_Graph/)
+`--check` validates every shipped graph without an NPU —
+[Multi-Model Graph](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Multi_Model_Graph/) · [Graph Model List](./GRAPH_MODELS.md)
 
-To bring your own model → [DX Tool Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_DX-Tool_Guide/) · [YOLO Customizing Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_YOLO_Customizing_Guide/)
+To bring your own model — [DX Tool Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_DX-Tool_Guide/) · [YOLO Customizing Guide](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_YOLO_Customizing_Guide/)
 
 <details>
 <summary><b>Common Command-Line Options</b></summary>
 
-All C++ and Python examples share these options:
+Common options are listed below. Input support varies by model; check the example's `--help`
+and model card for image-only, text or point-cloud inputs.
 
 | C++ | Python | Description |
 |---|---|---|
 | `-m` | `--model` | `.dxnn` file (default: the example's own model, downloaded if missing) |
 | `-i` / `-v` / `-c` / `-r` | `--image` / `--video` / `--camera` / `--rtsp` | Input source; with none, a sample image for the task is used |
+| `-t` / `--text` | `--text` | Text prompts for text models; `--text-file` reads one prompt per line |
 | `-l` | `--loop` | Repeat count |
 | `--no-display` | `--no-display` | No preview window |
 | `--save`, `--save-dir` | `--save`, `--save-dir` | Save the rendered output (default: under `artifacts/`) |
@@ -141,7 +145,7 @@ All C++ and Python examples share these options:
 | `--config` | `--config` | Model config JSON (score and NMS thresholds) |
 | `--show-log` | `--show-log` | Verbose log output |
 
-Environment variables (`DXAPP_VERIFY`, `DXAPP_SAVE_IMAGE`, `DXAPP_PROGRESS`) and other features →
+Environment variables (`DXAPP_VERIFY`, `DXAPP_SAVE_IMAGE`, `DXAPP_PROGRESS`) and other features —
 [Architecture and Usage Reference](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Project_Overview/)
 
 </details>
@@ -155,7 +159,7 @@ Community 2022 with Desktop development with C++. OpenCV is installed through vc
 Open the `dx_app` folder in Visual Studio 2022 and select **Build All**, or use `build.bat`, `setup.bat` and
 `run_demo.bat` from a terminal.
 
-Details → [Installation and Build](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Installation_and_Build/)
+Details — [Installation and Build](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/DX-APP_Installation_and_Build/)
 
 </details>
 
@@ -182,7 +186,7 @@ running `setup.sh`; it downloads its own model if missing.
 See [LICENSE](./LICENSE) for terms of use.
 
 The sample models (`.dxnn`) and dataset images are for evaluation and development only, not for commercial
-deployment. They come from third-party projects and datasets with their own licenses →
+deployment. They come from third-party projects and datasets with their own licenses —
 [Third-Party License](https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/Appendix_Third_Party_License/)
 
 Bundled third-party source code and the origin of each sample data folder are listed in

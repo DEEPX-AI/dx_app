@@ -60,15 +60,14 @@ DEMOS = [
     ("Keypoint Detection       (SuperPoint)", "Keypoint & Pose", "superpoint", "keypoint_detection/superpoint", "superpoint", "superpoint_480x640.dxnn", "assets/videos/blackbox-city-road2.mov", "sample/img/sample_street.jpg", True, False),
     ("Object Pose Estimation   (DOPE)", "Keypoint & Pose", "dope", "object_pose_estimation/dope", "dope", "dope-hope-ketchup_480x640.dxnn", "assets/videos/snowboard.mp4", "sample/dope/000000.png", True, True),
     ("Panoptic Driving         (YOLOPv2)", "Driving & 3D", "yolopv2", "panoptic_driving_perception/yolopv2", "yolopv2", "yolopv2_384x640.dxnn", "assets/videos/blackbox-city-road.mp4", "sample/img/sample_road.jpg", True, False),
-    ("3D Object Detection      (SFA3D)", "Driving & 3D", "sfa3d", "3d_object_detection/sfa3d", "sfa3d", "sfa3d_608x608.dxnn", "assets/videos/blackbox-city-road.mp4", "sample/kitti/velodyne/000049.bin", True, True),
+    ("3D Object Detection      (SFA3D)", "Driving & 3D", "sfa3d", "3d_object_detection/sfa3d", "sfa3d", "sfa3d_608x608.dxnn", "assets/videos/blackbox-city-road.mp4", "sample/zod/velodyne/018591.bin", True, True),
     ("Hand Detection           (MediaPipe Palm)", "Hand Detection", "mediapipe_hand_detector", "hand_detection/mediapipe_hand_detector", "mediapipe_hand_detector", "mediapipe-hand-detector_192x192.dxnn", "assets/videos/hand.mp4", "sample/img/sample_hand.jpg", True, False),
-    # The four task categories DX Model Zoo added in 2_5_0. All four rank a query
-    # against a gallery or produce a matte, so they are image-only: the comparison set
-    # is a committed database (sample/gallery/*.npz), not a previous frame.
+    # These four demos use image input. Retrieval uses a committed gallery;
+    # PP-Matting is image-only in this menu, though its runners support video.
     ("Image Retrieval          (CLIP RN50)", "Retrieval & Matting", "clip-img_resnet50_224x224_openai", "image_retrieval/clip_rn50", "clip-img_resnet50_224x224_openai", "clip-img_resnet50_224x224_openai.dxnn", None, "sample/img/sample_person_a2.jpg", True, True),
     ("Visual Place Recognition (EigenPlaces R18)", "Retrieval & Matting", "eigenplaces-resnet18_512x512", "visual_place_recognition/eigenplaces", "eigenplaces-resnet18_512x512", "eigenplaces-resnet18_512x512.dxnn", None, "sample/vpr/queries/q1.jpg", True, True),
     ("Person Re-ID             (RepVGG-A0)", "Retrieval & Matting", "repvgg-a0-reid_256x128", "person_reid/repvgg_reid", "repvgg-a0-reid_256x128", "repvgg-a0-reid_256x128.dxnn", None, "sample/reid/queries/sample_person_a2.jpg", True, True),
-    ("Image Matting            (PP-Matting HRNet-W48)", "Retrieval & Matting", "ppmatting-hrnet-w48-composition_512x512", "image_matting/ppmatting", "ppmatting-hrnet-w48-composition_512x512", "ppmatting-hrnet-w48-composition_512x512.dxnn", "assets/videos/person-pair-hallway.mp4", "sample/img/sample_person_b.jpg", True, True),
+    ("Image Matting            (PP-Matting HRNet-W48)", "Retrieval & Matting", "ppmatting-hrnet-w48-composition_512x512", "image_matting/ppmatting", "ppmatting-hrnet-w48-composition_512x512", "ppmatting-hrnet-w48-composition_512x512.dxnn", None, "sample/img/sample_person_b.jpg", True, True),
 ]
 
 D_LABEL, D_GROUP, D_CPP, D_PYDIR, D_PYBASE, D_MODEL, D_VIDEO, D_IMAGE, D_PYASYNC, D_IMGONLY = range(10)

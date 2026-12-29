@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models yolov4_leaky_512_512
+./setup_sample_models.sh --models yolov4-leaky_512x512
 ```
 
 **C++**

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ddrnet23_slim_1024x2048
+./setup_sample_models.sh --models ddrnet23-slim_1024x2048
 ```
 
 **Python**

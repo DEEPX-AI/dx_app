@@ -23,6 +23,7 @@ the file so the runtime can refuse a mismatch instead of silently ranking wrongl
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 from pathlib import Path
 
@@ -38,7 +39,9 @@ CHECKPOINTS = {
     "clip-img_vit-l14-quickgelu_224x224_dfn2b":
         "hf-hub:apple/DFN2B-CLIP-ViT-L-14",
     "clip-img_vit-b16-quickgelu_224x224_metaclip-fullcc":
-        "hf-hub:facebook/metaclip-b16-fullcc2.5b",
+        ("ViT-B-16-quickgelu", "metaclip_fullcc"),
+    # OpenAI's own weights are not on the hub as an open_clip repo: (model, pretrained).
+    "clip-img_resnet50x16_384x384_openai-wit": ("RN50x16", "openai"),
 }
 
 # Chosen to cover what the repo's own sample media actually contains -- the demo is
@@ -66,6 +69,12 @@ def parse_args() -> argparse.Namespace:
                    help="dxnn stem of the IMAGE tower the bank is built for")
     p.add_argument("--labels", type=Path,
                    help="file with one label per line (default: the built-in set)")
+    p.add_argument("--imagenet", action="store_true",
+                   help="the 1000 ImageNet class names, in ImageNet order, so a class id "
+                        "is the ImageNet id (written next to the variant by default)")
+    p.add_argument("--compact", action="store_true",
+                   help="store the embeddings as base64 float16 (embeddings_f16 + shape): "
+                        "1000 x 768 labels take 2 MB instead of 7")
     p.add_argument("--template", default=TEMPLATE,
                    help="prompt template, '{}' is replaced by the label")
     p.add_argument("--out", type=Path,
@@ -91,31 +100,56 @@ def main() -> int:
             "(the runtime venv stays numpy-only on purpose)."
         ) from exc
 
-    labels = ([l.strip() for l in args.labels.read_text(encoding="utf-8").splitlines()
-               if l.strip()] if args.labels else list(DEFAULT_LABELS))
+    if args.imagenet:
+        # Load labels.py on its own: importing the ``common`` package pulls in cv2
+        # and the runtime, which a torch-only build venv does not carry.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "dxapp_labels", ROOT / "src" / "python_example" / "common" / "utility" / "labels.py")
+        labels_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(labels_module)
+        labels = list(labels_module.IMAGENET_1000)
+    elif args.labels:
+        labels = [l.strip() for l in args.labels.read_text(encoding="utf-8").splitlines()
+                  if l.strip()]
+    else:
+        labels = list(DEFAULT_LABELS)
     prompts = [args.template.format(l) for l in labels]
 
-    model, _, _ = open_clip.create_model_and_transforms(tag)
+    if isinstance(tag, tuple):
+        model, _, _ = open_clip.create_model_and_transforms(tag[0], pretrained=tag[1])
+        tokenizer = open_clip.get_tokenizer(tag[0])
+        tag = "{}:{}".format(*tag)
+    else:
+        model, _, _ = open_clip.create_model_and_transforms(tag)
+        tokenizer = open_clip.get_tokenizer(tag)
     model.eval()
-    tokenizer = open_clip.get_tokenizer(tag)
     with torch.no_grad():
         vectors = model.encode_text(tokenizer(prompts)).float()
         vectors = vectors / vectors.norm(dim=-1, keepdim=True)
     vectors = vectors.cpu().numpy()
 
-    out = args.out or (VARIANTS_DIR / "prompt_bank.json")
+    default_out = VARIANTS_DIR / (args.variant if args.imagenet else "") / "prompt_bank.json"
+    out = args.out or default_out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({
+    bank = {
         "variant": args.variant,
         "checkpoint": tag,
         "embed_dim": int(vectors.shape[1]),
         "template": args.template,
         "labels": labels,
-        "prompts": prompts,
+    }
+    if args.compact:
+        # Unit vectors in float16 move no cosine by more than ~1e-3.
+        bank["shape"] = [int(n) for n in vectors.shape]
+        bank["embeddings_f16"] = base64.b64encode(
+            vectors.astype("<f2").tobytes()).decode("ascii")
+    else:
+        bank["prompts"] = prompts
         # Rounded to 6 decimals: the file is read by the demo at every start, and the
         # extra digits cost ~40% of the size while moving no cosine by 1e-5.
-        "embeddings": [[round(float(v), 6) for v in row] for row in vectors],
-    }, indent=1), encoding="utf-8")
+        bank["embeddings"] = [[round(float(v), 6) for v in row] for row in vectors]
+    out.write_text(json.dumps(bank, indent=1), encoding="utf-8")
     print(f"wrote {out}  ({len(labels)} prompts x {vectors.shape[1]}d, {tag})")
     return 0
 

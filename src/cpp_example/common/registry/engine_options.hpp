@@ -20,6 +20,8 @@
 
 #include <dxrt/dxrt_api.h>
 
+#include "common/utility/device_select.hpp"
+
 #include <memory>
 #include <string>
 
@@ -51,6 +53,7 @@ class EngineBufferScope {
 inline dxrt::InferenceOption EngineOptionForThisThread() {
     dxrt::InferenceOption option;
     option.bufferCount = EngineBuffersSlot();
+    dxapp::ApplyDeviceSelection(option);
     return option;
 }
 

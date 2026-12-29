@@ -52,6 +52,9 @@ def on_engine_init(runner):
     nms_thr = config.get("nms_threshold", 0.45)
     runner._cpp_postprocessor = YOLOv5PostProcess(
         input_w, input_h, obj_thr, conf_thr, nms_thr, use_ort)
+    from common.runner.binding_config import configure_yolo_binding
+    configure_yolo_binding(runner._cpp_postprocessor, runner.factory,
+                           runner.input_width, runner.input_height)
     runner._cpp_convert_fn = convert_cpp_detections
 
 

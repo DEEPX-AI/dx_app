@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ulfgfd-slim-320_without_postprocessing
+./setup_sample_models.sh --models ulfgfd-slim_240x320_nopp
 ```
 
 **C++**

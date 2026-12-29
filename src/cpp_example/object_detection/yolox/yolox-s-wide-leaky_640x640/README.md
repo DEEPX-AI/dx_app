@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models YoloX_S_Wide_Leaky
+./setup_sample_models.sh --models yolox-s-wide-leaky_640x640
 ```
 
 **C++**

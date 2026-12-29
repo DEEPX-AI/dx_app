@@ -6,17 +6,17 @@
 
 ## 1. [UNIVERSAL] model_registry.json Case Mismatch
 
-**Symptom:** `KeyError: 'YoloV8n'` when querying model_registry.json.
+**Symptom:** No registry row (or `KeyError: 'YoloV8n'`) for a model.
 
-**Cause:** Model names in `config/model_registry.json` are all lowercase with
-underscores (e.g., `yolov8n`). Using mixed-case names like `YoloV8n`, `YOLOV8N`,
-or `YOLOv8n` will not match.
+**Cause:** A model in `config/model_registry.json` is named by its variant, the
+lowercase `.dxnn` stem (e.g., `yolov8-n_640x640`). A mixed-case name like
+`YoloV8n` or `YOLOV8N`, or a short name, will not match.
 
-**Fix:** Always use lowercase model names when querying the registry. Normalize
-user input with `.lower()` before lookup:
+**Fix:** Look the model up by its variant. `resolve_variant()` does that and,
+for any other name, raises `VariantNotFound` naming the nearest variants:
 ```python
-model_name = user_input.lower()
-info = registry.get(model_name)
+from common.variants import resolve_variant
+info = resolve_variant("yolov8-n_640x640")
 ```
 
 ---
@@ -264,7 +264,7 @@ or running a super resolution model on a low-resolution JPEG (wrong format).
 | obb_detection | `sample/dota8_test/P0177.png`, `sample/dota8_test/P0284.png` |
 | segmentation | `sample/img/sample_street.jpg`, `sample/img/sample_road.jpg` |
 | classification | `sample/coco/0.jpeg`, `sample/coco/1.jpeg` |
-| super_resolution | `sample/img/sample_lowres275x150.png` (espcn_x2/x3/x4), `sample/img/sample_lowres165x90.png` (realesrgan_x2/x4/x8) |
+| super_resolution | `sample/img/sample_lowres275x150.png` (espcn-x2/x3/x4_17x17), `sample/img/sample_lowres165x90.png` (realesrgan-x2/x4/x8_192x192) |
 | image_enhancement | `sample/img/sample_lowlight.jpg`, `sample/img/sample_dark_room.jpg` |
 | image_denoising | `sample/img/sample_denoising.jpg` |
 
@@ -550,15 +550,15 @@ to replicate correctly from documentation.
 ```bash
 # Step 1: Find closest example
 ls src/python_example/semantic_segmentation/
-# → bisenetv1/ bisenetv2/ deeplabv3plusmobilenet/ segformer_b0/
+# → bisenet/ deeplabv3/ segformer/ unet/ ... (families; variants inside)
 
-# Step 2: Copy bisenetv2 as skeleton (same task type)
-cp -r src/python_example/semantic_segmentation/bisenetv2/ \
+# Step 2: Copy a bisenetv2 variant as skeleton (same task type)
+cp -r src/python_example/semantic_segmentation/bisenet/bisenetv2_1024x2048/ \
       dx-agent-dev/<session>/
 
 # Step 3: Modify ONLY:
 # - factory class name: BisenetV2Factory → PlantSegFactory
-# - get_model_name(): "bisenetv2" → "plant_seg"
+# - get_model_name(): "bisenetv2_1024x2048" → "plant_seg"
 # - preprocessor: if NHWC uint8, simplify to resize-only
 # - model path in sync/async scripts
 ```
@@ -572,18 +572,21 @@ from scratch almost always produces subtle bugs that are hard to diagnose.
 
 | Target Task | Best Skeleton Source |
 |---|---|
-| semantic_segmentation | `bisenetv2/` or `deeplabv3plusmobilenet/` |
-| object_detection | `yolov8n/` or `yolo26n/` |
-| classification | `efficientnet_b0/` or `mobilenetv2/` |
-| pose_estimation | `yolov8n_pose/` |
-| instance_segmentation | `yolov8n_seg/` |
-| face_detection | `scrfd_10g/` |
-| depth_estimation | `fastdepth_1/` |
-| image_denoising | `dncnn_15/` |
-| image_enhancement | `zero_dce/` |
-| super_resolution | `espcn_x4/` |
-| obb_detection | `yolo26n_obb/` |
-| hand_landmark | `handlandmarklite_1/` |
+| semantic_segmentation | `bisenet/bisenetv2_1024x2048/` or `deeplabv3/deeplabv3plus_mobilenetv1_512x512/` |
+| object_detection | `yolov8/yolov8-n_640x640/` or `yolo26/yolo26-n_640x640/` |
+| classification | `efficientnet/efficientnet-lite0_224x224/` or `mobilenet/mobilenetv2_224x224/` |
+| pose_estimation | `yolov8_pose/yolov8-n-pose_640x640/` |
+| instance_segmentation | `yolov8_seg/yolov8-n-seg_640x640/` |
+| face_detection | `scrfd/scrfd-10g_640x640/` |
+| depth_estimation | `fastdepth/fastdepth_224x224/` |
+| image_denoising | `dncnn/dncnn-15_512x512/` |
+| image_enhancement | `zerodce/zerodce_400x600/` |
+| super_resolution | `espcn/espcn-x4_17x17/` |
+| obb_detection | `yolo26_obb/yolo26-n-obb_1024x1024/` |
+| hand_landmark | `mediapipe_hands_lite/mediapipe-hands-lite_224x224/` |
+
+Paths are `src/python_example/<task directory>/<family>/<variant>/`; the left column
+keeps the task names this guide uses.
 
 **For cross-project tasks** (compile + demo): The dx-compiler-builder must
 also use this skeleton-first approach when generating demo scripts. See

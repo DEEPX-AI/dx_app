@@ -66,7 +66,7 @@ dxrt-cli --info model.dxnn
 ```
 Output:
 ```
-Model: yolov8n
+Model: yolov8-n_640x640
 Format: v7
 Target: dx_m1
 Input: [1, 640, 640, 3] UINT8

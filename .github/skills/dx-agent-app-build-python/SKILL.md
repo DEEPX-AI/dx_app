@@ -155,7 +155,7 @@ match = [m for m in models if m['model_name'] == '<MODEL_NAME>']
 if match:
     m = match[0]
     print(f'Model:  {m[\"model_name\"]}')
-    print(f'Task:   {m[\"add_model_task\"]}')
+    print(f'Task:   {m[\"task\"]}')
     print(f'File:   {m[\"dxnn_file\"]}')
     print(f'Input:  {m[\"input_width\"]}x{m[\"input_height\"]}')
     print(f'Config: {json.dumps(m.get(\"config\", {}))}')
@@ -794,7 +794,7 @@ Select the sample image based on the model's AI task:
 | obb_detection | `../../sample/dota8_test/P0177.png` |
 | instance_segmentation, semantic_segmentation | `../../sample/img/sample_street.jpg` |
 | classification | `../../sample/coco/0.jpeg` |
-| super_resolution | `../../sample/img/sample_lowres275x150.png` (espcn_x2/x3/x4), `../../sample/img/sample_lowres165x90.png` (realesrgan_x2/x4/x8) |
+| super_resolution | `../../sample/img/sample_lowres275x150.png` (espcn-x2/x3/x4_17x17), `../../sample/img/sample_lowres165x90.png` (realesrgan-x2/x4/x8_192x192) |
 | image_enhancement | `../../sample/img/sample_lowlight.jpg` |
 | image_denoising | `../../sample/img/sample_denoising.jpg` |
 | depth_estimation | `../../sample/img/sample_street.jpg` |
@@ -857,7 +857,7 @@ class IFactory(ABC):
 
     @abstractmethod
     def get_model_name(self) -> str:
-        """Return the model name (e.g., 'yolo26n')."""
+        """Return the model name, its variant (e.g., 'yolo26-n_640x640')."""
         pass
 
     @abstractmethod
@@ -1253,8 +1253,8 @@ When using templates, replace these placeholders:
 
 | Placeholder | Example | Description |
 |---|---|---|
-| `<model>` | `yolov8n` | Lowercase model identifier |
-| `<MODEL_NAME>` | `yolov8n` | Model name for registry lookup |
+| `<model>` | `yolo26n` | Lowercase app name for file and class names (not a registry key) |
+| `<MODEL_NAME>` | `yolov8-n_640x640` | Model name for registry lookup: the variant (`.dxnn` stem) |
 | `<ModelClass>` | `Yolov8` | PascalCase for class name |
 | `<ModelDisplay>` | `YOLOv8n` | Display name for docstrings |
 | `<TASK>` | `object_detection` | Task directory name |

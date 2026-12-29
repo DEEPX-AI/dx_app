@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models HarDNet68
+./setup_sample_models.sh --models hardnet68_224x224
 ```
 
 **Python**

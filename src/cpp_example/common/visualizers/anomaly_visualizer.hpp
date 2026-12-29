@@ -10,10 +10,14 @@
  * The severity is labelled "relative" on the frame itself, and that wording is
  * deliberate in both cases it serves. EfficientAD runs as the ensemble it is --
  * teacher, student and autoencoder together -- but its published score divides by
- * q_st/q_ae quantiles fitted on the training set, which no .dxnn carries. PatchCore is
- * a single network here, because its metric needs a memory bank of training features.
- * So the number ranks frames against each other for one model set, and printing a bare
- * "score" would invite exactly the comparison it cannot support.
+ * q_st/q_ae quantiles fitted on the training set, which no .dxnn carries, and a single
+ * network's feature magnitude has no reference at all. So the number ranks frames
+ * against each other for one model set, and printing a bare "score" would invite
+ * exactly the comparison it cannot support.
+ *
+ * PatchCore does carry a reference -- its memory bank of good images and the threshold
+ * that came with it -- so a result with a `threshold` is labelled with the score, the
+ * threshold and the verdict instead.
  */
 
 #ifndef ANOMALY_VISUALIZER_HPP
@@ -51,8 +55,18 @@ public:
         cv::addWeighted(output, 1.0 - alpha_, coloured, alpha_, 0.0, output);
 
         char label[128];
-        std::snprintf(label, sizeof(label), "relative severity %.4f  (%d ch)",
-                      static_cast<double>(result.score), result.channels);
+        if (result.threshold > 0.0f) {
+            // A score with a reference behind it (PatchCore's memory bank): say which
+            // side of it the frame is on and what it is measured against. The verdict
+            // comes first, so a narrow frame cuts the numbers, not it.
+            std::snprintf(label, sizeof(label), "%s  score %.2f / threshold %.2f",
+                          result.score > result.threshold ? "DEFECT" : "OK",
+                          static_cast<double>(result.score),
+                          static_cast<double>(result.threshold));
+        } else {
+            std::snprintf(label, sizeof(label), "relative severity %.4f  (%d ch)",
+                          static_cast<double>(result.score), result.channels);
+        }
 
         // A dark plate behind ONE stroke, not an outline pass plus a fill pass:
         // cv::getTextSize's width depends on THICKNESS, so drawing the same string

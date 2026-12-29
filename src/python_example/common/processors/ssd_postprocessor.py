@@ -16,6 +16,7 @@ from typing import List
 
 from ..base import IPostprocessor, DetectionResult, PreprocessContext
 from .nms_utils import per_class_nms as _per_class_nms
+from ..utility.labels import name_for, get_labels, get_coco_class_name, VOC20_TO_COCO80, warn_ssd_coco_mapping
 
 
 class SSDPostprocessor(IPostprocessor):
@@ -28,7 +29,8 @@ class SSDPostprocessor(IPostprocessor):
         self.input_height = input_height
         self.config = config or {}
 
-        self.conf_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.conf_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         # SSD typically uses VOC (20 classes) or COCO (80 classes)
         self.num_classes = self.config.get('num_classes', 20)
@@ -36,6 +38,19 @@ class SSDPostprocessor(IPostprocessor):
         self.has_background = self.config.get('has_background', True)
         # Per-class NMS: run NMS independently per class to avoid cross-class suppression
         self.per_class_nms = self.config.get('per_class_nms', False)
+        self.output_coco = (self.config.get('output_label_set') == 'coco80'
+                            and self.num_classes == 20 and not self.config.get('class_names'))
+        if self.output_coco:
+            warn_ssd_coco_mapping()
+
+    def _output_label(self, class_id):
+        if self.output_coco:
+            mapped = VOC20_TO_COCO80[class_id]
+            return mapped, get_coco_class_name(mapped)
+        if self.num_classes == 20 and not self.config.get('class_names'):
+            return class_id, get_labels('voc')[class_id]
+        return class_id, name_for(self, class_id)
+
 
     def _parse_outputs(self, outputs):
         """Parse and normalize raw SSD outputs to (scores, boxes) arrays."""
@@ -65,19 +80,19 @@ class SSDPostprocessor(IPostprocessor):
     def _scale_box(self, box: np.ndarray, ctx: PreprocessContext) -> np.ndarray:
         """Scale box from model input space back to original image space."""
         box = box.copy()
-        if hasattr(ctx, 'pad_x') and ctx.pad_x == 0 and ctx.pad_y == 0:
+        if hasattr(ctx, 'pad_x') and ctx.pad_x == 0 and ctx.pad_y == 0 and not getattr(ctx, 'pad_edge', False):
             sx = ctx.original_width / self.input_width
             sy = ctx.original_height / self.input_height
-            box[0] = np.clip(box[0] * sx, 0, ctx.original_width - 1)
-            box[1] = np.clip(box[1] * sy, 0, ctx.original_height - 1)
-            box[2] = np.clip(box[2] * sx, 0, ctx.original_width - 1)
-            box[3] = np.clip(box[3] * sy, 0, ctx.original_height - 1)
+            box[0] = np.clip(box[0] * sx, 0, ctx.original_width)
+            box[1] = np.clip(box[1] * sy, 0, ctx.original_height)
+            box[2] = np.clip(box[2] * sx, 0, ctx.original_width)
+            box[3] = np.clip(box[3] * sy, 0, ctx.original_height)
         else:
             gain = max(ctx.scale, 1e-6)
-            box[0] = np.clip((box[0] - ctx.pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - ctx.pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - ctx.pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - ctx.pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - ctx.pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - ctx.pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - ctx.pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - ctx.pad_y) / gain, 0, ctx.original_height)
         return box
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[DetectionResult]:
@@ -107,7 +122,8 @@ class SSDPostprocessor(IPostprocessor):
             DetectionResult(
                 box=[float(b) for b in self._scale_box(filtered_boxes[idx], ctx)],
                 confidence=float(filtered_scores[idx]),
-                class_id=int(filtered_cls_ids[idx]),
+                class_id=self._output_label(int(filtered_cls_ids[idx]))[0],
+                class_name=self._output_label(int(filtered_cls_ids[idx]))[1],
             )
             for idx in indices
         ]

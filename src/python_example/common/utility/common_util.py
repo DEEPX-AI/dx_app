@@ -405,6 +405,16 @@ def convert_cpp_detections(detections: np.ndarray) -> List:
     return results
 
 
+def convert_cpp_ssd_coco(detections: np.ndarray) -> List:
+    """Adapt SSD binding VOC foreground IDs to contiguous COCO-80 output IDs."""
+    from .labels import VOC20_TO_COCO80, get_coco_class_name
+    results = convert_cpp_detections(detections)
+    for result in results:
+        result.class_id = VOC20_TO_COCO80[result.class_id]
+        result.class_name = get_coco_class_name(result.class_id)
+    return results
+
+
 def convert_cpp_face_detections(detections: np.ndarray) -> List:
     """
     Convert C++ face postprocessor output (numpy array) to FaceResult with keypoints.
@@ -672,16 +682,46 @@ def convert_cpp_restoration(image: np.ndarray, ctx=None) -> list:
     if dmax - dmin < 1e-6:
         out = np.zeros_like(raw, dtype=np.uint8)
     elif dmin >= -0.1 and dmax <= 1.1:
-        out = (np.clip(raw, 0.0, 1.0) * 255.0).astype(np.uint8)
+        out = np.round(np.clip(raw, 0.0, 1.0) * 255.0).astype(np.uint8)
     elif dmin >= -1.0 and dmax <= 256.0:
-        out = np.clip(raw, 0.0, 255.0).astype(np.uint8)
+        out = np.round(np.clip(raw, 0.0, 255.0)).astype(np.uint8)
     else:
-        out = ((raw - dmin) / (dmax - dmin) * 255.0).astype(np.uint8)
+        out = np.round((raw - dmin) / (dmax - dmin) * 255.0).astype(np.uint8)
 
     out = restore_source_geometry(out, ctx,
                                   int(getattr(ctx, "input_width", 0) or 0),
                                   int(getattr(ctx, "input_height", 0) or 0))
     return [RestorationResult(output_image=out)]
+
+
+def convert_cpp_dncnn(image: np.ndarray, ctx=None) -> list:
+    """Finalize DnCNN output and convert RGB color images to OpenCV BGR."""
+    results = convert_cpp_restoration(image, ctx)
+    for result in results:
+        out = result.output_image
+        if out.ndim == 3 and out.shape[2] == 3:
+            result.output_image = out[:, :, ::-1].copy()
+    return results
+
+
+def convert_cpp_realesrgan(image: np.ndarray, ctx=None) -> list:
+    """
+    Convert C++ RealESRGANPostProcess output to RestorationResult list.
+
+    Like :func:`convert_cpp_restoration`, but Real-ESRGAN's input is RGB (its
+    preprocessor converts BGR->RGB) and so is its output: R and B are swapped back
+    to BGR, as the Python RealESRGANPostprocessor does, before the shared
+    finalization. Without it the saved picture has red and blue exchanged.
+    """
+    if image is None:
+        return []
+    raw = np.asarray(image)
+    if raw.ndim == 3:
+        if raw.shape[2] <= 4 and raw.shape[0] > 4:
+            raw = raw[:, :, ::-1]   # HWC
+        else:
+            raw = raw[::-1]         # CHW
+    return convert_cpp_restoration(np.ascontiguousarray(raw), ctx)
 
 
 def convert_cpp_super_resolution(image: np.ndarray, ctx=None) -> list:
@@ -720,7 +760,7 @@ def convert_cpp_super_resolution(image: np.ndarray, ctx=None) -> list:
     if output.ndim == 2 and original_image is not None:
         from .colorspace import bgr_to_ycrcb_limited, ycrcb_limited_to_bgr
 
-        sr_y = (output * 255.0).astype(np.uint8)
+        sr_y = np.round(np.clip(output, 0.0, 1.0) * 255.0).astype(np.uint8)
         out_h, out_w = sr_y.shape
         # ESPCN's Y is limited range (MATLAB rgb2ycbcr) — keep the chroma
         # planes and the inverse matrix on the same convention.
@@ -732,7 +772,7 @@ def convert_cpp_super_resolution(image: np.ndarray, ctx=None) -> list:
         merged = np.stack([sr_y, cr_up, cb_up], axis=2)
         out = ycrcb_limited_to_bgr(merged)
     else:
-        out = (output * 255.0).astype(np.uint8)
+        out = np.round(np.clip(output, 0.0, 1.0) * 255.0).astype(np.uint8)
 
     return [SuperResolutionResult(output_image=out, scale_factor=scale)]
 
@@ -767,7 +807,7 @@ def convert_cpp_zero_dce(image: np.ndarray, ctx=None) -> list:
         img = np.clip(img, 0.0, 1.0)
         if img.ndim == 3 and img.shape[2] == 3:
             img = img[:, :, ::-1]  # RGB → BGR
-        img = (img * 255.0).astype(np.uint8)
+        img = np.round(np.clip(img, 0.0, 1.0) * 255.0).astype(np.uint8)
 
     return [EnhancedImageResult(output_image=img)]
 
@@ -861,8 +901,8 @@ def convert_cpp_semantic_seg(class_map: np.ndarray, ctx=None,
         ctx: Optional PreprocessContext with original image dimensions.
         resize_to_original: When True, resize the class map to the original
             image size (matches the pre-argmaxed path of the Python golden,
-            and SegFormer's resize_to_original=True). When False, the class
-            map is returned at model resolution (e.g. U-Net).
+            and every semantic-segmentation postprocessor). When False, the
+            class map is returned at model resolution.
 
     Returns:
         List containing a single SegmentationResult.
@@ -877,24 +917,9 @@ def convert_cpp_semantic_seg(class_map: np.ndarray, ctx=None,
         cm = cm.squeeze()
 
     if resize_to_original and ctx is not None:
-        ow = getattr(ctx, 'original_width', 0)
-        oh = getattr(ctx, 'original_height', 0)
-        if ow > 0 and oh > 0:
-            pad_x = getattr(ctx, 'pad_x', 0)
-            pad_y = getattr(ctx, 'pad_y', 0)
-            if pad_x == 0 and pad_y == 0:
-                if cm.shape[1] != ow or cm.shape[0] != oh:
-                    cm = cv2.resize(cm.astype(np.float32), (ow, oh),
-                                    interpolation=cv2.INTER_NEAREST).astype(np.int32)
-            else:
-                gain = max(getattr(ctx, 'scale', 1.0), 1e-6)
-                unpad_h = int(round(oh * gain))
-                unpad_w = int(round(ow * gain))
-                top, left = int(pad_y), int(pad_x)
-                cropped = cm[top:top + unpad_h, left:left + unpad_w]
-                if cropped.size > 0:
-                    cm = cv2.resize(cropped.astype(np.float32), (ow, oh),
-                                    interpolation=cv2.INTER_NEAREST).astype(np.int32)
+        from ..processors.segmentation_postprocessor import class_map_to_original
+        cm = class_map_to_original(cm, ctx, int(getattr(ctx, 'input_width', 0) or cm.shape[1]),
+                                   int(getattr(ctx, 'input_height', 0) or cm.shape[0]))
 
     h, w = cm.shape
     return [SegmentationResult(
@@ -937,7 +962,7 @@ def _apply_le_curves_from_params(params: np.ndarray, ctx) -> list:
             img_out = cv2.resize(img_out, (ctx.original_width, ctx.original_height),
                                  interpolation=cv2.INTER_LINEAR)
 
-    return [EnhancedImageResult(output_image=(img_out * 255.0).astype(np.uint8))]
+    return [EnhancedImageResult(output_image=np.round(np.clip(img_out, 0.0, 1.0) * 255.0).astype(np.uint8))]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -974,43 +999,48 @@ def convert_cpp_vitpose(keypoints_arr: np.ndarray, ctx=None) -> list:
     return [PoseResult(keypoints=keypoints, confidence=1.0)]
 
 
-def convert_cpp_dope(peaks_arr: np.ndarray, ctx=None) -> list:
-    """Convert C++ DOPEPostProcess output [9, 3] (heatmap-space peaks) to
-    List[DopeResult], matching the Python DOPEPostprocessor schema.
-
-    The C++ peaks are (x, y, conf) in heatmap pixels (already +0.5 centred).
-    DOPEVisualizer expects keypoints normalized to [0,1] (it multiplies by the
-    original image size), so divide by the heatmap dims (= model input / 8).
-    Pose is left None — the visualizer solves PnP from the 2D points itself.
-    """
+def convert_cpp_dope(groups, ctx=None, config=None) -> list:
+    """Grouped native DOPE landmarks and calibrated native PnP results."""
     from ..processors.dope_postprocessor import DopeResult
+    from dx_postprocess import solve_dope_pose
+    from ..processors._dope_geometry import validate_dope_config
 
-    arr = np.asarray(peaks_arr, dtype=np.float64)
-    if arr.size == 0:
-        return []
-
-    iw = int(getattr(ctx, "input_width", 0) or 0)
-    ih = int(getattr(ctx, "input_height", 0) or 0)
-    hm_w = (iw // 8) or 80   # dope-hope-ketchup: 640/8 = 80
-    hm_h = (ih // 8) or 60   #                    480/8 = 60
-
-    n = arr.shape[0]
-    kps = np.zeros((n, 2), dtype=np.float64)
-    confs = np.zeros(n, dtype=np.float64)
-    for i in range(n):
-        kps[i, 0] = arr[i, 0] / hm_w
-        kps[i, 1] = arr[i, 1] / hm_h
-        confs[i] = arr[i, 2]
-
-    return [DopeResult(
-        keypoints=kps,
-        centroid=kps[8].copy() if n > 8 else np.zeros(2, dtype=np.float64),
-        confidence=float(confs[8]) if n > 8 else 0.0,
-        all_conf=confs,
-        pose=None,
-        image_width=int(getattr(ctx, "original_width", 0) or 0),
-        image_height=int(getattr(ctx, "original_height", 0) or 0),
-    )]
+    config = config or {}
+    validate_dope_config(config)
+    iw = int(getattr(ctx, "original_width", 0))
+    ih = int(getattr(ctx, "original_height", 0))
+    if isinstance(groups, np.ndarray):
+        raise ValueError(
+            "DOPE examples require postprocess_groups(), not legacy global argmax"
+        )
+    # Validate explicit malformed calibration even for an empty detection list.
+    if not groups:
+        solve_dope_pose(np.zeros((9, 3)), [False] * 9, iw, ih)
+    results = []
+    for group in groups:
+        d = solve_dope_pose(
+            group["peaks"], group["valid"], iw, ih, bool(config.get("solve_pnp", True))
+        )
+        a = np.asarray(d["peaks"])
+        pose = d["pose"]
+        if pose is not None:
+            pose["t"] = np.asarray(pose["t"]).reshape(3)
+        results.append(
+            DopeResult(
+                a[:, :2],
+                a[8, :2].copy(),
+                float(a[8, 2]),
+                a[:, 2],
+                pose,
+                iw,
+                ih,
+                np.asarray(d["valid"], bool),
+                d["pose_status"],
+                d["camera_matrix"],
+                d["distortion"],
+            )
+        )
+    return results
 
 
 def convert_cpp_superpoint(result_tuple, ctx=None) -> list:
@@ -1218,13 +1248,37 @@ def convert_cpp_sfa3d_detections(detections: Any, ctx=None) -> List:
     return results
 
 
+def anomaly_map_on_image(anomaly_map: np.ndarray, ctx=None):
+    """Feature-resolution anomaly map -> ``(heatmap, seen)``.
+
+    ``heatmap`` is 0..1 at the original image size. ``seen`` is the part of it
+    the model looked at: all of it, unless the preprocessor cut margins away
+    (``ctx.view``, resize + centre crop). Then the map is laid on that
+    rectangle, the margins stay 0, and ``seen`` is the rectangle -- stretching
+    the map over the whole frame would draw every response outward of where
+    it is.
+    """
+    heatmap = np.asarray(anomaly_map, dtype=np.float32)
+    if ctx is None:
+        heatmap = np.clip(heatmap, 0.0, 1.0).astype(np.float32)
+        return heatmap, heatmap
+    width, height = int(ctx.original_width), int(ctx.original_height)
+    rect = ctx.view_rect() if hasattr(ctx, "view_rect") else None
+    if rect is None:
+        heatmap = cv2.resize(heatmap, (width, height), interpolation=cv2.INTER_LINEAR)
+        heatmap = np.clip(heatmap, 0.0, 1.0).astype(np.float32)
+        return heatmap, heatmap
+    x0, y0, x1, y1 = rect
+    seen = cv2.resize(heatmap, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+    seen = np.clip(seen, 0.0, 1.0).astype(np.float32)
+    full = np.zeros((height, width), dtype=np.float32)
+    full[y0:y1, x0:x1] = seen
+    return full, full[y0:y1, x0:x1]
+
+
 def _anomaly_heatmap(anomaly_map: np.ndarray, ctx=None) -> np.ndarray:
     """Feature-resolution anomaly map -> 0..1 heatmap at the original image size."""
-    heatmap = np.asarray(anomaly_map, dtype=np.float32)
-    if ctx is not None:
-        heatmap = cv2.resize(heatmap, (ctx.original_width, ctx.original_height),
-                             interpolation=cv2.INTER_LINEAR)
-    return np.clip(heatmap, 0.0, 1.0).astype(np.float32)
+    return anomaly_map_on_image(anomaly_map, ctx)[0]
 
 
 def convert_cpp_efficientad(result_tuple, ctx=None) -> list:
@@ -1252,9 +1306,9 @@ def convert_cpp_anomaly_feature(result_tuple, ctx=None, score_percentile: float 
     from ..base import AnomalyResult
 
     anomaly_map, _score, channels = result_tuple
-    heatmap = _anomaly_heatmap(anomaly_map, ctx)
+    heatmap, seen = anomaly_map_on_image(anomaly_map, ctx)
     return [AnomalyResult(heatmap=heatmap,
-                          score=float(np.percentile(heatmap, score_percentile)),
+                          score=float(np.percentile(seen, score_percentile)),
                           channels=int(channels))]
 
 

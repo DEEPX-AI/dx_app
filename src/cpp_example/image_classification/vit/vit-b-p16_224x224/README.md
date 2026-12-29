@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ViTBaseP16-2
+./setup_sample_models.sh --models vit-b-p16_224x224
 ```
 
 **C++**

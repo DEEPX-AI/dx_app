@@ -34,7 +34,7 @@ class IFactory(ABC):
 
     @abstractmethod
     def get_model_name(self) -> str:
-        """Return the model identifier (e.g., 'yolov8n')."""
+        """Return the model identifier, its variant (e.g., 'yolov8-n_640x640')."""
         pass
 
     @abstractmethod
@@ -132,7 +132,7 @@ class Yolov8Factory(IDetectionFactory):
         return DetectionVisualizer()
 
     def get_model_name(self) -> str:
-        return "yolov8n"
+        return "yolov8-n_640x640"
 
     def get_task_type(self) -> str:
         return "object_detection"

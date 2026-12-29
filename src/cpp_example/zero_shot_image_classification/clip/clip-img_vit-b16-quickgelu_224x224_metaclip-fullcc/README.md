@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models clip_img_vit_b16_quickgelu_224x224_metaclip_fullcc
+./setup_sample_models.sh --models clip-img_vit-b16-quickgelu_224x224_metaclip-fullcc
 ```
 
 **C++**

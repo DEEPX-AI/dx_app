@@ -323,7 +323,7 @@ such as a `stall_timeout_ms` stall, are `RuntimeError`.
 
 ## Parity guarantee
 
-`tests/cpp_example/test_graph_python.py` checks on real hardware that:
+The module is checked on real hardware so that:
 
 - for **every sample graph** and both executors, `run()` on the graph's image
   gives `to_dict(arrays=False)` **equal** to the CLI's `--report` entry;

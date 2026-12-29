@@ -86,13 +86,14 @@ terms below apply. Unless a license below permits it, do not use it in a
 commercial product or redistribute it without permission from the original
 rights holders.
 
-  sample/kitti/
-      Frames 000049 and 000535 (image_2, velodyne, calib, label_2) of the
-      KITTI Vision Benchmark Suite, Karlsruhe Institute of Technology and
-      Toyota Technological Institute at Chicago.
-      License: CC BY-NC-SA 3.0 (non-commercial, share-alike),
-      https://creativecommons.org/licenses/by-nc-sa/3.0/
-      https://www.cvlibs.net/datasets/kitti/
+  sample/zod/
+      Frames 018591 and 065838 (image_2, velodyne, calib, label_2) of the
+      Zenseact Open Dataset (ZOD) Frames mini split, Copyright (c) 2022
+      Zenseact AB, converted for the SFA3D demo. sample/zod/SOURCE.md
+      lists the changes and carries Zenseact's notice.
+      License: CC BY-SA 4.0 (attribution, share-alike),
+      https://creativecommons.org/licenses/by-sa/4.0/
+      https://zod.zenseact.com/license/
 
   sample/coco/
       Four photographs of the COCO 2017 validation set, used as distributed
@@ -112,6 +113,24 @@ rights holders.
   sample/vpr/
       Toy dataset of gmberton/VPR-methods-evaluation (repository license: MIT,
       Copyright (c) 2023 Gabriele Berton). See sample/vpr/SOURCE.md.
+
+  sample/clip_rn50/
+      The CPU-side text weights and BPE merges of OpenAI CLIP RN50, written
+      by scripts/export_clip_text_assets.py from OpenAI's RN50 checkpoint
+      and bpe_simple_vocab_16e6.txt.gz (github.com/openai/CLIP). See
+      sample/clip_rn50/SOURCE.md.
+      License: MIT, Copyright (c) 2021 OpenAI; a copy is in
+      sample/clip_rn50/CLIP_LICENSE.md
+
+  sample/patchcore/
+      Images of green capsules made by DEEPX for the PatchCore demo: one
+      output of the text-to-image model Stable Diffusion XL base 1.0
+      (stabilityai/stable-diffusion-xl-base-1.0), re-arranged and edited
+      with OpenCV, and a memory bank computed from them. No dataset image
+      or third-party photograph was used. See sample/patchcore/SOURCE.md.
+      Model license: CreativeML Open RAIL++-M, a copy is in
+      sample/patchcore/SDXL_LICENSE.md
+      https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md
 
   sample/img/  -- third-party images (see sample/img/SOURCE.md)
       Photographs of the COCO 2017 dataset (https://cocodataset.org), used

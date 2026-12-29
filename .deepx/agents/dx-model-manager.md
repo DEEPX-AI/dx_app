@@ -28,7 +28,7 @@ import json
 with open('config/model_registry.json') as f:
     models = json.load(f)
 for m in models:
-    if m['add_model_task'] == 'object_detection':
+    if m['task'] == 'object_detection':
         print(f\"{m['model_name']:30s} {m['dxnn_file']:40s} {m['input_width']}x{m['input_height']}\")
 "
 ```
@@ -42,11 +42,13 @@ Each entry in `config/model_registry.json` has this structure:
 
 ```json
 {
-  "model_name": "yolov8n",
-  "dxnn_file": "YOLOv8n.dxnn",
-  "original_name": "YOLOv8n",
+  "model_name": "yolov8-n_640x640",
+  "variant": "yolov8-n_640x640",
+  "family": "yolov8",
+  "task": "object_detection",
+  "dxnn_file": "yolov8-n_640x640.dxnn",
+  "original_name": "YoloV8N",
   "csv_task": "OD",
-  "add_model_task": "object_detection",
   "postprocessor": "yolov8",
   "input_width": 640,
   "input_height": 640,
@@ -65,7 +67,6 @@ Each entry in `config/model_registry.json` has this structure:
 | `dxnn_file` | string | Compiled model filename (.dxnn) |
 | `original_name` | string | Original model name (display) |
 | `csv_task` | string | Task code (OD, IC, SEG, POSE, etc.) |
-| `add_model_task` | string | Task directory name in src/python_example/ |
 | `postprocessor` | string | Key mapping to C++ postprocess binding |
 | `input_width` | int | Model input width in pixels |
 | `input_height` | int | Model input height in pixels |
@@ -101,11 +102,13 @@ To add a new model to `config/model_registry.json`:
 
 ```json
 {
-  "model_name": "my_custom_model",
-  "dxnn_file": "MyCustomModel.dxnn",
+  "model_name": "my-custom-model_640x640",
+  "variant": "my-custom-model_640x640",
+  "family": "my_custom_model",
+  "task": "object_detection",
+  "dxnn_file": "my-custom-model_640x640.dxnn",
   "original_name": "MyCustomModel",
   "csv_task": "OD",
-  "add_model_task": "object_detection",
   "postprocessor": "yolov8",
   "input_width": 640,
   "input_height": 640,
@@ -144,41 +147,45 @@ for i, o in enumerate(out_info):
 
 ### Task Code Mapping
 
-| add_model_task | csv_task | Description |
-|---|---|---|
-| 3d_object_detection | 3DOD | 3D object detection |
-| attribute_recognition | ATTR, MCL | Attribute recognition |
-| classification | IC | Image classification |
-| depth_estimation | DEPTH | Monocular depth estimation |
-| embedding | FREC | Feature embedding / face recognition |
-| face_alignment | F3D | Face alignment (3D landmarks) |
-| face_detection | FD | Face detection |
-| hand_detection | HD | Hand detection |
-| hand_landmark | HAND | Hand keypoint/landmark detection |
-| image_denoising | DN | Image noise reduction |
-| image_enhancement | LLIE | Image enhancement (low-light) |
-| instance_segmentation | ISEG, SEG | Per-instance masks |
-| keypoint_detection | KD | Generic keypoint detection |
-| obb_detection | OBB | Oriented bounding-box detection |
-| mainbody_detection | OD | Main-body (salient object) detection, one class; PP-ShiTu's first stage |
-| object_detection | OD | Bounding-box object detection |
-| object_pose_estimation | OD | 6-DoF object pose estimation |
-| panoptic_driving_perception | OD | Panoptic driving perception |
-| pose_estimation | POSE | Keypoint-based pose estimation |
-| ppu | OD, PPU, FD, POSE | Pre/post-process unit models |
-| reid | REID | Re-identification |
-| semantic_segmentation | SEG | Per-pixel class labels |
-| super_resolution | SR | Image upscaling |
+| task | csv_task |
+|---|---|
+| 3d_object_detection | 3DOD |
+| anomaly_detection | AD |
+| depth_estimation | DEPTH |
+| face_attribute | ATTR |
+| face_detection | FD |
+| face_landmark | F3D |
+| face_recognition | FREC |
+| hand_detection | HD |
+| hand_landmark | HAND |
+| image_classification | IC, REID |
+| image_denoising | DN |
+| image_matting | SEG |
+| image_retrieval | FREC |
+| instance_segmentation | ISEG, SEG |
+| keypoint_detection | KD |
+| low_light_enhancement | LLIE |
+| mainbody_detection | OD |
+| object_detection | OD, PPU |
+| object_pose_estimation | OD |
+| oriented_object_detection | OBB |
+| panoptic_driving_perception | OD |
+| person_attribute | MCL, ATTR |
+| person_reid | REID |
+| pose_estimation | POSE |
+| semantic_segmentation | SEG |
+| super_resolution | SR |
+| visual_place_recognition | FREC |
+| zero_shot_image_classification | FREC |
+| zero_shot_instance_segmentation | ISEG |
 
-> `csv_task` is a CSV-import artifact and is NOT authoritative for routing — use `add_model_task`. Several codes are shared (`OD`, `SEG`, `FD`, `POSE`); see `.deepx/toolsets/model-registry.md`.
+> `csv_task` is a CSV-import artifact and is NOT authoritative for routing — use `task`, the example directory. Several codes are shared (`OD`, `SEG`, `FREC`); see `.deepx/toolsets/model-registry.md`.
 
 ## Model Count by Task (v3.3.0)
 
 > Counts below are a snapshot. `config/model_registry.json` is the single source
 > of truth — query it (`jq 'group_by(.task) | map({(.[0].task): length}) | add'`)
 > on the `task` field, which is the one the example directory layout uses.
-> `add_model_task` and `task_legacy` are the pre-dx-modelzoo spellings and group
-> differently (e.g. everything embedding-shaped collapses into `embedding`).
 > for exact live counts.
 
 | Task | Variants | Example families |

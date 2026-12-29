@@ -284,8 +284,7 @@ embedding model returns a descriptor; "which place is this?" needs a *set of kno
 descriptors* to rank it against. So those examples carry a committed gallery.
 
 ```
-scripts/fetch_vpr_toy_dataset.py     third-party sample images -> sample/vpr/
-scripts/build_reid_crops.py          person detector -> sample/reid/  (ReID needs crops)
+sample/vpr/, sample/reid/            sample images (sources in each folder's SOURCE.md)
 scripts/build_gallery_database.py    encode a folder ON THE NPU -> sample/gallery/*.bin
                                         |
                         config.json "gallery": "sample/gallery/<purpose>_<variant>.bin"

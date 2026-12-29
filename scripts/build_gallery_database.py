@@ -36,6 +36,15 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "python_example"))
 
+def _shown(path: Path) -> Path:
+    """*path* relative to the repository when it lies inside it. Not
+    Path.is_relative_to: that is Python 3.9+, and the floor is 3.8."""
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
+
+
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 def find_variant_dir(variant: str) -> Path:
@@ -93,7 +102,7 @@ def collect_images(roots: list[str], exclude: list[str] | None = None) -> list[P
         kept = []
         for q in out:
             if hashlib.sha256(q.read_bytes()).hexdigest() in banned:
-                print(f"  [excluded] {q.relative_to(ROOT) if q.is_relative_to(ROOT) else q}")
+                print(f"  [excluded] {_shown(q)}")
             else:
                 kept.append(q)
         out = kept
@@ -201,7 +210,7 @@ def main() -> int:
     write_gallery(out, matrix, rel, labels, args.variant)
 
     norms = np.linalg.norm(matrix, axis=1)
-    shown = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
+    shown = _shown(out)
     print(f"[DXAPP] [INFO] wrote {shown}: "
           f"{matrix.shape[0]} x {matrix.shape[1]}-d, "
           f"L2 norm min/max {norms.min():.6f}/{norms.max():.6f}, "

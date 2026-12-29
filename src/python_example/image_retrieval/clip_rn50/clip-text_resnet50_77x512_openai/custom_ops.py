@@ -12,7 +12,7 @@ from pathlib import Path
 from common.processors import CLIPZeroShotPostprocessor
 from common.visualizers import ClassificationVisualizer
 
-# ---- carried over verbatim from src/python_example/embedding/vit_b_32_256_datacomp_s34b_b86k/factory/vit_b_32_256_datacomp_s34b_b86k_factory.py ----
+# ---- carried over verbatim from the clip-img_vit-b32_256x256_datacomp-s34b-b86k factory of the per-model layout ----
 """
 Vit_b_32_256_datacomp_s34b_b86k Factory
 """
@@ -111,12 +111,12 @@ class Vit_b_32_256_datacomp_s34b_b86kFactory(IEmbeddingFactory):
         return ClassificationVisualizer(custom_labels=self._bank_labels())
 
     def get_model_name(self) -> str:
-        return "vit_b_32_256_datacomp_s34b_b86k"
+        return "clip-img_vit-b32_256x256_datacomp-s34b-b86k"
 
     def get_task_type(self) -> str:
         return "classification"
 
-# ---- carried over verbatim from src/python_example/embedding/vit_l_14_datacomp_xl_s13b_b90k/factory/vit_l_14_datacomp_xl_s13b_b90k_factory.py ----
+# ---- carried over verbatim from the clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k factory of the per-model layout ----
 """
 Vit_l_14_datacomp_xl_s13b_b90k Factory
 """
@@ -190,13 +190,13 @@ class Vit_l_14_datacomp_xl_s13b_b90kFactory(IEmbeddingFactory):
         return EmbeddingVisualizer()
 
     def get_model_name(self) -> str:
-        return "vit_l_14_datacomp_xl_s13b_b90k"
+        return "clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k"
 
     def get_task_type(self) -> str:
         return "embedding"
 
 
-# ---- carried over verbatim from src/python_example/embedding/vit_l_14_quickgelu_dfn2b/factory/vit_l_14_quickgelu_dfn2b_factory.py ----
+# ---- carried over verbatim from the clip-img_vit-l14-quickgelu_224x224_dfn2b factory of the per-model layout ----
 """
 Vit_l_14_quickgelu_dfn2b Factory
 """
@@ -271,7 +271,7 @@ class Vit_l_14_quickgelu_dfn2bFactory(IEmbeddingFactory):
         return EmbeddingVisualizer()
 
     def get_model_name(self) -> str:
-        return "vit_l_14_quickgelu_dfn2b"
+        return "clip-img_vit-l14-quickgelu_224x224_dfn2b"
 
     def get_task_type(self) -> str:
         return "embedding"

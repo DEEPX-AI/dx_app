@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/object_detection/yolov7_w6_wo_decoding/factory/yolov7_w6_wo_decoding_factory.py ----
+# ---- carried over verbatim from the yolov7-w6_1280x1280_nodecode factory of the per-model layout ----
 """
 Yolov7_w6_wo_decoding Factory
 """
@@ -43,7 +43,7 @@ class Yolov7_w6_wo_decodingFactory(IDetectionFactory):
         return DetectionVisualizer()
     
     def get_model_name(self) -> str:
-        return "yolov7_w6_wo_decoding"
+        return "yolov7-w6_1280x1280_nodecode"
     
     def get_task_type(self) -> str:
         return "object_detection"

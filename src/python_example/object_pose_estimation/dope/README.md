@@ -1,50 +1,56 @@
-# DOPE Hope-Ketchup — 6DoF Object Pose Estimation example (demo)
+# DOPE Hope-Ketchup — 6DoF object pose estimation example
 
-This example detects the 8 cuboid vertices plus the centroid from belief maps,
-estimates a 6DoF pose with PnP, and overlays the 3D cuboid on the image. It
-provides 4 Python variants and 2 C++ variants.
+This example finds the eight corners and the centre of the HOPE "Ketchup" bottle's
+bounding cuboid in an image. With a camera calibration file it also solves the 6DoF
+pose (rotation and translation in centimetres) and draws the projected cuboid.
+There are four Python entry points and two C++ entry points; all six give the same
+result.
 
 | Item | Value |
 |------|-------|
-| Model | `dope_hope_ketchup_1` (`dope-hope-ketchup_480x640.dxnn`) |
+| Model | `dope-hope-ketchup_480x640` (`dope-hope-ketchup_480x640.dxnn`) |
 | Task type | `object_pose_estimation` |
-| Input | UINT8 image `[1, 480, 640, 3]` |
-| Input resolution | 640 × 480 |
-| Output | `[1, 25, 60, 80]` — ch 0–8 belief maps (8 vertices + centroid), ch 9–24 affinity fields |
-| Object | Hope-Ketchup, single object |
+| Input | RGB UINT8 image, resized to 640 × 480 without keeping the aspect ratio |
+| Output | `[1, 25, 60, 80]` — channels 0–8 belief maps (8 corners + centre), channels 9–24 affinity fields |
+| Object | HOPE Ketchup only; the cuboid size is fixed |
+| Sample images | `sample/dope/000000.png`, `000001.png`, `000003.png` |
+
+> **Non-commercial.** The model weights and the sample images are under
+> non-commercial licences. See the [model card](dope-hope-ketchup_480x640/README.md)
+> and [`sample/dope/SOURCE.md`](../../../../sample/dope/SOURCE.md).
 
 ---
 
-## Demo scope and limits
+## What the example does
 
-This example is a **visualization demo**. It follows a simplified `dope_decode`
-path rather than the full postprocess of
-[NVlabs/Deep_Object_Pose](https://github.com/NVlabs/Deep_Object_Pose).
+1. **Peaks.** Each belief map is smoothed (Gaussian, σ = 3) and every local maximum
+   with a belief of 0.1 or more becomes a peak, refined to sub-pixel position. A map
+   can have several peaks.
+2. **Grouping.** Every centre peak starts one candidate object. A corner peak joins
+   the candidate its affinity vector points at; if several match, the nearest one.
+3. **Pose.** A candidate with all eight corners and the centre is solved with PnP
+   against the fixed Ketchup cuboid, using the camera calibration you supply.
 
-| Item | This example (demo) | NVlabs original |
-|------|---------------------|-----------------|
-| Peak detection | **one argmax** per belief-map channel | **multiple peaks** via local maxima after Gaussian blur (σ=3) |
-| Affinity fields (ch 9–24) | **unused** | vertex-to-centroid vector voting (association) |
-| Multiple objects | **not supported (single instance only)** | multi-object association |
-| Detection gating | `conf_threshold` (centroid confidence) | `thresh_map` / `thresh_points` / `thresh_angle` |
-| Camera intrinsics | **estimated** (focal = image width) | real calibration (`camera_info.yaml`) |
-| Pose accuracy | the overlay looks plausible, but **metric accuracy is not guaranteed** | metric accuracy with calibration |
+Differences from [NVlabs/Deep_Object_Pose](https://github.com/NVlabs/Deep_Object_Pose):
+the grouping code is an independent implementation, and the image is resized directly
+to 640 × 480. A candidate with a missing corner is still returned, as 2D points
+without a pose.
 
-> One object in the frame is enough for a visual demo. Multiple objects or a
-> metric pose need affinity-based association and a real camera calibration.
+**The example never guesses the camera.** Without a calibration file it returns 2D
+points only. The sample images come without a calibration file, so running them as
+they are shows `DOPE 2D - pose unavailable`.
 
 ---
 
 ## 1. Prerequisites
 
 ```bash
-./install.sh && ./build.sh                 # C++ examples + dx_postprocess pybind11
-./setup.sh --models dope_hope_ketchup_1     # download the model
-dxrt-cli -s                                 # check the NPU
+./install.sh && ./build.sh                       # C++ examples + dx_postprocess module
+./setup.sh --models dope-hope-ketchup_480x640    # download the model
 ```
 
-> The `*_cpp_postprocess.py` variants use the `dx_postprocess` pybind11 module.
-> After editing `src/postprocess/dope/`, **rebuild** the module so the change takes effect.
+The `*_cpp_postprocess.py` entry points use the `dx_postprocess` pybind11 module.
+After editing `src/postprocess/dope/`, run `./build.sh` again so the module is rebuilt.
 
 ---
 
@@ -52,175 +58,158 @@ dxrt-cli -s                                 # check the NPU
 
 ```
 src/python_example/object_pose_estimation/dope/
-├── README.md
+├── README.md                                              # this file
 └── dope-hope-ketchup_480x640/
-    ├── config.json                                              # tuning parameters (section 5)
-    ├── factory/dope-hope-ketchup_480x640_factory.py             # IPoseFactory
-    ├── dope-hope-ketchup_480x640_sync.py                        # 1 Python sync
-    ├── dope-hope-ketchup_480x640_async.py                       # 2 Python async
-    ├── dope-hope-ketchup_480x640_sync_cpp_postprocess.py        # 3 Python sync + C++ postprocess
-    └── dope-hope-ketchup_480x640_async_cpp_postprocess.py       # 4 Python async + C++ postprocess
+    ├── README.md, model.html, result.webp                 # model card (generated)
+    ├── CALIBRATION.md                                     # camera file reference
+    ├── config.json                                        # settings (section 5)
+    ├── factory/                                           # builds the pre/postprocessor and visualizer
+    ├── custom_ops.py                                      # factory code the config cannot express
+    ├── dope-hope-ketchup_480x640_sync.py                  # Python sync
+    ├── dope-hope-ketchup_480x640_async.py                 # Python async
+    ├── dope-hope-ketchup_480x640_sync_cpp_postprocess.py  # Python sync + C++ postprocess
+    └── dope-hope-ketchup_480x640_async_cpp_postprocess.py # Python async + C++ postprocess
 
-# Shared components
-src/python_example/common/processors/dope_postprocessor.py   # peak detection + PnP
-src/python_example/common/processors/_dope_geometry.py       # 3D cuboid / camera / PnP helpers
-src/python_example/common/visualizers/dope_visualizer.py     # cuboid overlay
-
-# C++
-src/postprocess/dope/                                        # C++ peak postprocess
-src/cpp_example/object_pose_estimation/dope/dope-hope-ketchup_480x640/
+src/python_example/common/processors/dope_postprocessor.py   # peaks, grouping, pose
+src/python_example/common/processors/_dope_geometry.py       # cuboid, camera file, PnP
+src/python_example/common/visualizers/dope_visualizer.py     # drawing
+src/postprocess/dope/                                        # C++ peaks, grouping, pose
+src/cpp_example/object_pose_estimation/dope/dope-hope-ketchup_480x640/   # C++ example
+sample/dope/                                                 # sample images
 ```
 
 ---
 
 ## 3. How to run
 
-### 3-1. Python (run from the variant directory)
+Run from the dx_app root. Input is an image file or a directory of images; video,
+camera and RTSP input are refused for this task.
 
 ```bash
-cd src/python_example/object_pose_estimation/dope/dope-hope-ketchup_480x640
+V=src/python_example/object_pose_estimation/dope/dope-hope-ketchup_480x640
 
-# 1 sync — single image
-python dope-hope-ketchup_480x640_sync.py \
-  -m ../../../../../assets/models/dope-hope-ketchup_480x640.dxnn \
-  -i <image.jpg>
+# Python
+python $V/dope-hope-ketchup_480x640_sync.py                  -i sample/dope/000000.png
+python $V/dope-hope-ketchup_480x640_async.py                 -i sample/dope
+python $V/dope-hope-ketchup_480x640_sync_cpp_postprocess.py  -i sample/dope/000000.png
+python $V/dope-hope-ketchup_480x640_async_cpp_postprocess.py -i sample/dope
 
-# 2 async
-python dope-hope-ketchup_480x640_async.py  -m <model.dxnn> -i <image or directory>
+# C++
+./bin/dope-hope-ketchup_480x640_sync  -i sample/dope/000000.png
+./bin/dope-hope-ketchup_480x640_async -i sample/dope
 
-# 3 / 4 C++ postprocess variants (dx_postprocess module required)
-python dope-hope-ketchup_480x640_sync_cpp_postprocess.py   -m <model.dxnn> -i <image>
-python dope-hope-ketchup_480x640_async_cpp_postprocess.py  -m <model.dxnn> -i <directory>
+# no window, write the rendered images
+python $V/dope-hope-ketchup_480x640_sync.py -i sample/dope --no-display --save
 ```
 
-If the input is omitted, the task default sample image is used. If `--config` is
-omitted, `config.json` in this folder is applied automatically. Use `-h` /
-`--help` for the full option list.
+- `-m` is optional; the default is `assets/models/dope-hope-ketchup_480x640.dxnn`.
+- `--config` is optional; the default is `config.json` of the example's own folder.
+- Without `-i`, the C++ binaries run `sample/dope/000000.png`. The Python scripts
+  print the command to use and exit without running.
+- `-h` lists every option.
 
-### 3-2. C++ (built binaries)
-
-> **Build first.** `object_pose_estimation` is in `CATEGORIES` in
-> `src/cpp_example/CMakeLists.txt`, so `./build.sh` builds the DOPE C++
-> example (`solvePnP` / `projectPoints` need `opencv_calib3d`). The binaries
-> are `dope-hope-ketchup_480x640_sync` and `dope-hope-ketchup_480x640_async`.
+To get a 6DoF pose, set the camera file first (section 6):
 
 ```bash
-# 5 sync — single image
-./dope-hope-ketchup_480x640_sync \
-  -m assets/models/dope-hope-ketchup_480x640.dxnn \
-  -i <image.jpg>
-
-# 6 async — image directory
-./dope-hope-ketchup_480x640_async \
-  -m assets/models/dope-hope-ketchup_480x640.dxnn \
-  -i <image_dir>
-
-# save, headless (write results without opening a window)
-./dope-hope-ketchup_480x640_async -m <model.dxnn> -i <image_dir> --save --no-display
+export DOPE_CAMERA_CONFIG=/absolute/path/to/camera.json
+python $V/dope-hope-ketchup_480x640_sync.py -i <your_image.jpg>
 ```
-
-| Option | Description |
-|--------|-------------|
-| `-m`, `--model_path` | path to the `.dxnn` model (default: `assets/models/dope-hope-ketchup_480x640.dxnn`) |
-| `-i`, `--image_path` | image file **or** directory |
-| `-v`, `--video_path` | accepted, but refused for this task (image input only) |
-| `-c`, `--camera_index` | accepted, but refused for this task (image input only) |
-| `-r`, `--rtsp_url` | accepted, but refused for this task (image input only) |
-| `-s`, `--save` | save results to disk |
-| `--save-dir` | base directory for saved results (default `artifacts/cpp_example`) |
-| `--no-display` | disable window output (headless) |
-| `--config` | path to `config.json` |
-| `-l`, `--loop` | inference repeat count |
-| `--show-log` | verbose log (quiet by default) |
-| `-h`, `--help` | option help |
-
-> Specify **exactly one** input source (`-i` / `-v` / `-c` / `-r`).
-> If every input is omitted, the task default sample image is used.
 
 ---
 
 ## 4. Output (`DopeResult`)
 
-One detection returned by the Python postprocessor (`DOPEPostprocessor`):
+The postprocessor returns one `DopeResult` per candidate object, so a frame can have
+none, one or several.
 
 | Field | Contents |
 |-------|----------|
-| `keypoints` | `(9, 2)` normalized `[0, 1]` coordinates (8 vertices + centroid) |
-| `centroid` | `(2,)` normalized centroid |
-| `confidence` | centroid belief peak |
-| `all_conf` | `(9,)` per-channel peak values |
-| `pose` | `{'R': (3, 3), 't': (3,), 'rvec': (3, 1), 'tvec': (3, 1)}`, or `None` |
-| `image_width` / `image_height` | original image size (for pixel conversion) |
+| `keypoints` | `(9, 2)` coordinates normalized to `[0, 1]`: corners 0–7, centre 8. A missing corner is `(0, 0)`. |
+| `valid_mask` | `(9,)` bool — which keypoints were found |
+| `centroid` | `(2,)` the centre, same as `keypoints[8]` |
+| `confidence` | belief at the centre peak |
+| `all_conf` | `(9,)` belief at each keypoint |
+| `pose` | `{'R': (3, 3), 't': (3,), 'rvec', 'tvec'}` with `t` in centimetres, or `None` |
+| `pose_status` | why `pose` is or is not filled (table below) |
+| `camera_matrix`, `distortion` | the calibration used, scaled to the image size, or `None` |
+| `image_width`, `image_height` | size of the original image |
 
-> `pose` is filled when `solve_pnp=true` and at least 4 vertices are valid.
-> The visualizer reuses that `pose` to project the cuboid, so the drawn box
-> and `pose` always match.
+| `pose_status` | Meaning |
+|---------------|---------|
+| `calibrated` | pose solved with the camera file |
+| `unavailable_no_calibration` | all nine keypoints found, no camera file set |
+| `incomplete_cuboid` | a corner is missing; 2D points only, with or without a camera file |
+| `disabled` | `solve_pnp` is `false` |
+| `pnp_failed` | PnP gave no solution in front of the camera |
+
+`R` and `t` are in OpenCV camera axes. The C++ examples carry the same data in
+`PoseResult` (`dope_pose_status`, `dope_valid`, `dope_R`, `dope_t`); the
+[C++ page](../../../cpp_example/object_pose_estimation/dope/README.md) lists the fields.
 
 ---
 
-## 5. `config.json` — tuning parameters
+## 5. `config.json` settings
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `conf_threshold` | `0.0` | Drops a candidate whose centre belief is below this value. Centre peaks under 0.1 are never produced, so values up to 0.1 change nothing. `sample/dope/000000.png` scores 0.11; a threshold of 0.2 removes it. |
+| `solve_pnp` | `true` | `false` skips PnP: keypoints only, `pose_status` is `disabled`. |
+| `object_size_cm` | Ketchup `[14.86, 4.34, 6.45]` | **Fixed.** The model was trained for this cuboid. Any other value stops the example with an error. |
+| `focal_length` | `null` | **Must stay `null`.** A focal length alone is not a calibration; a value stops the example with an error. Use the camera file. |
+| `subpixel_refine` | `true` | Not read. Peaks are always refined. |
+
+The settings apply to all six entry points.
+
+---
+
+## 6. Camera calibration
+
+Set `DOPE_CAMERA_CONFIG` to a JSON file with the calibration of the camera that took
+the image:
 
 ```json
 {
-    "conf_threshold": 0.0,
-    "subpixel_refine": true,
-    "solve_pnp": true,
-    "object_size_cm": [14.860799789428711, 4.3368000984191895, 6.4513998031616211],
-    "focal_length": null
+  "camera_matrix": [[1390.53, 0, 964.957], [0, 1386.99, 522.586], [0, 0, 1]],
+  "distortion": [0, 0, 0, 0, 0],
+  "width": 1920,
+  "height": 1080
 }
 ```
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `conf_threshold` | `0.0` | Drop the detection when the centroid belief peak is below this value. **`0.0` means "always detect" (demo default).** Use `0.1`–`0.3` to reduce false boxes when no object is present. Without affinity / `thresh_map`, this is the only gate. |
-| `subpixel_refine` | `true` | Sub-pixel correction from a 3×3 belief-weighted centroid around the argmax. `false` uses the integer peak. |
-| `solve_pnp` | `true` | `false` skips PnP and sets `pose=None` (keypoints only). |
-| `object_size_cm` | ketchup `[14.86, 4.34, 6.45]` | Real cuboid size `[width, height, depth]` in centimeters. **Replace this for any other object**, or the pose will be wrong. |
-| `focal_length` | `null` | Camera focal length in pixels. `null` uses the demo estimate (image width). **Set a real calibration value when a metric pose is required** (section 6). |
+- `camera_matrix` is in pixels of a `width` × `height` image. The example scales it
+  to the size of each input image, so give the values for the original image, not
+  for 640 × 480.
+- `distortion` holds OpenCV coefficients; leave it out for a rectified image.
+- A HOPE per-image annotation file is accepted as it is (`camera.intrinsics`,
+  `camera.width`, `camera.height`).
+- A file that is set but cannot be used stops the example with an error. It never
+  falls back to a guessed camera.
 
-> The factory injects the same `object_size_cm` and `focal_length` into both the
-> postprocessor and the visualizer. Changing only one of them makes the overlay
-> and `pose` disagree.
-
----
-
-## 6. Camera intrinsics — real calibration
-
-The default camera matrix is an **estimate**:
-
-```
-K = [[ f, 0, W/2 ],
-     [ 0, f, H/2 ],   f = focal_length (default: image width W)
-     [ 0, 0,  1  ]]   principal point = image center, distortion = 0
-```
-
-- The cuboid overlay can still look plausible, but the **translation (`t`) and
-  rotation (`R`) in `pose` are not metrically accurate**.
-- For a real 6DoF pose:
-  1. Calibrate the camera and obtain focal length (px), principal point, and distortion.
-  2. Set `focal_length` in `config.json` to the focal length in pixels.
-  3. If the principal point is not the image center, or distortion is large,
-     replace `K` and `dist` in `_dope_geometry.build_camera_matrix()` /
-     `solve_pose()` with the calibration values. This demo assumes a centered
-     principal point and zero distortion.
+[CALIBRATION.md](dope-hope-ketchup_480x640/CALIBRATION.md) has the full contract.
 
 ---
 
 ## 7. Visualization
 
-- 8 vertices (colored points) plus the centroid (white point)
-- On a successful PnP, 12 cuboid edges (green) and an X on the top face (yellow)
-- If fewer than 4 vertices are valid, the detected peaks are connected directly as a fallback
+- A magenta dot on every keypoint that was found.
+- Green lines: the 12 cuboid edges and an X across one face.
+  - With a pose, the lines are the cuboid projected from `R` and `t`.
+  - Without a pose, the lines join the detected 2D points, and only where both ends
+    were found.
+- Top-left label: `DOPE calibrated pose` when any candidate has a pose, otherwise
+  `DOPE 2D - pose unavailable`.
 
 ---
 
 ## 8. Troubleshooting
 
-| Symptom | Cause / fix |
-|---------|-------------|
-| A box is drawn when no object is present | The demo has no affinity / `thresh_map` gating. Raise `conf_threshold` in `config.json` (for example `0.2`). |
-| The box breaks when two or more objects are present | Single-instance only (one argmax per channel). Multi-object support needs affinity association and is outside this demo. |
-| Cuboid size or shape does not match | `object_size_cm` does not match the object. Replace it with the real dimensions. |
-| Pose distance looks unrealistic | `focal_length` is the estimate (image width). Set the calibrated focal length (section 6). |
-| `pose` is always `None` | `solve_pnp` is `false`, or fewer than 4 vertices are valid. Check the config. |
-| C++ postprocess results differ | `src/postprocess/dope/` was edited but `dx_postprocess` was not rebuilt. Run `./build.sh` again. |
+| Symptom | Cause and fix |
+|---------|---------------|
+| Label says `DOPE 2D - pose unavailable`, `pose` is `None` | No camera file: set `DOPE_CAMERA_CONFIG` (section 6). If it is set, the candidate is missing a corner (`pose_status` is `incomplete_cuboid`); the object is probably occluded or cut off by the image edge. |
+| Error about `focal_length` or "fixed Ketchup dimensions" | `config.json` was changed. Restore `focal_length: null` and the original `object_size_cm` (section 5). |
+| Error about the calibration file | The file has no `camera_matrix` / `camera.intrinsics`, or the matrix is not a valid 3 × 3 pinhole matrix. |
+| Nothing is drawn | No centre peak reached 0.1, or `conf_threshold` is above the object's score. |
+| Several boxes in one image | Each centre peak is one candidate. Raise `conf_threshold` to keep the strong ones. |
+| Distance in `t` looks wrong | The calibration belongs to another camera or another resolution. `width` / `height` must be the size the matrix was measured for. |
+| Python and `*_cpp_postprocess.py` results differ | `src/postprocess/dope/` was edited and `dx_postprocess` was not rebuilt. Run `./build.sh` again. |
+| "supports image input only" | `-v`, `-c` and `-r` are refused for this task. Use `-i`. |

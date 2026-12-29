@@ -12,7 +12,8 @@
   "zoo_canonical": true,
   "published": true,
   "config": {
-    "top_k": 5
+    "top_k": 5,
+    "background_class": true
   },
   "registry_config": {
     "top_k": 5
@@ -33,7 +34,13 @@
     ],
     "class": "SimpleResizePreprocessor",
     "config_overrides": {},
-    "kwargs": {}
+    "kwargs": {
+      "crop_resize": {
+        "short": 256,
+        "interpolation": "bilinear",
+        "resampler": "pillow"
+      }
+    }
   },
   "postprocessor": {
     "args": [

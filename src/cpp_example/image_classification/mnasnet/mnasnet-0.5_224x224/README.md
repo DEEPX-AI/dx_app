@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models MNASNet0_5
+./setup_sample_models.sh --models mnasnet-0.5_224x224
 ```
 
 **C++**

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models efficientad_m_autoencoder_256x256
+./setup_sample_models.sh --models efficientad-m-autoencoder_256x256
 ```
 
 **C++**

@@ -149,20 +149,53 @@ inline json serializeFace(const std::vector<FaceDetectionResult>& items, int img
     return {{"image_height", img_h}, {"image_width", img_w}, {"detections", dets}};
 }
 
-inline json serializePose(const std::vector<PoseResult>& items, int img_h, int img_w) {
+inline json serializePose(const std::vector<PoseResult> &items, int img_h,
+                          int img_w) {
     json dets = json::array();
-    for (const auto& d : items) {
+    for (const auto &d : items) {
         json kpts = json::array();
-        for (const auto& kp : d.keypoints) {
+        for (const auto &kp : d.keypoints) {
             kpts.push_back({{"x", kp.x}, {"y", kp.y}, {"conf", kp.confidence}});
         }
-        dets.push_back({
-            {"bbox", d.box},
-            {"conf", d.confidence},
-            {"keypoints", kpts}
-        });
+        dets.push_back(
+            {{"bbox", d.box}, {"conf", d.confidence}, {"keypoints", kpts}});
+        if (!d.dope_pose_status.empty()) {
+            auto mat = [](const cv::Mat &m) -> json {
+                if (m.empty())
+                    return nullptr;
+                json rows = json::array();
+                for (int y = 0; y < m.rows; ++y) {
+                    json row = json::array();
+                    for (int x = 0; x < m.cols; ++x)
+                        row.push_back(m.at<double>(y, x));
+                    rows.push_back(row);
+                }
+                return rows;
+            };
+            auto &item = dets.back();
+            item["has_pose"] = !d.dope_R.empty();
+            item["pose_status"] = d.dope_pose_status;
+            item["camera_matrix"] = mat(d.dope_camera_matrix);
+            item["distortion"] =
+                d.dope_distortion.empty() ? json(nullptr) : json::array();
+            if (!d.dope_distortion.empty())
+                for (int i = 0; i < d.dope_distortion.rows; ++i)
+                    item["distortion"].push_back(
+                        d.dope_distortion.at<double>(i));
+            item["pose"] = nullptr;
+            if (!d.dope_R.empty())
+                item["pose"] = {
+                    {"R", mat(d.dope_R)},
+                    {"t",
+                     {d.dope_t.at<double>(0), d.dope_t.at<double>(1),
+                      d.dope_t.at<double>(2)}},
+                    {"units", "cm"}};
+            for (size_t i = 0; i < d.dope_valid.size(); ++i)
+                item["keypoints"][i]["valid"] = bool(d.dope_valid[i]);
+        }
     }
-    return {{"image_height", img_h}, {"image_width", img_w}, {"detections", dets}};
+    return {
+        {"image_height", img_h}, {"image_width", img_w}, {"detections", dets}};
 }
 
 inline json serializeInstanceSeg(const std::vector<InstanceSegmentationResult>& items, int img_h, int img_w) {
@@ -197,6 +230,7 @@ inline json serializeAnomaly(const std::vector<AnomalyResult>& items, int img_h,
         result["output_stats"] = matStats(items[0].heatmap);
         result["score"] = items[0].score;
         result["channels"] = items[0].channels;
+        result["threshold"] = items[0].threshold;
     }
     return result;
 }
@@ -259,7 +293,10 @@ inline json serializeEmbedding(const std::vector<EmbeddingResult>& items, int im
         result["embedding"] = {
             {"dim", e.dimension},
             {"l2_norm", l2_norm},
-            {"has_nan", has_nan}
+            {"has_nan", has_nan},
+            // The vector itself, so a record can be checked against a reference
+            // (e.g. to rank a CLIP image embedding against its prompt bank).
+            {"values", e.embedding}
         };
         // Retrieval variants also carry a ranking. Emitted with the same keys the
         // Python tree's _ser_retrieval writes, so a cross-tree diff compares like

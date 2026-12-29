@@ -7,7 +7,7 @@
   "input_height": 256,
   "image_only": false,
   "registry_image_only": false,
-  "default_image": "sample/img/sample_road.jpg",
+  "default_image": "sample/patchcore/burnt_01.jpg",
   "default_video": "assets/videos/blackbox-city-road.mp4",
   "zoo_canonical": false,
   "published": true,
@@ -16,7 +16,8 @@
       "student",
       "teacher",
       "autoencoder"
-    ]
+    ],
+    "calibration": "sample/efficientad/efficientad-m_256x256.json"
   },
   "registry_config": {
     "roles": [
@@ -64,5 +65,6 @@
     "args": [],
     "kwargs": {},
     "config_overrides": {}
-  }
+  },
+  "calibration": "sample/efficientad/efficientad-m_256x256.json"
 }

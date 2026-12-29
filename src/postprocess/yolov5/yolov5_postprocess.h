@@ -66,6 +66,7 @@ class YOLOv5PostProcess {
     // Model configuration - using const where appropriate
     enum { num_classes_ = 80 };  // Number of classes (COCO dataset)
 
+    bool yolov3_box_coding_{false};
     bool is_ort_configured_{false};  // Whether ORT inference is configured
 
     // Model-specific configuration parameters - using const where possible
@@ -145,6 +146,8 @@ class YOLOv5PostProcess {
      * @brief Get current configuration
      * @return String representation of current configuration
      */
+    void set_box_coding(const std::string& coding);
+
     std::string get_config_info() const;
 
     // Getters for current configuration - const correctness

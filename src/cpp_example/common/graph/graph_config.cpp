@@ -206,12 +206,10 @@ std::string NearestKey(const std::string& key,
     return nearest;
 }
 
-/// Same idea over a runtime list, for model names. The registry holds 348
-/// of them and a typo on a model name used to be answered with nothing but
-/// "run --list-models" against a 348-row table - on the one string the
-/// README tells a user to edit. Registry spelling already differs from the
-/// model zoo's for 119 of those, so getting it slightly wrong is the
-/// normal case, not an unusual one.
+/// Same idea over a runtime list, for op and model names. A typo on a model
+/// name used to be answered with nothing but "run --list-models" against a
+/// table of every registered model - on the one string the README tells a
+/// user to edit.
 std::string Lower(const std::string& text) {
     std::string out(text);
     for (std::size_t i = 0; i < out.size(); ++i) {
@@ -224,13 +222,11 @@ std::string Lower(const std::string& text) {
 std::string NearestName(const std::string& name,
                         const std::vector<std::string>& known) {
     // Case-folded, unlike the schema-key suggester. The registry spells
-    // models in lower case and the model zoo does not - "YoloV8N" for
-    // "yolov8n", "ResNet50" for "resnet50", "FastSAM-s" for "fastsam_s" -
-    // so a user arriving from the zoo is three substitutions away from
-    // the right name and would get no suggestion at all under a
-    // case-sensitive rule. Folding makes that exact case a distance-0
-    // match, which is the most useful answer available. Schema keys are
-    // all lower case already, so nothing there needs this.
+    // models in lower case and the model zoo does not - "ResNet50" for
+    // "resnet50_224x224", "FastSAM-s" for "fastsam-s_1024x1024" - so a user
+    // arriving from the zoo would get no suggestion at all under a
+    // case-sensitive rule. Schema keys are all lower case already, so
+    // nothing there needs this.
     const std::string folded = Lower(name);
     std::string nearest;
     std::size_t best = kNoSuggestion;
@@ -238,6 +234,109 @@ std::string NearestName(const std::string& name,
         const std::size_t score = Closeness(folded, Lower(known[i]));
         if (score < best) {
             best = score;
+            nearest = known[i];
+        }
+    }
+    return nearest;
+}
+
+/// `name` lower-cased without '-', '_' and '.': "yolov8-n_640x640" ->
+/// "yolov8n640x640".
+std::string SquashedName(const std::string& name) {
+    std::string out;
+    const std::string lower = Lower(name);
+    for (std::size_t i = 0; i < lower.size(); ++i) {
+        if (lower[i] != '-' && lower[i] != '_' && lower[i] != '.') out += lower[i];
+    }
+    return out;
+}
+
+/// SquashedName without the "_<W>x<H>" input size: "yolov8-n_640x640" ->
+/// "yolov8n", "deit-b_384x384_distilled" -> "deitbdistilled". (removed-name: a stem)
+std::string ModelStem(const std::string& name) {
+    std::string kept;
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        if (name[i] == '_') {
+            std::size_t j = i + 1;
+            while (j < name.size() && std::isdigit(static_cast<unsigned char>(name[j]))) ++j;
+            if (j > i + 1 && j < name.size() && (name[j] == 'x' || name[j] == 'X')) {
+                std::size_t k = j + 1;
+                while (k < name.size() && std::isdigit(static_cast<unsigned char>(name[k]))) ++k;
+                if (k > j + 1) {
+                    i = k - 1;
+                    continue;
+                }
+            }
+        }
+        kept += name[i];
+    }
+    return SquashedName(kept);
+}
+
+/// Length of the longest common subsequence of a and b.
+std::size_t CommonSubsequence(const std::string& a, const std::string& b) {
+    std::vector<std::size_t> prev(b.size() + 1, 0);
+    std::vector<std::size_t> cur(b.size() + 1, 0);
+    for (std::size_t i = 1; i <= a.size(); ++i) {
+        for (std::size_t j = 1; j <= b.size(); ++j) {
+            cur[j] = a[i - 1] == b[j - 1] ? prev[j - 1] + 1 : std::max(prev[j], cur[j - 1]);
+        }
+        prev.swap(cur);
+    }
+    return prev[b.size()];
+}
+
+/**
+ * @brief The registered model nearest to `name`, or "" (R6).
+ *
+ * A model is named by its variant, and a user often arrives with a shorter
+ * spelling of it - a removed old registry name or the model zoo's
+ * ("YoloV8N") - that differs mostly in separators and the input
+ * size. So besides NearestName's rule, a name whose ModelStem is within two
+ * edits of a variant's is close, and a tie goes to the variant nearer once
+ * separators are dropped. When nothing is that close, the variant sharing
+ * the most of the name in order is taken if that share (2 * common
+ * subsequence / both lengths, separators dropped) is at least 3/4.
+ * Measured on the 580 removed old names: 494 get their own variant
+ * suggested, 52 none, 34 another variant (NearestName's rule alone: 129,
+ * 450, 1). Nothing is substituted; it is a hint.
+ */
+std::string NearestModelName(const std::string& name,
+                             const std::vector<std::string>& known) {
+    const std::string folded = Lower(name);
+    const std::string stem = ModelStem(name);
+    const std::string squashed = SquashedName(name);
+    std::string nearest;
+    std::size_t best = kNoSuggestion;
+    std::size_t best_tie = 0;
+    for (std::size_t i = 0; i < known.size(); ++i) {
+        std::size_t score = Closeness(folded, Lower(known[i]));
+        score = std::min(score, EditDistance(stem, ModelStem(known[i])));
+        if (score >= kNoSuggestion) continue;
+        const std::size_t tie = EditDistance(squashed, SquashedName(known[i]));
+        if (nearest.empty() || score < best || (score == best && tie < best_tie)) {
+            best = score;
+            best_tie = tie;
+            nearest = known[i];
+        }
+    }
+    if (!nearest.empty()) return nearest;
+    // Fallback: the largest share, as common / total (both doubled away),
+    // compared by cross-multiplying so no division rounds.
+    std::size_t best_common = 0;
+    std::size_t best_total = 1;
+    for (std::size_t i = 0; i < known.size(); ++i) {
+        const std::string other = SquashedName(known[i]);
+        const std::size_t total = squashed.size() + other.size();
+        const std::size_t common = CommonSubsequence(squashed, other);
+        if (total == 0 || 8 * common < 3 * total) continue;          // share < 3/4
+        const std::size_t tie = EditDistance(squashed, other);
+        const std::size_t lhs = common * best_total;
+        const std::size_t rhs = best_common * total;
+        if (nearest.empty() || lhs > rhs || (lhs == rhs && tie < best_tie)) {
+            best_common = common;
+            best_total = total;
+            best_tie = tie;
             nearest = known[i];
         }
     }
@@ -1392,8 +1491,7 @@ bool Identifier(const std::string& text) {
 }
 
 /// The C++ keywords and alternative tokens. The same list is CPP_KEYWORDS in
-/// scripts/export_graph_project.py (tests/scripts/test_export_graph_project.py
-/// compares them).
+/// scripts/export_graph_project.py.
 bool CppKeyword(const std::string& text) {
     static const char* const kWords[] = {
         "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break",
@@ -1732,32 +1830,15 @@ void ValidateGraph(const GraphSpec& spec, const IModelRegistry& registry) {
         } else {
             const ModelInfo* info = registry.find(node.model);
             if (info == NULL) {
-                // The hint is always a model key, but it is found among
-                // every spelling a user may arrive with: the keys, their
-                // aliases (R6) and the model zoo's names. Nothing is
-                // substituted; the node still fails here.
+                // A model has one name, its variant: the hint is the
+                // nearest one. Nothing is substituted; the node still fails
+                // here.
                 const std::vector<ModelInfo> all = registry.list();
-                const std::vector<ModelAlias> aliases = registry.aliases();
                 std::vector<std::string> names;
-                std::vector<std::string> keys;
                 for (std::size_t m = 0; m < all.size(); ++m) {
                     names.push_back(all[m].model_name);
-                    keys.push_back(all[m].model_name);
                 }
-                for (std::size_t a = 0; a < aliases.size(); ++a) {
-                    names.push_back(aliases[a].name);
-                    keys.push_back(aliases[a].variant);
-                }
-                for (std::size_t m = 0; m < all.size(); ++m) {
-                    if (all[m].download_name.empty()) continue;
-                    names.push_back(all[m].download_name);
-                    keys.push_back(all[m].model_name);
-                }
-                const std::string nearest_name = NearestName(node.model, names);
-                std::string nearest;
-                for (std::size_t n = 0; n < names.size() && nearest.empty(); ++n) {
-                    if (names[n] == nearest_name) nearest = keys[n];
-                }
+                const std::string nearest = NearestModelName(node.model, names);
                 std::string how;
                 if (!nearest.empty()) {
                     how = "did you mean \"" + nearest + "\"? ";
@@ -1781,8 +1862,7 @@ void ValidateGraph(const GraphSpec& spec, const IModelRegistry& registry) {
                 throw GraphError(
                     GraphErrorCode::kModelNoTask, "node \"" + node.id + "\"",
                     "model \"" + node.model + "\" has no task registered",
-                    "./scripts/add_model.sh --model " + node.model +
-                        " --task <task>");
+                    "./scripts/add_model.sh " + node.model + " <task>");
             }
             if (!info->ready) {
                 throw GraphError(

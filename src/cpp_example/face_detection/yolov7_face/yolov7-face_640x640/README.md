@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models YOLOv7_Face
+./setup_sample_models.sh --models yolov7-face_640x640
 ```
 
 **C++**

@@ -93,6 +93,7 @@ public:
         loopTest = imageResult.second;
 
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -188,6 +189,8 @@ private:
              cxxopts::value<std::string>(args.configPath))
             ("show-log", "Enable verbose log output (default: quiet)",
              cxxopts::value<bool>(args.verbose)->default_value("false"))
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
 
         auto cmd = options.parse(argc, argv);
@@ -256,7 +259,9 @@ private:
         auto t1 = std::chrono::high_resolution_clock::now();
         double t_preprocess = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-        auto outputs = runSyncInferenceTyped(ie, preprocessed);
+        const InputNormalizationParams input_norm = factory_->getInputNormalization();
+        auto outputs = runSyncInferenceTyped(ie, preprocessed, input_norm.apply_mean_std,
+                                             input_norm.mean, input_norm.std);
         auto t2 = std::chrono::high_resolution_clock::now();
         double t_inference = std::chrono::duration<double, std::milli>(t2 - t1).count();
 

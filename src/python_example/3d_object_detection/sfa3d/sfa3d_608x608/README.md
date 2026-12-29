@@ -14,6 +14,8 @@ Full card with copy buttons and dark/light theme (open it in a browser; GitHub s
 
 ## Quick start
 
+The demo uses [ZOD Frames samples](../../../../../sample/zod/SOURCE.md). The accuracy table reports the KITTI benchmark.
+
 Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
@@ -26,7 +28,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 ```bash
 python src/python_example/3d_object_detection/sfa3d/sfa3d_608x608/sfa3d_608x608_sync.py \
   --model assets/models/sfa3d_608x608.dxnn \
-  --image sample/kitti/velodyne/000049.bin
+  --image sample/zod/velodyne/018591.bin
 ```
 
 **C++**
@@ -35,7 +37,7 @@ python src/python_example/3d_object_detection/sfa3d/sfa3d_608x608/sfa3d_608x608_
 ./build.sh --target sfa3d_608x608_sync   # once
 ./bin/sfa3d_608x608_sync \
   -m assets/models/sfa3d_608x608.dxnn \
-  -i sample/kitti/velodyne/000049.bin
+  -i sample/zod/velodyne/018591.bin
 ```
 
 ## Accuracy

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DnCNN_50
+./setup_sample_models.sh --models dncnn-50_512x512
 ```
 
 **C++**

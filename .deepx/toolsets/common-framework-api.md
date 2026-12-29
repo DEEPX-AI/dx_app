@@ -281,7 +281,7 @@ class YoloV8nFactory(IDetectionFactory):
         return DetectionVisualizer()
 
     def get_model_name(self) -> str:
-        return "yolov8n"
+        return "yolov8-n_640x640"
 
     def get_task_type(self) -> str:
         return "object_detection"

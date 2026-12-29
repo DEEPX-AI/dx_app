@@ -14,43 +14,46 @@ from typing import List
 from ..base import IPostprocessor, PreprocessContext, ClassificationResult
 
 
-# PETA dataset 35 person attributes (used by DeepMAR models)
+# PETA's 35 attributes in the order of the dataset's own label list (personalLess30,
+# personalLess45, ... personalMale at 16 ... upperBodyVNeck), the order the DeepMAR models
+# emit. Checked on the Model Zoo ONNX and the .dxnn: a man in jeans reads Male, Jeans,
+# Leather Shoes; a woman in shorts reads Shorts.
 PETA_35_LABELS = [
-    "Hat",                    #  0
-    "Muffler",                #  1
-    "Nothing on head",        #  2
-    "Sunglasses",             #  3
-    "Long Hair",              #  4
-    "Casual Upper",           #  5
-    "Formal Upper",           #  6
-    "Jacket",                 #  7
-    "Logo on Upper",          #  8
-    "Plaid on Upper",         #  9
-    "Short Sleeve",           # 10
-    "Thin Stripes on Upper",  # 11
-    "T-shirt",                # 12
-    "Other Upper",            # 13
-    "V-Neck",                 # 14
-    "Casual Lower",           # 15
-    "Formal Lower",           # 16
-    "Jeans",                  # 17
-    "Shorts",                 # 18
-    "Long Lower",             # 19
-    "Skirt",                  # 20
-    "Thin Stripes on Lower",  # 21
-    "Female",                 # 22
-    "Age 17-30",              # 23
-    "Age 31-45",              # 24
-    "Age 46-60",              # 25
-    "Age Over 60",            # 26
-    "Body Fat",               # 27
-    "Body Normal",            # 28
-    "Body Thin",              # 29
-    "Customer",               # 30
-    "Employee",               # 31
-    "Backpack",               # 32
-    "Carrying Other",         # 33
-    "Messenger Bag",          # 34
+    "Age Under 30",            #  0
+    "Age 30-45",               #  1
+    "Age 45-60",               #  2
+    "Age Over 60",             #  3
+    "Backpack",                #  4
+    "Carrying Other",          #  5
+    "Casual Lower",            #  6
+    "Casual Upper",            #  7
+    "Formal Lower",            #  8
+    "Formal Upper",            #  9
+    "Hat",                     # 10
+    "Jacket",                  # 11
+    "Jeans",                   # 12
+    "Leather Shoes",           # 13
+    "Logo on Upper",           # 14
+    "Long Hair",               # 15
+    "Male",                    # 16
+    "Messenger Bag",           # 17
+    "Muffler",                 # 18
+    "No Accessory",            # 19
+    "Carrying Nothing",        # 20
+    "Plaid on Upper",          # 21
+    "Plastic Bag",             # 22
+    "Sandals",                 # 23
+    "Shoes",                   # 24
+    "Shorts",                  # 25
+    "Short Sleeve",            # 26
+    "Short Skirt",             # 27
+    "Sneakers",                # 28
+    "Thin Stripes on Upper",   # 29
+    "Sunglasses",              # 30
+    "Trousers",                # 31
+    "T-shirt",                 # 32
+    "Other Upper",             # 33
+    "V-Neck",                  # 34
 ]
 
 # CelebA 40 face attributes (used by face_attr models)

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models EfficientNetV2M-1
+./setup_sample_models.sh --models efficientnetv2-m_480x480
 ```
 
 **C++**

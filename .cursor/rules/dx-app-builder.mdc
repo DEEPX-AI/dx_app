@@ -454,10 +454,10 @@ Optional decisions (can use defaults):
 
 **Auto-detect** whether the compiled .dxnn model is a PPU model by checking:
 1. Model file name contains `_ppu` suffix
-2. `config/model_registry.json` entry has `add_model_task: "ppu"` (primary check —
-   `csv_task` is NOT a reliable signal: only 5/16 ppu models are tagged
-   `csv_task: "PPU"`, the rest carry their underlying task's code, e.g. `OD`,
-   `FD`, `POSE`)
+2. `config/model_registry.json` entry has `family: "yolo_ppu"` (primary check —
+   all 14 PPU variants are that family of `object_detection`; `csv_task` is NOT a
+   reliable signal: only 5 of them are tagged `csv_task: "PPU"`, the rest carry
+   their underlying task's code, `OD`)
 3. User explicitly mentions "PPU" or the dx-compiler session indicates PPU was enabled
 4. Model was compiled with PPU config in config.json
 

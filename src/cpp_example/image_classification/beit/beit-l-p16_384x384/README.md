@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models beit_l_p16_384x384
+./setup_sample_models.sh --models beit-l-p16_384x384
 ```
 
 **C++**

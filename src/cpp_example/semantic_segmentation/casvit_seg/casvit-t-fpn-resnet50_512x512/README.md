@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models casvit_t_seg_fpn_resnet50-1
+./setup_sample_models.sh --models casvit-t-fpn-resnet50_512x512
 ```
 
 **C++**

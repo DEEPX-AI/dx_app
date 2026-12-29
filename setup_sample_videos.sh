@@ -99,7 +99,7 @@ for i in "$@"; do
             SYMLINK_ARGS="--symlink_target_path=$SYMLINK_TARGET_PATH"
             ;;
         # The --internal local-copy mode is gone. Its options still parse so
-        # existing command lines (CI jobs) keep working; they are ignored.
+        # existing command lines keep working; they are ignored.
         --internal)
             IGNORED_INTERNAL_OPTS+=("$1")
             ;;

@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models zero_dce_pp-1
+./setup_sample_models.sh --models zerodce-pp_400x600
 ```
 
 **C++**

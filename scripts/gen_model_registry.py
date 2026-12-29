@@ -12,31 +12,27 @@ The configure step writes both into the build tree. Without --docs, a run
 that emits sources writes the table as <out-dir>/graph_models.md; only
 --docs-only and --check-docs default to the tracked GRAPH_MODELS.md,
 so the tracked doc is written only by --docs-only, and --check-docs
-(scripts/check_graph_models_doc.py) fails when it is stale.
+fails when it is stale.
 
 The model key is the VARIANT (R6)
 ---------------------------------
-One ModelInfo per variant: model_name == variant. A registry row's own
-model_name, where it differs, is the variant's old name, and an alias_of row
-is an alias of the row it names; both become ModelAlias entries
-(registry->AddAlias(name, variant, kind)), never a second model.
-scripts/check_model_registry.py's resolve_registry() decides which is which,
-imported, so the guard and this generator cannot disagree. The graph CLI's
---list-models (multi_model_graph_{sync,async}) lists every ModelInfo plus
-the ModelAlias::kAliasOf aliases.
+One ModelInfo per variant, model_name == variant: a model has no other
+name. scripts/model_registry_rules.py's
+resolve_registry() is that rule, imported, so the guard and this generator
+cannot disagree: a registry row with another model_name or an alias_of
+fails the configure step. The graph CLI's --list-models
+(multi_model_graph_{sync,async}) lists every ModelInfo.
 
 What the generated sources expect of the engine:
   ModelInfo::variant, ::family (TypedStage reads
   <task>/<family>/<variant>/config.json), ::published (bool), ::resources
   (std::vector<ResourceInfo>); ResourceInfo(ResourceInfo::Kind, path_or_text)
   with Kind kGallery (a gallery .bin, relative to the repository), kCompanion
-  (a .dxnn looked up in --model-dir) and kNote (text for --check);
-  StaticModelRegistry::AddAlias(name, variant, ModelAlias::Kind) with Kind
-  kLegacyName and kAliasOf, called after every Add().
+  (a .dxnn looked up in --model-dir) and kNote (text for --check).
 
 ONE scanning rule, not two
 --------------------------
-The factory headers are scanned through scripts/check_factory_uniqueness.py's
+The factory headers are scanned through scripts/factory_schema.py's
 parse_factory_classes(), imported, never re-implemented. It returns each class
 FULLY QUALIFIED (`::dxapp::v_<variant>::Cls`), and that is the name emitted:
 every variant's copy of a family's class is its own type. A second copy of
@@ -55,7 +51,7 @@ guessing would put a wrong or missing model in front of a user:
                  unscoped, two variants' factories are one weak symbol and
                  the linker silently keeps one. The message names the fix.
                  An unused create*() parameter is NOT an error here:
-                 --variant-scope --check reports it (guards, CI).
+                 --variant-scope --check reports it.
   * UNPARSEABLE  a factory header parse_factory_classes() cannot read.
   * AMBIGUOUS    a header declaring a SECOND I...Factory-deriving class.
   * DUPLICATE    one qualified factory class declared by two headers.
@@ -63,15 +59,15 @@ guessing would put a wrong or missing model in front of a user:
                  directory its variant's factory lives in. TypedStage
                  derives <task>/<family>/<variant>/config.json from
                  ModelInfo, so a disagreement silently loads the wrong config.
-  * AMBIGUOUS ALIAS / BAD ALIAS / DUPLICATE VARIANT  a name that would
-                 resolve two ways (check_model_registry.resolve_registry()).
+  * OLD NAME / ALIAS / DUPLICATE VARIANT  a row that is not one model
+                 under its own variant (check_model_registry.resolve_registry()).
   * TRAIT MISMATCH  a header declaring a graph trait the table disagrees with.
 
 Soft, and deliberately so:
 
   * name drift between the registry and the factory tree fails only under
-    --strict (scripts/ci_checks.sh: codegen-strict), because a normal build
-    must not break while a rename is in flight;
+    --strict, because a normal build must not break while a rename is in
+    flight;
   * a registry entry with no factory is normal - a model is often registered
     before its factory lands - so it is emitted with ready=false and a reason
     rather than dropped; so is an interface with no graph stage yet
@@ -94,13 +90,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 # THE factory-scanning rule. Imported, not copied - see the module docstring.
-from check_factory_uniqueness import (  # noqa: E402
+from factory_schema import (  # noqa: E402
     ParseError,
     parse_factory_classes,
 )
-# THE registry rule (which row is a model, which name an alias), and the
+# THE registry rule (one row per model, named by its variant), and the
 # namespace check configure refuses to build without.
-from check_model_registry import ALIAS_OF, resolve_registry  # noqa: E402
+from model_registry_rules import resolve_registry  # noqa: E402
 from generate_cpp_family_layout import (  # noqa: E402
     VARIANT_SCOPE_FIX,
     namespace_problems,
@@ -343,12 +339,9 @@ def _checked(value, field, model):
 
 def load_download_names(path):
     """dxnn filename -> the model-zoo manifest name, printed after
-    `./setup.sh --models`. download_models.py accepts the manifest name, the
-    .dxnn file name, and a registry model_name through the aliases it reads
-    from config/model_registry.json - but those aliases are best effort (no
-    registry file next to the script, no alias), while the manifest name is
-    the one spelling that always matches. The join is the basename of the
-    manifest's own dxnn_url.
+    `download_models.py --models`. The manifest name is the variant (the
+    .dxnn stem), which download_models.py accepts like the .dxnn file name.
+    The join is the basename of the entry's dxnn_url.
 
     Nothing here fails the configure step. An unreadable manifest, or one
     that is not a JSON array, gives {} with a warning, and a name that would
@@ -449,12 +442,12 @@ def _graph_traits(info, errors):
 
 
 def build_entries(registry_path, cpp_root, strict, download_names):
-    """(rows, aliases): one row per registered variant, in registry order, and
-    [(name, variant, kind)]. Raises GenError after printing every problem."""
+    """One row per registered variant, in registry order. Raises GenError
+    after printing every problem."""
     entries = json.loads(Path(registry_path).read_text(encoding="utf-8"))
     scope_problems = namespace_problems(Path(cpp_root))
     factories, errors = scan_factories(cpp_root)
-    models, aliases, registry_errors = resolve_registry(entries)
+    models, registry_errors = resolve_registry(entries)
     errors = scope_problems + errors + registry_errors
 
     # TypedStage reads <task>/<family>/<variant>/config.json from ModelInfo,
@@ -474,7 +467,7 @@ def build_entries(registry_path, cpp_root, strict, download_names):
 
     rows = []
     drift = []
-    carriers = [e for e in entries if not e.get("alias_of") and models.get(e.get("variant")) is e]
+    carriers = [e for e in entries if models.get(e.get("variant")) is e]
     for entry in carriers:
         variant = entry["variant"]
         row = {
@@ -584,23 +577,21 @@ def build_entries(registry_path, cpp_root, strict, download_names):
         for name in sorted(drift):
             print("DRIFT registry variant has no factory directory: {}".format(name),
                   file=sys.stderr)
-        raise GenError("{} name drift(s); run scripts/check_model_registry.py"
-                       .format(len(drift)))
+        raise GenError("{} name drift(s): each registry variant needs its factory "
+                       "directory".format(len(drift)))
 
-    return rows, aliases
+    return rows
 
 
-def subset_entries(rows, aliases, variants):
-    """(rows, aliases) of only `variants`, in registry order, with the aliases
-    (old names, alias_of) of the rows kept: the registry of an exported graph
-    project (scripts/export_graph_project.py). Raises GenError naming every
-    variant the registry lacks."""
+def subset_entries(rows, variants):
+    """The rows of only `variants`, in registry order: the registry of an
+    exported graph project (scripts/export_graph_project.py). Raises GenError
+    naming every variant the registry lacks."""
     wanted = set(variants)
     unknown = sorted(wanted - {row["variant"] for row in rows})
     if unknown:
         raise GenError("not in the registry: " + ", ".join(unknown))
-    return ([row for row in rows if row["variant"] in wanted],
-            [alias for alias in aliases if alias[1] in wanted])
+    return [row for row in rows if row["variant"] in wanted]
 
 
 def _split_units(rows):
@@ -635,7 +626,7 @@ def _is_restoration(row):
     return row["ready"] and row["interface"] == "IRestorationFactory"
 
 
-def emit_sources(rows, aliases, out_dir):
+def emit_sources(rows, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     units = _split_units(rows)
@@ -712,11 +703,6 @@ def emit_sources(rows, aliases, out_dir):
     entry += ["", "void RegisterAllGraphModels(StaticModelRegistry* registry) {"]
     for stem, _ in units:
         entry.append("  RegisterGraphModels_{}(registry);".format(stem))
-    # After every Add(): an alias names a variant that is already registered.
-    for name, variant, kind in aliases:
-        entry.append('  registry->AddAlias("{}", "{}", ModelAlias::{});'.format(
-            _checked(name, "alias", variant), variant,
-            "kAliasOf" if kind == ALIAS_OF else "kLegacyName"))
     entry += ["}", "", "}  // namespace graph", "}  // namespace dxapp", ""]
     _write_if_changed(out_dir / "graph_registry_all.cpp", "\n".join(entry))
 
@@ -762,13 +748,13 @@ def _names(names):
     return ", ".join("`{}`".format(n) for n in names)
 
 
-def render_docs(rows, aliases):
+def render_docs(rows):
     ready = [r for r in rows if r["ready"]]
     lines = [
         "# Models usable in a graph",
         "",
         "GENERATED by `scripts/gen_model_registry.py --docs-only` - do not edit. "
-        "`scripts/check_graph_models_doc.py` fails when it is stale.",
+        "`scripts/gen_model_registry.py --check-docs` fails when it is stale.",
         "",
         "`produces` is the shape this model emits; `consumes` says whether it "
         "accepts a cropped region, a full frame, or either. A cascade edge "
@@ -803,33 +789,19 @@ def render_docs(rows, aliases):
             len(unpublished), " has" if len(unpublished) == 1 else "s have",
             _names(unpublished))
     lines += ["", summary, ""]
-    lines += [
-        "## Old names",
-        "",
-        "A model is named by its variant. A graph may still use a model's old "
-        "registry name, or an `alias_of` name; `--check` resolves it to the "
-        "variant with a note, and `--list-models` lists the `alias of` rows.",
-        "",
-        "| name | resolves to | kind |",
-        "|---|---|---|",
-    ]
-    for name, variant, kind in sorted(aliases):
-        lines.append("| `{}` | `{}` | {} |".format(
-            name, variant, "alias of" if kind == ALIAS_OF else "old name"))
-    lines += ["", "{} old names.".format(len(aliases)), ""]
     return "\n".join(lines)
 
 
-def emit_docs(rows, aliases, path):
+def emit_docs(rows, path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    _write_if_changed(path, render_docs(rows, aliases))
+    _write_if_changed(path, render_docs(rows))
 
 
-def check_docs(rows, aliases, path):
+def check_docs(rows, path):
     """0 when the doc at path is what render_docs() would write, 1 when it is
     stale or missing. Writes nothing."""
-    expected = render_docs(rows, aliases)
+    expected = render_docs(rows)
     try:
         actual = Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -870,7 +842,7 @@ def main():
     parser.add_argument("--check-docs", action="store_true",
                         help="write nothing; exit 1 when --docs is stale")
     parser.add_argument("--strict", action="store_true",
-                        help="fail on registry/factory name drift (scripts/ci_checks.sh: codegen-strict)")
+                        help="fail on registry/factory name drift")
     parser.add_argument("--print-sources", action="store_true")
     parser.add_argument("--only", default=None,
                         help="comma-separated variants: emit a registry of only these "
@@ -887,31 +859,30 @@ def main():
         args.docs = str(ROOT / "GRAPH_MODELS.md" if tracked else Path(args.out_dir) / "graph_models.md")
 
     try:
-        rows, aliases = build_entries(args.registry, args.cpp_root, args.strict,
-                                      load_download_names(args.manifest))
+        rows = build_entries(args.registry, args.cpp_root, args.strict,
+                             load_download_names(args.manifest))
         if args.only:
-            rows, aliases = subset_entries(rows, aliases,
-                                           [v for v in args.only.split(",") if v])
+            rows = subset_entries(rows, [v for v in args.only.split(",") if v])
     except GenError as exc:
         print("ERROR {}".format(exc), file=sys.stderr)
         return 1
 
     if args.check_docs:
-        return check_docs(rows, aliases, args.docs)
+        return check_docs(rows, args.docs)
     if args.docs_only:
-        emit_docs(rows, aliases, args.docs)
+        emit_docs(rows, args.docs)
         print("wrote {}".format(args.docs))
         return 0
 
-    sources = emit_sources(rows, aliases, args.out_dir)
-    emit_docs(rows, aliases, args.docs)
+    sources = emit_sources(rows, args.out_dir)
+    emit_docs(rows, args.docs)
 
     if args.print_sources:
         sys.stdout.write(";".join(sources))
     else:
         ready = sum(1 for r in rows if r["ready"])
-        print("{} models, {} graph-ready, {} old names, {} translation units".format(
-            len(rows), ready, len(aliases), len(sources)))
+        print("{} models, {} graph-ready, {} translation units".format(
+            len(rows), ready, len(sources)))
     return 0
 
 

@@ -60,6 +60,7 @@ def parse_common_args(
     include_output: bool = False,
     include_stream_inputs: bool = True,
     include_kitti_paths: bool = False,
+    include_text_inputs: bool = False,
 ) -> argparse.Namespace:
     """Parse common inference arguments.
 
@@ -80,6 +81,7 @@ def parse_common_args(
     --loop, -l       Inference loop count (default 1, bare --loop = 2)
     --dump-tensors   Dump raw inference tensors
     --config         Path to config.json (auto-detected)
+    --device, -d     NPU device id(s), e.g. 0 or 0,1, or 'all'
     --sr-tile-halo   Tile overlap (px) for tiled super-resolution
     ===============  ========================================
 
@@ -141,6 +143,24 @@ def parse_common_args(
             "--rtsp", "-r", type=str, default=None, help="RTSP stream URL"
         )
 
+    # ---- Text input (CLIP text tower) ----
+    # Registered only for text-input models (config "cli": include_text_inputs).
+    if include_text_inputs:
+        parser.add_argument(
+            "--text", "-t", action="append", default=None, metavar="PROMPT",
+            help="Prompt to encode (repeatable). Default: three built-in prompts.",
+        )
+        parser.add_argument(
+            "--text-file", type=str, default=None,
+            help="File with one prompt per line",
+        )
+        parser.add_argument(
+            "--text-assets", type=str, default=None, metavar="DIR",
+            help="Directory holding clip_rn50_text.nxclip and clip_bpe_merges.txt "
+                 "(default: config text_assets, else sample/clip_rn50, else the .dxnn directory; "
+                 "scripts/export_clip_text_assets.py writes them)",
+        )
+
     # ---- Display ----
     parser.add_argument(
         "--display", action="store_true", default=True,
@@ -174,6 +194,16 @@ def parse_common_args(
     parser.add_argument(
         "--config", type=str, default=None,
         help="Path to config.json (auto-detected if omitted)",
+    )
+
+    # ---- NPU device selection ----
+    # Process-wide (see common.runner.device_select): recorded below and read by
+    # every engine the runners open.
+    parser.add_argument(
+        "--device", "-d", type=str, default=None, metavar="IDS",
+        help="NPU device id(s) to run on, e.g. '0' or '0,1', or 'all'. "
+             "See 'dxcli -s' for the ids. "
+             "Default: all, or the DXAPP_DEVICE environment variable.",
     )
 
     # ---- Verbosity ----
@@ -226,6 +256,10 @@ def parse_common_args(
         )
 
     args = parser.parse_args()
+
+    from .device_select import set_device_spec
+
+    set_device_spec(args.device)
 
     # --variant fills in the model path so every runner keeps reading args.model only.
     # An explicit --model wins: it is the escape hatch for a locally compiled .dxnn.

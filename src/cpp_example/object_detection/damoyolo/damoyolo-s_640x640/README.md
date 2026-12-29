@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DamoYoloS
+./setup_sample_models.sh --models damoyolo-s_640x640
 ```
 
 **C++**

@@ -63,7 +63,6 @@ const long kMaxOptionValue = 2147483647L;
 // The report schema, the path rule, the build sequence and the executor
 // adapters are shared with the dx_graph Python module; see
 // graph_consumer.hpp.
-using consumer::AliasNotes;
 using consumer::AsyncFrameExecutor;
 using consumer::CollectMissing;
 using consumer::DefaultModelDir;
@@ -179,6 +178,9 @@ void PrintUsage(std::FILE* out, const char* program) {
         "                        window: a grid of the streams, each cell"
         " labelled\n"
         "                        with its source id\n"
+        "  --no-display          no window: the default. Taken so that scripts can\n"
+        "                        pass every example --no-display; after --display,\n"
+        "                        it wins\n"
         "  --draw <id[,id...]>   draw only these nodes (a logic node's id draws its\n"
         "                        overlay) in the window, --output and"
         " --output-layers;\n"
@@ -239,9 +241,7 @@ void PrintUsage(std::FILE* out, const char* program) {
         " of its\n"
         "                        .dxnn in --model-dir (v8, v9, missing; and"
         " when this\n"
-        "                        DX-RT cannot load it, why), then"
-        " the\n"
-        "                        alias_of names of other models\n"
+        "                        DX-RT cannot load it, why)\n"
         "  --consumes <what>     with --list-models: roi | frame | either\n"
         "  --produces <shape>    with --list-models: boxes, obboxes,"
         " instances,\n"
@@ -289,6 +289,14 @@ bool ParseArgs(int argc, char** argv, ExecutorKind kind, GraphCliArgs* args,
         }
         if (option == "--display") {
             args->display = true;
+            continue;
+        }
+        // Every other example shows a window unless given --no-display, and
+        // scripts pass it to all of them. Here the
+        // window is off by default, so it changes nothing on its own; given
+        // after --display, it wins (DXM1-1987).
+        if (option == "--no-display") {
+            args->display = false;
             continue;
         }
         if (option == "--report-timing") {
@@ -546,9 +554,8 @@ bool ListedByFilters(const ModelInfo& info, const GraphCliArgs& args) {
 
 /// Exit code for PrintModels: 0 on success, 2 on a bad filter value.
 int PrintModels(const IModelRegistry& registry, const GraphCliArgs& args) {
-    // Every non-comment line starts with a model name, because
-    // tests/cpp_example/test_graph_cli.py reads the first token of each
-    // line back and requires GRAPH_MODELS.md to carry it. Anything
+    // Every non-comment line starts with a model name, so the first token
+    // of each line can be read back, and GRAPH_MODELS.md carries it. Anything
     // that is not a model row is a header ("model ...") or starts with
     // "-"; nothing else is printed on stdout.
     std::string filter_error;
@@ -557,21 +564,14 @@ int PrintModels(const IModelRegistry& registry, const GraphCliArgs& args) {
         return 2;
     }
 
-    // One row per model, then one per alias_of alias (R6), which a filter
-    // keeps or drops with the model it names. A model's old names are
-    // aliases too, but one per model would double the table; --check notes
-    // them where a graph uses one.
+    // One row per model, named by its variant (R6).
     const std::vector<ModelInfo> models = registry.list();
-    const std::vector<ModelAlias> aliases = registry.aliases();
     // Columns grow with the longest name and task; a space always follows.
     std::size_t model_width = 46;
     std::size_t task_width = 28;
     for (std::size_t i = 0; i < models.size(); ++i) {
         model_width = std::max(model_width, models[i].model_name.size() + 1);
         task_width = std::max(task_width, models[i].task.size() + 1);
-    }
-    for (std::size_t a = 0; a < aliases.size(); ++a) {
-        model_width = std::max(model_width, aliases[a].name.size() + 1);
     }
     // The file column grows too, for "v9 (needs DX-RT >= 3.5.0)".
     std::vector<std::string> files(models.size());
@@ -606,13 +606,6 @@ int PrintModels(const IModelRegistry& registry, const GraphCliArgs& args) {
             << (info.ready ? "yes" : "no  " + info.not_ready_reason)
             << (info.ports.empty() ? std::string() : "  ports: " + PortsText(info)) << "\n";
     }
-    for (std::size_t a = 0; a < aliases.size(); ++a) {
-        if (aliases[a].kind != ModelAlias::kAliasOf) continue;
-        const ModelInfo* info = registry.find(aliases[a].variant);
-        if (info == NULL || !ListedByFilters(*info, args)) continue;
-        out << std::left << std::setw(model_w) << aliases[a].name << "alias of "
-            << aliases[a].variant << "\n";
-    }
     std::fputs(out.str().c_str(), stdout);
     return 0;
 }
@@ -641,7 +634,6 @@ nlohmann::json ModelRowJson(const ModelInfo& info, const std::string& model_dir)
         ports.push_back(port);
     }
     row["ports"] = ports;
-    row["alias_of"] = nullptr;
     return row;
 }
 
@@ -794,16 +786,6 @@ int PrintModelsJson(const IModelRegistry& registry, const GraphCliArgs& args) {
         if (!ListedByFilters(models[i], args)) continue;
         rows.push_back(ModelRowJson(models[i], args.model_dir));
     }
-    const std::vector<ModelAlias> aliases = registry.aliases();
-    for (std::size_t a = 0; a < aliases.size(); ++a) {
-        if (aliases[a].kind != ModelAlias::kAliasOf) continue;
-        const ModelInfo* info = registry.find(aliases[a].variant);
-        if (info == NULL || !ListedByFilters(*info, args)) continue;
-        nlohmann::json row = ModelRowJson(*info, args.model_dir);
-        row["model"] = aliases[a].name;
-        row["alias_of"] = aliases[a].variant;
-        rows.push_back(row);
-    }
     std::printf("%s\n", rows.dump(2).c_str());
     return 0;
 }
@@ -853,10 +835,6 @@ void PrintCheckSummary(const GraphSpec& spec, const IModelRegistry& registry,
                 static_cast<unsigned>(spec.nodes.size()),
                 static_cast<unsigned>(spec.edges.size()),
                 static_cast<unsigned>(model_nodes));
-
-    // An old name or an alias runs its variant (R6): say so, once per node
-    // (the same lines a run prints on stderr).
-    std::fputs(AliasNotes(spec, registry).c_str(), stdout);
 
     // Columns grow with the longest id and model name; a space always
     // follows. Shorter ones keep the historical widths (10, 30). The model
@@ -1156,7 +1134,6 @@ nlohmann::json ModelsJson(const GraphSpec& spec, const IModelRegistry& registry,
 int PrintCheckJson(const GraphCliArgs& args, const IModelRegistry& registry) {
     nlohmann::json errors = nlohmann::json::array();
     nlohmann::json models = nlohmann::json::array();
-    nlohmann::json notes = nlohmann::json::array();
     std::string graph_name = args.graph_path;
     GraphSpec spec;
     bool parsed = false;
@@ -1174,18 +1151,12 @@ int PrintCheckJson(const GraphCliArgs& args, const IModelRegistry& registry) {
             errors.push_back(ErrorJson(files[i], &spec, args.graph_path));
         }
         models = ModelsJson(spec, registry, args.model_dir);
-        std::istringstream lines(AliasNotes(spec, registry));
-        std::string line;
-        while (std::getline(lines, line)) {
-            if (!line.empty()) notes.push_back(line);
-        }
     }
     nlohmann::json out = nlohmann::json::object();
     out["ok"] = errors.empty();
     out["graph"] = graph_name;
     out["errors"] = errors;
     out["models"] = models;
-    out["notes"] = notes;
     std::printf("%s\n", out.dump(2).c_str());
     return errors.empty() ? 0 : 1;
 }

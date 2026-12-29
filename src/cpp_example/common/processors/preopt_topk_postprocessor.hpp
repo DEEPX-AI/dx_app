@@ -125,7 +125,10 @@ public:
         if (auto table = findRowTensor(outputs)) {
             Rows rows;
             rows.data = static_cast<const float*>(table->data());
-            rows.count = static_cast<int>(table->shape()[1]);
+            // top_k bounds how many rows are read, as in decodeRaw() and in
+            // dx_postprocess / the Python class: a table with more rows than
+            // top_k (512 since Model Zoo 2_5_1) gives its first top_k rows.
+            rows.count = std::min(static_cast<int>(table->shape()[1]), top_k_);
             rows.cols = static_cast<int>(table->shape()[2]);
             return rows;
         }

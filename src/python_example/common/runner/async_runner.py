@@ -35,8 +35,9 @@ import time
 import threading
 import traceback
 import logging
+from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, NamedTuple, Optional, Union
 
 import numpy as np
 import cv2
@@ -60,7 +61,7 @@ from .verify_serialize import is_verify_enabled, dump_verify_json
 from .sync_runner import (
     _check_dxrt_version, _validate_inputs, _apply_default_input, _has_display,
     _resolve_config_path, _parse_loop_value, _window_should_close,
-    _create_sync_metrics, _add_sync_metrics,
+    _create_sync_metrics, _add_sync_metrics, _sr_image_result, _run_sr_image_loops,
     _DEFAULT_SAMPLE_IMAGE, _IMG_STREET, _IMAGE_ONLY_TASKS,
     _show_image_only_no_input_hint, _reject_image_only_stream_input,
     resolve_companion_models,
@@ -119,6 +120,11 @@ def offer_latest(display_q, item, on_drop=None) -> bool:
 _DEFAULT_DISPLAY_SIZE = (960, 640)
 
 
+class _ImageFrame(NamedTuple):
+    frame: np.ndarray
+    save_path: Optional[str]
+
+
 class AsyncRunner:
     """
     Generic asynchronous runner for any model using factory pattern.
@@ -151,6 +157,7 @@ class AsyncRunner:
         # C++ postprocess support
         self._cpp_postprocessor = None
         self._cpp_convert_fn = None
+        self._cpp_original_masks = False
         self._cpp_visualize_fn = None
         self._fast_postprocess = False
 
@@ -309,18 +316,19 @@ class AsyncRunner:
 
     def _init_engine(self, model_path: str,
                      config_path: Optional[str] = None) -> None:
-        from dx_engine import InferenceEngine, InferenceOption  # type: ignore[import-not-found]
+        from dx_engine import InferenceOption  # type: ignore[import-not-found]
+        from .device_select import open_engine
 
         option = InferenceOption()
         if self._use_ort is False:
             option.set_use_ort(False)
-            self.ie = InferenceEngine(model_path, option)
+            self.ie = open_engine(model_path, option)
         else:
-            self.ie = InferenceEngine(model_path)
+            self.ie = open_engine(model_path)
 
         self._companion_engines = []
         for role, path in resolve_companion_models(self.factory, model_path):
-            self._companion_engines.append((role, InferenceEngine(path)))
+            self._companion_engines.append((role, open_engine(path)))
             logger.info(f"Companion model ({role}): {path}")
 
         input_info = self.ie.get_input_tensors_info()
@@ -463,11 +471,15 @@ class AsyncRunner:
         """Read frames from input source and measure read time."""
         read_q = queues["read_queue"]
         try:
-            for frame in input_source:
+            for source_frame in input_source:
                 if self._stop_event.is_set():
                     break
+                if isinstance(source_frame, _ImageFrame):
+                    frame, image_save_path = source_frame
+                else:
+                    frame, image_save_path = source_frame, None
                 t_read = time.perf_counter()
-                if not self._enqueue(read_q, (frame, t_read)):
+                if not self._enqueue(read_q, (frame, t_read, image_save_path)):
                     break
         except Exception as exc:
             self._handle_worker_exception("read_worker", exc, queues)
@@ -483,7 +495,7 @@ class AsyncRunner:
                 item = self._dequeue(read_q)
                 if item is _SENTINEL:
                     break
-                frame, t_read_ts = item
+                frame, t_read_ts, image_save_path = item
                 t_read_done = time.perf_counter()
 
                 t0 = time.perf_counter()
@@ -504,7 +516,8 @@ class AsyncRunner:
                     self._track_inflight_submit(t_submit)
 
                 t_queue_entry = time.perf_counter()
-                payload = (frame, input_tensor, req_id, ctx, t_submit, t_queue_entry)
+                payload = (frame, input_tensor, req_id, ctx, t_submit, t_queue_entry,
+                           image_save_path)
                 if not self._enqueue(reqid_q, payload):
                     break
                 t_queue_done = time.perf_counter()
@@ -525,7 +538,7 @@ class AsyncRunner:
                 if item is _SENTINEL:
                     break
                 t_wait_start = time.perf_counter()
-                frame, input_tensor, req_id, ctx, t_submit, t_queue_entry = item
+                frame, input_tensor, req_id, ctx, t_submit, t_queue_entry, image_save_path = item
 
                 # Companion results are appended in the order the factory declared
                 # them: EfficientAD's teacher and autoencoder are the same shape, so
@@ -548,7 +561,8 @@ class AsyncRunner:
                                  self._run_dir / "tensors",
                                  frame_index=self.frame_count + 1)
 
-                if not self._enqueue(output_q, (frame, input_tensor, outputs, ctx)):
+                if not self._enqueue(output_q, (frame, input_tensor, outputs, ctx,
+                                                image_save_path)):
                     break
         except Exception as exc:
             # Auto-dump on exception
@@ -572,7 +586,8 @@ class AsyncRunner:
         task = self.factory.get_task_type() \
             if hasattr(self.factory, "get_task_type") else ""
         dump_verify_json(results, self._input_path, self._model_path, task,
-                         (frame.shape[0], frame.shape[1]), verbose=self._verbose)
+                         (frame.shape[0], frame.shape[1]), verbose=self._verbose,
+                         ctx=getattr(self, "_preprocess_ctx", None))
 
     def _postprocess_worker(self, queues: dict) -> None:
         """Run postprocessing on inference outputs."""
@@ -583,7 +598,7 @@ class AsyncRunner:
                 item = self._dequeue(output_q)
                 if item is _SENTINEL:
                     break
-                frame, _, outputs, ctx = item
+                frame, _, outputs, ctx, image_save_path = item
 
                 t0 = time.perf_counter()
                 results = self._run_postprocess(outputs, ctx)
@@ -596,7 +611,7 @@ class AsyncRunner:
                     self.frame_count += 1
                     progress_tick(self._metrics)   # [PROGRESS] for front ends (DXAPP_PROGRESS=1)
 
-                if not self._enqueue(render_q, (frame, results)):
+                if not self._enqueue(render_q, (frame, results, image_save_path)):
                     break
         except Exception as exc:
             self._handle_worker_exception("postprocess_worker", exc, queues)
@@ -605,7 +620,7 @@ class AsyncRunner:
 
     def _save_render_output(self, output_img: Optional[np.ndarray],
                             save_enabled: bool, render_idx: int,
-                            image_save_paths: Optional[list],
+                            image_save_path: Optional[str],
                             sr_only: Optional[np.ndarray] = None) -> None:
         """Save a rendered frame (image or video) and env-var export.
 
@@ -614,11 +629,10 @@ class AsyncRunner:
         the sync and tiled SR paths.
         """
         if save_enabled and output_img is not None:
-            if image_save_paths is not None and render_idx < len(image_save_paths):
-                path = image_save_paths[render_idx]
-                cv2.imwrite(path, output_img)
+            if image_save_path is not None:
+                cv2.imwrite(image_save_path, output_img)
                 if sr_only is not None:
-                    _stem, _ext = os.path.splitext(path)
+                    _stem, _ext = os.path.splitext(image_save_path)
                     if _stem.endswith("_result"):
                         _stem = _stem[:-len("_result")]
                     cv2.imwrite(f"{_stem}_output_only{_ext}", sr_only)
@@ -645,7 +659,6 @@ class AsyncRunner:
         show_output(img)
 
     def _render_worker(self, queues: dict, save_enabled: bool,
-                       image_save_paths: Optional[list] = None,
                        display: bool = True) -> None:
         """Render + save thread. Pushes frames to display_queue for main."""
         render_q = queues["render_queue"]
@@ -653,16 +666,16 @@ class AsyncRunner:
         render_idx = 0
         # Frames that get persisted must not be dropped; frames that are only
         # shown on screen must not be allowed to throttle the pipeline.
-        lossy_display = not save_enabled and not image_save_paths
+        lossy_display = not save_enabled
         env_save = os.environ.get("DXAPP_SAVE_IMAGE")
-        persist_all = bool(save_enabled or image_save_paths or env_save)
+        persist_all = bool(save_enabled or env_save)
         last_preview = 0.0
         try:
             while not self._stop_event.is_set():
                 item = self._dequeue(render_q)
                 if item is _SENTINEL:
                     break
-                frame, results = item
+                frame, results, image_save_path = item
 
                 now = time.perf_counter()
                 preview = display and (now - last_preview) >= _PREVIEW_INTERVAL_S
@@ -687,7 +700,7 @@ class AsyncRunner:
 
                 t_s0 = time.perf_counter()
                 self._save_render_output(
-                    output_img, save_enabled, render_idx, image_save_paths,
+                    output_img, save_enabled, render_idx, image_save_path,
                     sr_only=sr_only)
                 with self._metrics_lock:
                     self._metrics["sum_save"] += time.perf_counter() - t_s0
@@ -760,7 +773,14 @@ class AsyncRunner:
                                    np.int64, np.uint8)
                 else o for o in outputs
             ]
-            results = self._cpp_postprocessor.postprocess(converted)
+            if getattr(self, "_cpp_original_masks", False):
+                if ctx is None:
+                    raise ValueError("original-mask postprocessing requires this frame's context")
+                results = self._cpp_postprocessor.postprocess_original_masks(
+                    converted, ctx.original_width, ctx.original_height,
+                    int(ctx.pad_x), int(ctx.pad_y), float(ctx.scale))
+            else:
+                results = self._cpp_postprocessor.postprocess(converted)
             if self._cpp_convert_fn is not None:
                 try:
                     results = self._cpp_convert_fn(results, ctx)
@@ -1147,6 +1167,12 @@ class AsyncRunner:
             self._run_image(image_path, display)
             return
 
+        _run_sr_image_loops(
+            self, lambda first: self._run_image_sr_once(
+                image_path, display, first), display)
+
+    def _run_image_sr_once(self, image_path: str, display: bool,
+                           first: bool) -> Optional[dict]:
         t_start = time.perf_counter()
         img = cv2.imread(image_path)
         if img is None:
@@ -1168,14 +1194,14 @@ class AsyncRunner:
         t4 = t3 + result["t_render"]
 
         env_save = os.environ.get("DXAPP_SAVE_IMAGE")
-        if env_save:
+        if env_save and first:
             cv2.imwrite(env_save, canvas)
             # Standalone upscaled output alongside the side-by-side (same naming as
             # the sync runner): <name>_output_only.<ext>.
             if sr_only is not None:
                 _stem, _ext = os.path.splitext(env_save)
                 cv2.imwrite(f"{_stem}_output_only{_ext}", sr_only)
-        if self._save:
+        if self._save and first:
             run_dir = create_run_dir(
                 "image", os.path.basename(image_path) if image_path else "sr_output",
                 self._save_dir)
@@ -1190,12 +1216,15 @@ class AsyncRunner:
             self._show_output(canvas)
             t5 = time.perf_counter()
 
-        print_image_processing_summary(t_start, t0, t_i0, t_i1, t3, t4, t5)
+        metrics_result = _sr_image_result(t_start, t0, t_i0, t_i1, t3, t4, t5)
+        if self._loop <= 1:
+            print_image_processing_summary(t_start, t0, t_i0, t_i1, t3, t4, t5)
 
         if display and _has_display():
             while not _window_should_close("Output"):
                 time.sleep(0.01)
             cv2.destroyAllWindows()
+        return metrics_result
 
     # ------------------------------------------------------------------
     # VideoWriter with mp4v → XVID fallback
@@ -1297,7 +1326,6 @@ class AsyncRunner:
     def _run_pipeline_once(self, input_source, display: bool,
                            save_enabled: bool,
                            run_dir: Optional[Path],
-                           image_save_paths: Optional[list] = None,
                            is_video: bool = False) -> dict:
         """Run the 5-worker pipeline once. Returns metrics dict."""
         # Reset state
@@ -1323,8 +1351,7 @@ class AsyncRunner:
             threading.Thread(target=self._postprocess_worker,
                              args=(queues,), daemon=True),
             threading.Thread(target=self._render_worker,
-                             args=(queues, save_enabled, image_save_paths,
-                                   display),
+                             args=(queues, save_enabled, display),
                              daemon=True),
         ]
 
@@ -1532,25 +1559,25 @@ class AsyncRunner:
 
             save_enabled = self._save and (loop_idx == 0)
             run_dir = None
-            image_save_paths = None
+            image_save_path = None
             if need_run_dir and (save_enabled or self._dump_tensors):
                 run_dir = create_run_dir(
                     "image", os.path.basename(image_path), self._save_dir)
                 write_run_info(run_dir, self._model_path, image_path)
                 if save_enabled:
                     base = os.path.splitext(os.path.basename(image_path))[0]
-                    image_save_paths = [str(run_dir / f"{base}_result.jpg")]
+                    image_save_path = str(run_dir / f"{base}_result.jpg")
 
             # Create a single-frame iterable (LiDAR .bin → BEV frame; else image)
-            input_source = iter([load_display_frame(
+            frame = load_display_frame(
                 image_path,
                 input_height=self.input_height,
                 input_width=self.input_width,
-            )])
+            )
+            input_source = iter((_ImageFrame(frame, image_save_path),))
 
             result = self._run_pipeline_once(
-                input_source, display, save_enabled, run_dir,
-                image_save_paths=image_save_paths, is_video=False)
+                input_source, display, save_enabled, run_dir)
             results.append(result)
 
             if self._loop <= 1:
@@ -1586,17 +1613,26 @@ class AsyncRunner:
 
             save_enabled = self._save and (loop_idx == 0)
             run_dir = None
-            image_save_paths = None
+            image_save_paths: Dict[str, str] = {}
             if need_run_dir and (save_enabled or self._dump_tensors):
                 run_dir = create_run_dir(
                     "image-dir", os.path.basename(dir_path), self._save_dir)
                 write_run_info(run_dir, self._model_path, dir_path)
                 if save_enabled:
-                    image_save_paths = []
+                    stem_counts = Counter(Path(p).stem.casefold() for p in image_files)
+                    used_stems = set(stem_counts)
                     for img_p in image_files:
-                        base = os.path.splitext(os.path.basename(img_p))[0]
-                        image_save_paths.append(
-                            str(run_dir / f"{base}_result.jpg"))
+                        source = Path(img_p)
+                        stem = source.stem
+                        if stem_counts[stem.casefold()] > 1:
+                            # Keep the source extension when input stems collide.
+                            stem = source.name
+                            suffix = 1
+                            while stem.casefold() in used_stems:
+                                stem = f"{source.name}_{suffix}"
+                                suffix += 1
+                            used_stems.add(stem.casefold())
+                        image_save_paths[img_p] = str(run_dir / f"{stem}_result.jpg")
 
             # Create iterator that loads frames (LiDAR .bin → BEV frame; else image)
             from ..utility.lidar_input import load_display_frame
@@ -1612,11 +1648,10 @@ class AsyncRunner:
                     except Exception:
                         img = None
                     if img is not None:
-                        yield img
+                        yield _ImageFrame(img, image_save_paths.get(img_p))
 
             result = self._run_pipeline_once(
-                _load_images(), display, save_enabled, run_dir,
-                image_save_paths=image_save_paths, is_video=False)
+                _load_images(), display, save_enabled, run_dir)
             results.append(result)
 
             if self._loop <= 1:

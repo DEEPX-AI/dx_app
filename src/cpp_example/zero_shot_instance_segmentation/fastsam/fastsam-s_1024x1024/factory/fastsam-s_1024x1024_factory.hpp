@@ -21,8 +21,8 @@ namespace v_fastsam_s_1024x1024 {
 class FastsamFactory : public IInstanceSegmentationFactory {
 public:
 
-    FastsamFactory(float score_threshold = 0.5f,
-                      float nms_threshold = 0.65f)
+    FastsamFactory(float score_threshold = 0.4f,
+                      float nms_threshold = 0.9f)
         : score_threshold_(score_threshold),
           nms_threshold_(nms_threshold) {}
 
@@ -36,18 +36,20 @@ public:
             input_width, input_height,
             score_threshold_, nms_threshold_,
             is_ort_configured,
-            1, class_names_  // FastSAM: class-agnostic (1 class)
+            1, class_names_, fastsam_mask_refinement_, true  // FastSAM: class-agnostic (1 class)
         );
     }
 
     VisualizerPtr<InstanceSegmentationResult> createVisualizer() override {
-        return std::make_unique<InstanceSegmentationVisualizer>(false);  // No boxes for FastSAM
+        return std::make_unique<InstanceSegmentationVisualizer>(false, true, true);  // No boxes for FastSAM
     }
 
     void loadConfig(const dxapp::ModelConfig& config) override {
         score_threshold_ = config.get<float>("score_threshold", score_threshold_);
-        class_names_ = config.get_string_list("class_names");
+        const auto configured_names = config.get_string_list("class_names");
+        if (!configured_names.empty()) class_names_ = configured_names;
         nms_threshold_ = config.get<float>("nms_threshold", nms_threshold_);
+        fastsam_mask_refinement_ = config.get<bool>("fastsam_mask_refinement", fastsam_mask_refinement_);
     }
 
     std::string getModelName() const override {
@@ -58,7 +60,8 @@ public:
 private:
     float score_threshold_;
     float nms_threshold_;
-    std::vector<std::string> class_names_;
+    std::vector<std::string> class_names_{"segment"};
+    bool fastsam_mask_refinement_{true};
 };
 
 }  // namespace v_fastsam_s_1024x1024

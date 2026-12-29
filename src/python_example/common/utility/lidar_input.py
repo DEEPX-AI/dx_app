@@ -10,8 +10,8 @@ from typing import List, Optional
 import cv2
 import numpy as np
 
-# Bundled KITTI demo frames (velodyne/calib/image_2/label_2 share the same stem)
-SFA3D_SAMPLE_FRAME_IDS = ("000049", "000535")
+# Bundled ZOD demo frames (velodyne/calib/image_2/label_2 share the same stem)
+SFA3D_SAMPLE_FRAME_IDS = ("018591", "065838")
 
 _LIDAR_EXTENSIONS = {".bin"}
 _IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp"}
@@ -77,11 +77,11 @@ def collect_media_inputs(dir_path: str) -> List[str]:
 
 
 def resolve_default_lidar_sample(start: Optional[Path] = None) -> Optional[str]:
-    """Locate bundled sample/kitti/velodyne/*.bin relative to dx_app root."""
+    """Locate bundled sample/zod/velodyne/*.bin relative to dx_app root."""
     preferred = f"{SFA3D_SAMPLE_FRAME_IDS[0]}.bin"
     if start is not None:
         for _ in range(8):
-            sample_dir = start / "sample" / "kitti" / "velodyne"
+            sample_dir = start / "sample" / "zod" / "velodyne"
             if sample_dir.is_dir():
                 preferred_path = sample_dir / preferred
                 if preferred_path.is_file():

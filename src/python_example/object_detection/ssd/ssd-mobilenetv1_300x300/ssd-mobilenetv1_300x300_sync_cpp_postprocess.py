@@ -26,7 +26,8 @@ from common.runner.entry import install_import_paths, run_entry
 
 install_import_paths(_script)
 
-from common.utility import convert_cpp_detections
+from common.utility import convert_cpp_ssd_coco
+from common.utility.labels import warn_ssd_coco_mapping
 from factory import SsdFactory
 from common.runner import SyncRunner
 
@@ -50,7 +51,8 @@ def on_engine_init(runner):
     runner._cpp_postprocessor = SSDPostProcess(
         input_w, input_h, score_thr, nms_thr, 21, True
     )
-    runner._cpp_convert_fn = convert_cpp_detections
+    warn_ssd_coco_mapping()
+    runner._cpp_convert_fn = convert_cpp_ssd_coco
 
 
 def main():

@@ -26,8 +26,8 @@ namespace v_nanodet_plus_416x416 {
 class NanodetFactory : public IDetectionFactory {
 public:
 
-    NanodetFactory(float score_threshold = 0.35f,
-                   float nms_threshold = 0.6f,
+    NanodetFactory(float score_threshold = 0.4f,
+                   float nms_threshold = 0.45f,
                    int reg_max = 7)
         : score_threshold_(score_threshold),
           nms_threshold_(nms_threshold),
@@ -39,12 +39,12 @@ public:
 
     PostprocessorPtr<DetectionResult> createPostprocessor(
         int input_width, int input_height, bool is_ort_configured = false) override {
-        // default: nanodet-plus-1.5x_224x224
+        // default: nanodet-plus-1.5x_416x416
         (void)is_ort_configured;
         return std::make_unique<NanoDetPostprocessor>(
             input_width, input_height,
             score_threshold_, nms_threshold_, num_classes_, reg_max_,
-            false, class_names_
+            false, class_names_, center_offset_
         );
     }
 
@@ -53,11 +53,13 @@ public:
     }
 
     void loadConfig(const dxapp::ModelConfig& config) override {
+        obj_threshold_ = config.get<float>("obj_threshold", obj_threshold_);
         score_threshold_ = config.get<float>("score_threshold", score_threshold_);
         nms_threshold_ = config.get<float>("nms_threshold", nms_threshold_);
         num_classes_ = config.get<int>("num_classes", num_classes_);
         class_names_ = config.get_string_list("class_names");
         reg_max_ = config.get<int>("reg_max", reg_max_);
+        center_offset_ = config.get<float>("center_offset", center_offset_);
     }
 
     std::string getModelName() const override {
@@ -66,11 +68,15 @@ public:
     std::string getTaskType() const override { return "object_detection"; }
 
 private:
-    float obj_threshold_;  // from a sibling variant in this family
+    // YOLOXPostprocessor reads an objectness threshold; it was declared here and
+    // never set (undefined value passed to the postprocessor). 0.25 is the
+    // YOLOXPostprocessor default.
+    float obj_threshold_{0.25f};
     float score_threshold_;
     float nms_threshold_;
     int num_classes_{80};
     int reg_max_;
+    float center_offset_ = 0.5f;  // NanoDet-Plus: 0.0
     std::vector<std::string> class_names_;
 };
 

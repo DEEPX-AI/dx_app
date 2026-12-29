@@ -108,6 +108,7 @@ public:
         }
 
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -173,7 +174,7 @@ public:
                 if (!args.videoFile.empty()) std::cout << "[DXAPP] [INFO] Total frames: " << total_frames << std::endl;
                 std::cout << std::endl;
             }
-            if (args.saveMode) {
+            if (args.saveMode || args.dumpTensors) {
                 std::string run_name;
                 if (args.cameraIndex >= 0) run_name = "camera" + std::to_string(args.cameraIndex);
                 else if (!args.rtspUrl.empty()) run_name = "rtsp";
@@ -184,11 +185,12 @@ public:
                                      "stream", run_name);
                 fs::create_directories(run_dir);
                 writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
-                writer = initVideoWriter(
+                if (args.dumpTensors) dump_run_dir_ = run_dir;
+                if (args.saveMode) writer = initVideoWriter(
                     run_dir, fps > 0 ? fps : 30.0,
                     cv::Size(SHOW_WINDOW_SIZE_W, SHOW_WINDOW_SIZE_H),
                     video_save_path);
-                if (!writer.isOpened()) {
+                if (args.saveMode && !writer.isOpened()) {
                     std::cerr << "[DXAPP] [ERROR] Failed to open video writer." << std::endl;
                     return -1;
                 }
@@ -258,6 +260,7 @@ public:
             display_args.source_path = ud->source_bin_path;
 
             display_queue_.push(std::move(display_args));
+            writeAsyncDump(*ud, outputs);
             delete ud;
             return 0;
         });
@@ -279,6 +282,7 @@ public:
             auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
             std::memcpy(buf.data(), preprocessed.data, preprocessed.total() * preprocessed.elemSize());
             auto user_data_ptr = std::make_unique<AsyncUserData>(AsyncUserData{display_image.clone(), ctx, std::string(), {}});
+            armAsyncDump(*user_data_ptr, dump_run_dir_, preprocessed, std::string(), buffer_index);
             void* user_data = user_data_ptr.release();
             metrics_.waitForSlot();
             {
@@ -314,7 +318,7 @@ public:
         // after DisplayPump removed the blocking back-pressure.
         auto pipeline = [&]() {
             if (is_image) {
-                if (args.saveMode) {
+                if (args.saveMode || args.dumpTensors) {
                     std::string run_kind = fs::is_directory(args.imageFilePath) ? "image-dir" : "image";
                     std::string run_name = fs::path(args.imageFilePath).filename().string();
                     std::string input_src = buildInputSourceString(
@@ -323,6 +327,7 @@ public:
                                          run_kind, run_name);
                     fs::create_directories(run_dir);
                     writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
+                    if (args.dumpTensors) dump_run_dir_ = run_dir;
                 }
 
                 for (int i = 0; i < loopTest && running_ && !g_interrupted(); ++i) {
@@ -347,12 +352,13 @@ public:
                     auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
                     std::memcpy(buf.data(), preprocessed.data, preprocessed.total() * preprocessed.elemSize());
                     std::string save_path;
-                    if (!run_dir.empty()) {
+                    if (!run_dir.empty() && args.saveMode) {
                         save_path = dxapp::buildPerImageSavePath(run_dir, factory_->getModelName() + "_async", imageFiles[i % imageFiles.size()], i);
                     }
                     auto ud = std::make_unique<AsyncUserData>(AsyncUserData{
                         display_image.clone(), ctx, std::move(save_path), {},
                         imageFiles[i % imageFiles.size()]});
+                    armAsyncDump(*ud, dump_run_dir_, preprocessed, imageFiles[i % imageFiles.size()], buffer_index);
                     metrics_.waitForSlot();
                     {
                         std::lock_guard<std::mutex> lock(metrics_.metrics_mutex);
@@ -530,6 +536,7 @@ public:
     }
 
 private:
+    std::string dump_run_dir_;  // the run dir when --dump-tensors, else empty
     std::unique_ptr<FactoryT> factory_;
     std::string model_path_;
     std::atomic<bool> running_{true};
@@ -568,6 +575,8 @@ private:
              cxxopts::value<std::string>())
             ("image2-dir", "Directory of {frame_id}.png/.jpg camera images paired with -i stems",
              cxxopts::value<std::string>())
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
         auto cmd = options.parse(argc, argv);
         if (cmd.count("help")) { std::cout << options.help() << std::endl; exit(0); }

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ulfgfd-RFB-320
+./setup_sample_models.sh --models ulfgfd-rfb_240x320
 ```
 
 **Python**

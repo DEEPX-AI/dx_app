@@ -6,7 +6,7 @@
 
 | Variable | Description | Example |
 |---|---|---|
-| `{model_name}` | Model name from model_registry.json | `yolo26n` |
+| `{model_name}` | App name for file and target names (the model the user named) | `yolo26n` |
 | `{family}` | Example family directory | `yolo26` |
 | `{variant}` | `.dxnn` stem (variant directory name) | `yolo26-n_640x640` |
 | `{task}` | AI task | `object_detection` |
@@ -20,7 +20,7 @@ using the InferenceEngine API directly.
 ### Step 1: Verify Model
 
 Query `config/model_registry.json`:
-- Confirm `{model_name}` exists and `supported: true`
+- Confirm `{variant}` (the registry key) exists in `config/model_registry.json` and `supported: true`
 - Get `input_size`, `task`, `default_threshold`, `nms_threshold`
 
 ### Step 2: Create CMakeLists.txt

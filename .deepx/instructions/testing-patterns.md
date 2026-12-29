@@ -23,23 +23,33 @@ python -m pytest tests/python_example/ -k "test_yolov8n" -v
 python -m pytest tests/ --cov=src --cov-report=html
 ```
 
-### run_tc.sh
+### run_tc.sh and the tiers
 
-The `run_tc.sh` script is the primary test entry point. It:
-1. Sets up the Python environment
-2. Discovers and runs all test cases
-3. Reports results with pass/fail summary
+`tests/tiers.py` defines which tests run where (`tests/README.md` has the table):
+
+| Tier | Command |
+|---|---|
+| No-NPU checks | `bash tests/checks/ci_checks.sh` (tests/scripts, Python unit, C++ `-m contract`) |
+| PR (lite) | `make run_tc` (`./run_tc_lite.sh --setup`) |
+| Daily | `make run_tc_daily` (`./run_tc.sh --tier daily`) |
+| Weekly | `make run_tc_weekly` (`./run_tc.sh --tier weekly`, then `tests/req_test/run_all.sh`) |
+
+`run_tc.sh` also takes a selection (`--cli`, `--e2e-quick`, `--e2e-short`, `--vis`,
+`--signal`, `--camera`, `--rtsp`) and reports a pass/fail summary.
 
 ## Test Directory Structure
 
 ```
 tests/
-    CMakeLists.txt
-    common/              # Shared test utilities
-    cpp_example/         # C++ test cases
-    python_example/      # Python test cases
-    save_all_visualizations.py  # Visual regression helper
-    src/                 # Additional test sources
+    tiers.py             # The tiers: suites, marker expressions
+    scripts/             # No-NPU, hermetic: tooling, registry, docs, C++ header contracts
+    python_example/      # Python example tests; unit/ = mocked src/python_example logic
+    cpp_example/         # C++ binaries, unit-test binaries, dx_graph / dx_postprocess bindings
+    req_test/            # SDKREQ checklist (.sh / .bat pairs, weekly tier)
+    windows/             # Windows-only tests
+    test_helpers/        # Shared constants and discovery (follows the registry)
+    lite/                # The PR tier's model selection and pytest plugin
+    data/                # Test data
 ```
 
 ## DXAPP_VERIFY Environment Variable
@@ -56,7 +66,7 @@ DXAPP_VERIFY=1 python yolov8n_sync.py --model model.dxnn --image test.jpg --no-d
 The verify JSON contains:
 ```json
 {
-  "model": "yolov8n",
+  "model": "yolov8-n_640x640",
   "task": "object_detection",
   "image": "test.jpg",
   "image_size": [480, 640],
@@ -176,7 +186,7 @@ def test_factory_implements_interface():
 
 def test_factory_model_name():
     factory = Yolov8Factory()
-    assert factory.get_model_name() == "yolov8n"
+    assert factory.get_model_name() == "yolov8-n_640x640"
     assert factory.get_task_type() == "object_detection"
 
 def test_factory_load_config():
@@ -231,13 +241,13 @@ Full end-to-end inference tests:
 
 ```python
 @requires_npu
-@requires_model("yolov8n")
+@requires_model("yolov8-n_640x640")
 def test_yolov8n_sync_e2e(sample_image):
     """End-to-end sync inference test."""
     import subprocess
     result = subprocess.run(
-        ["python", "src/python_example/object_detection/yolov8n/yolov8n_sync.py",
-         "--model", model_path("yolov8n"),
+        ["python", "src/python_example/object_detection/yolov8/yolov8-n_640x640/yolov8-n_640x640_sync.py",
+         "--model", model_path("yolov8-n_640x640"),
          "--image", sample_image,
          "--no-display"],
         capture_output=True, text=True, timeout=30
@@ -275,7 +285,7 @@ def test_model_registry_schema():
     for m in models:
         assert "model_name" in m
         assert "dxnn_file" in m
-        assert "add_model_task" in m
+        assert "task" in m
         assert "input_width" in m
         assert "input_height" in m
 ```

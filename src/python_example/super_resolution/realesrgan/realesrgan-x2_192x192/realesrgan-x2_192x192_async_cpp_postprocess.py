@@ -26,7 +26,7 @@ from common.runner.entry import install_import_paths, run_entry
 
 install_import_paths(_script)
 
-from common.utility import convert_cpp_restoration
+from common.utility import convert_cpp_realesrgan
 from factory import RealesrganFactory
 from common.runner import AsyncRunner
 
@@ -44,7 +44,7 @@ def on_engine_init(runner):
 
     runner._cpp_postprocessor = RealESRGANPostProcess(
         runner.input_width, runner.input_height, scale_factor=2)
-    runner._cpp_convert_fn = convert_cpp_restoration
+    runner._cpp_convert_fn = convert_cpp_realesrgan
 
 
 def main():

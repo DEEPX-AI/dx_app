@@ -10,6 +10,7 @@ The variant is fixed to this folder. Run it from here with no PYTHONPATH::
 
     python dope-hope-ketchup_480x640_sync_cpp_postprocess.py -i <image>
 """
+
 import sys
 from pathlib import Path
 
@@ -41,9 +42,18 @@ def on_engine_init(runner):
     the pybind11 module is built (``./build.sh``).
     """
     from dx_postprocess import DOPEPostProcess
+    from types import SimpleNamespace
 
     runner._cpp_postprocessor = DOPEPostProcess(runner.input_width, runner.input_height)
-    runner._cpp_convert_fn = convert_cpp_dope
+    native = runner._cpp_postprocessor
+    runner._cpp_postprocessor = SimpleNamespace(
+        postprocess=lambda outputs: native.postprocess_groups(
+            outputs, float(runner.factory.config.get("conf_threshold", 0.0))
+        )
+    )
+    runner._cpp_convert_fn = lambda groups, ctx: convert_cpp_dope(
+        groups, ctx, runner.factory.config
+    )
 
 
 def main():

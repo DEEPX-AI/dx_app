@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models stdc2-model_maxmIOU50-1
+./setup_sample_models.sh --models stdc2-seg50_512x1024
 ```
 
 **Python**

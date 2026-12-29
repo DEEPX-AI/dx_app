@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.14)
 project(libyolov8seg)
 
+find_package(OpenCV REQUIRED COMPONENTS core imgproc)
+
 if(NOT CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -72,7 +74,9 @@ set(COMMON_COMPILE_DEFINITIONS PROJECT_ROOT_DIR="${PROJECT_ROOT}")
 # Build yolov8seg_postprocess shared library (.so)
 if(SOURCES)
     add_library(yolov8seg_postprocess SHARED ${SOURCES} ${HEADERS})
-    target_link_libraries(yolov8seg_postprocess PRIVATE ${COMMON_LIBS})
+    target_link_libraries(yolov8seg_postprocess PRIVATE ${COMMON_LIBS} ${OpenCV_LIBS})
+    target_include_directories(yolov8seg_postprocess PRIVATE
+        ${OpenCV_INCLUDE_DIRS} "${PROJECT_ROOT}/src/cpp_example")
     
     # Library properties
     set_target_properties(yolov8seg_postprocess PROPERTIES

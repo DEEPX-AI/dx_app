@@ -26,8 +26,6 @@ from common.runner.entry import install_import_paths, run_entry
 
 install_import_paths(_script)
 
-from common.utility import convert_cpp_anomaly_feature
-from functools import partial
 from factory import PatchcoreFactory
 from common.runner import SyncRunner
 
@@ -41,12 +39,13 @@ def on_engine_init(runner):
     Imported here rather than at module level so ``--help`` works before
     the pybind11 module is built (``./build.sh``).
     """
-    from dx_postprocess import AnomalyFeaturePostProcess
+    from dx_postprocess import PatchCoreEmbeddingPostProcess
 
-    score_percentile = float(runner.factory.config.get("score_percentile", 99.0))
-    runner._cpp_postprocessor = AnomalyFeaturePostProcess(score_percentile)
-    runner._cpp_convert_fn = partial(convert_cpp_anomaly_feature,
-                                     score_percentile=score_percentile)
+    runner._cpp_postprocessor = PatchCoreEmbeddingPostProcess()
+    # C++ turns the backbone features into patch embeddings; the lookup needs the
+    # memory bank file, so it stays with the Python postprocessor.
+    runner._cpp_convert_fn = (
+        lambda cpp, ctx: runner.postprocessor.score_embedding(cpp[0], cpp[1], ctx))
 
 
 def main():

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DeepLabV3ResNet50-1
+./setup_sample_models.sh --models deeplabv3-resnet50_512x512
 ```
 
 **Python**

@@ -30,6 +30,8 @@ Usage (normally through add_model.sh):
 from __future__ import annotations
 
 import argparse
+import collections
+import difflib
 import json
 import re
 import shutil
@@ -38,36 +40,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Task names that older add_model.sh invocations and dx_tool.sh still pass.
-LEGACY_TASKS = {
-    "detection": "object_detection",
-    "classification": "image_classification",
-    "pose": "pose_estimation",
-    "obb": "oriented_object_detection",
-    "obb_detection": "oriented_object_detection",
-    "image_enhancement": "low_light_enhancement",
-    "attribute_recognition": "person_attribute",
-    "reid": "person_reid",
-    "face_alignment": "face_landmark",
-    "embedding": "face_recognition",
-    "ppu": "object_detection",
-}
-# A legacy task that also implies a family (the PPU models live in one family).
-LEGACY_TASK_FAMILY = {"ppu": "yolo_ppu"}
-
-# Postprocessor keys older docs use that the registry spells differently.
+# Postprocessor keys the guide documents that the registry spells differently.
+# Every other --postprocessor value is a registry key as written.
 POSTPROCESSOR_ALIASES = {
     "yolov11": "yolov8",
     "yolov12": "YOLOv8Postprocessor",
     "yolov13": "YOLOv8Postprocessor",
     "fast_segmentation": "deeplabv3",
-    "yolov8n_ppu": "yolov8_ppu",
-    "yolov8s_ppu": "yolov8_ppu",
-    "clip_image": "CLIPImagePostprocessor",
-    "clip_text": "CLIPTextPostprocessor",
-    "embedding": "arcface",
-    "classification": "efficientnet",
-    "mediapipe_hand": "mediapipe_palm",
 }
 # ``--postprocessor fast_segmentation`` swaps the carried-over class for the fast path.
 CLASS_SWAPS = {
@@ -128,12 +107,11 @@ class Tree:
         if self.registry_path.is_file():
             self.rows = json.loads(self.registry_path.read_text(encoding="utf-8"))
 
-    def row_for(self, variant: str) -> dict | None:
-        for r in self.rows:
-            if r.get("alias_of"):
-                continue
-            if r.get("variant") == variant or r.get("model_name") == variant:
-                return r
+    def row_for(self, name: str) -> dict | None:
+        """The registry row of a variant."""
+        for row in self.rows:
+            if row.get("variant") == name:
+                return row
         return None
 
     def src(self, lang: str) -> Path:
@@ -175,15 +153,16 @@ class Tree:
         return tasks
 
 
-def normalize_task(task: str, tree: Tree) -> tuple[str, str | None]:
-    """``(task directory, implied family or None)``; legacy names are mapped."""
-    implied = LEGACY_TASK_FAMILY.get(task)
-    task = LEGACY_TASKS.get(task, task)
-    known = tree.known_tasks()
+def normalize_task(task: str, tree: Tree) -> str:
+    """The task directory, a model's one task name; an unknown name fails with the
+    closest task directories."""
+    known = sorted(tree.known_tasks())
     if known and task not in known:
-        raise AddModelError(
-            f"unknown task {task!r}. Known tasks: {', '.join(sorted(known))}")
-    return task, implied
+        close = difflib.get_close_matches(task, known, n=3, cutoff=0.5)
+        close += [t for t in known if task in t and t not in close]
+        hint = f"; did you mean: {', '.join(close[:3])}" if close else ""
+        raise AddModelError(f"unknown task {task!r}{hint}. Known tasks: {', '.join(known)}")
+    return task
 
 
 def resolve_reference(tree: Tree, task: str, family: str | None, variant_row: dict | None,
@@ -203,8 +182,8 @@ def resolve_reference(tree: Tree, task: str, family: str | None, variant_row: di
     if postprocessor:
         wanted = {postprocessor.lower(),
                   POSTPROCESSOR_ALIASES.get(postprocessor, postprocessor).lower()}
-        rows = [r for r in tree.rows if not r.get("alias_of")
-                and str(r.get("postprocessor", "")).lower() in wanted and complete(r)]
+        rows = [r for r in tree.rows
+                if str(r.get("postprocessor", "")).lower() in wanted and complete(r)]
         if not rows:
             available = sorted({str(r.get("postprocessor")) for r in tree.rows
                                 if r.get("postprocessor")})
@@ -223,8 +202,7 @@ def resolve_reference(tree: Tree, task: str, family: str | None, variant_row: di
                     if all(tree.has_factory(lang2, task, fam, v) for lang2 in langs):
                         return task, fam, v
 
-    rows = [r for r in tree.rows if not r.get("alias_of") and r.get("task") == task
-            and complete(r)]
+    rows = [r for r in tree.rows if r.get("task") == task and complete(r)]
     rows.sort(key=lambda r: (not r.get("published", True), r["variant"]))
     if rows:
         r = rows[0]
@@ -232,6 +210,23 @@ def resolve_reference(tree: Tree, task: str, family: str | None, variant_row: di
     raise AddModelError(
         f"no reference variant for task {task!r}; pass --base-model <variant> or "
         "--postprocessor <key>")
+
+
+def menu(tree: Tree) -> list[tuple[str, list[str]]]:
+    """What ``dx_tool.sh add`` offers: each task that has a complete example, with the
+    ``--postprocessor`` keys of its complete examples and the documented aliases
+    (POSTPROCESSOR_ALIASES) of those keys."""
+    keys: dict[str, set[str]] = collections.defaultdict(set)
+    for r in tree.rows:
+        if r.get("postprocessor") and all(
+                tree.has_factory(lang, r["task"], r["family"], r["variant"])
+                for lang in ("cpp", "py")):
+            keys[r["task"]].add(str(r["postprocessor"]))
+    for have in keys.values():
+        lowered = {k.lower() for k in have}
+        have |= {alias for alias, target in POSTPROCESSOR_ALIASES.items()
+                 if target.lower() in lowered}
+    return [(task, sorted(keys[task], key=str.lower)) for task in sorted(keys)]
 
 
 # ---------------------------------------------------------------------------------
@@ -381,7 +376,6 @@ def register(tree: Tree, ref_row: dict | None, *, variant: str, dxnn: str, famil
         "dxnn_file": dxnn,
         "original_name": variant,
         "csv_task": (ref_row or {}).get("csv_task", ""),
-        "add_model_task": (ref_row or {}).get("add_model_task", task),
         "postprocessor": postprocessor or (ref_row or {}).get("postprocessor", ""),
         "input_width": width,
         "input_height": height,
@@ -391,7 +385,6 @@ def register(tree: Tree, ref_row: dict | None, *, variant: str, dxnn: str, famil
         "variant": variant,
         "family": family,
         "task": task,
-        "task_legacy": (ref_row or {}).get("task_legacy", task),
         "image_only": bool((ref_row or {}).get("image_only", False)),
         "zoo_canonical": False,
         "alias_of": None,
@@ -432,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("variant", help="the new variant: the .dxnn stem, e.g. yolov8-n_640x640")
-    ap.add_argument("task", help="task directory, e.g. object_detection (legacy names accepted)")
+    ap.add_argument("task", help="task directory, e.g. object_detection")
     ap.add_argument("--family", help="family directory (default: the registry row's, "
                                      "else the reference's)")
     ap.add_argument("--base-model", help="existing variant to copy from")
@@ -453,15 +446,14 @@ def main(argv: list[str] | None = None) -> int:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", variant):
         raise AddModelError(f"variant name {variant!r}: use letters, digits, '.', '_' and '-'")
 
-    task, implied_family = normalize_task(a.task, tree)
+    task = normalize_task(a.task, tree)
     row = tree.row_for(variant)
-    if row is not None and row["variant"] != variant:
-        info(f"{variant} is the registry model_name of variant {row['variant']}")
+    if row is not None:
         variant = row["variant"]
     if row is not None and row.get("task") and row["task"] != task:
         warn(f"registry row for {variant} is task {row['task']}, not {task}; using {row['task']}")
         task = row["task"]
-    family = a.family or (row or {}).get("family") or implied_family
+    family = a.family or (row or {}).get("family")
 
     # An existing variant is refused before anything else is resolved or written, so
     # a --verify of an existing example (validate_models.sh) never depends on the

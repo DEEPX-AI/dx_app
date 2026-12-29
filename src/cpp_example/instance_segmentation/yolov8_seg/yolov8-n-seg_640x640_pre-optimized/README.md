@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models yolov8_n_seg_640x640_pre_optimized
+./setup_sample_models.sh --models yolov8-n-seg_640x640_pre-optimized
 ```
 
 **C++**

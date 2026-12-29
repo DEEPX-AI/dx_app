@@ -6,9 +6,9 @@ Validates a dx_app model directory against coding standards, framework conventio
 and optional runtime smoke tests.
 
 Usage:
-    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/
-    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --smoke-test
-    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --strict --json
+    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/
+    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --smoke-test
+    python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --strict --json
 """
 
 import argparse

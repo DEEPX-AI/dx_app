@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models arcface_mobilefacenet
+./setup_sample_models.sh --models arcface_mobilefacenet_112x112
 ```
 
 **Python**

@@ -84,18 +84,19 @@ public:
         std::vector<int> keep;
         cv::dnn::NMSBoxes(boxes, scores, conf_threshold_, nms_threshold_, keep);
 
-        // Undo the letterbox, clipping as the other detection postprocessors do.
-        const float gain = std::max(ctx.scale, 1e-6f);
-        const float max_x = static_cast<float>(ctx.original_width - 1);
-        const float max_y = static_cast<float>(ctx.original_height - 1);
+        // Restore each axis after model-coordinate NMS, then clip to the original image.
+        const float gain_x = ctx.scale_x > 0.0f ? ctx.scale_x : std::max(ctx.scale, 1e-6f);
+        const float gain_y = ctx.scale_y > 0.0f ? ctx.scale_y : std::max(ctx.scale, 1e-6f);
+        const float max_x = static_cast<float>(ctx.original_width);
+        const float max_y = static_cast<float>(ctx.original_height);
         for (std::size_t k = 0; k < keep.size(); ++k) {
             const int idx = keep[k];
             const cv::Rect2d& b = boxes[idx];
             DetectionResult det;
-            det.box = {clip((static_cast<float>(b.x) - ctx.pad_x) / gain, max_x),
-                       clip((static_cast<float>(b.y) - ctx.pad_y) / gain, max_y),
-                       clip((static_cast<float>(b.x + b.width) - ctx.pad_x) / gain, max_x),
-                       clip((static_cast<float>(b.y + b.height) - ctx.pad_y) / gain, max_y)};
+            det.box = {clip((static_cast<float>(b.x) - ctx.pad_x) / gain_x, max_x),
+                       clip((static_cast<float>(b.y) - ctx.pad_y) / gain_y, max_y),
+                       clip((static_cast<float>(b.x + b.width) - ctx.pad_x) / gain_x, max_x),
+                       clip((static_cast<float>(b.y + b.height) - ctx.pad_y) / gain_y, max_y)};
             det.confidence = scores[idx];
             det.class_id = class_ids[idx];
             det.class_name = dxapp::common::resolve_class_name(det.class_id, class_names_);

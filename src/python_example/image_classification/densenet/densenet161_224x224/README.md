@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DenseNet161
+./setup_sample_models.sh --models densenet161_224x224
 ```
 
 **Python**

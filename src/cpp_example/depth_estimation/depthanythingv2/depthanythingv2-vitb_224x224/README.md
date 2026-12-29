@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models depth_anything_v2_vitb-1
+./setup_sample_models.sh --models depthanythingv2-vitb_224x224
 ```
 
 **C++**

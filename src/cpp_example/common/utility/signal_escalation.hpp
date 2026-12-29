@@ -67,7 +67,7 @@
 // `small` or `hyper`. WIN32_LEAN_AND_MEAN is undefined again afterwards if
 // it was set here; a TU that needs the full <windows.h> includes it first.
 // minwindef.h's `far` and `near` (defined empty, always) cannot be avoided:
-// tests/scripts/test_windows_macro_names.py keeps them out of src/.
+// src/ does not use them as names.
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif

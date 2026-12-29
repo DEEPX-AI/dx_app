@@ -16,17 +16,24 @@ Usage:
     python3 scripts/download_models.py --dry-run
     python3 scripts/download_models.py --list
     python3 scripts/download_models.py --category "Object Detection" --all
-    python3 scripts/download_models.py --models YoloV8N ResNet50
+    python3 scripts/download_models.py --models yolov8-n_640x640 resnet50_224x224
 
 Requirements:
     pip install requests
 """
 
 import argparse
+import atexit
+import difflib
 import json
 import os
+import re
+import shutil
 import ssl
 import sys
+import tarfile
+import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -38,7 +45,6 @@ from urllib.parse import urlparse
 SCRIPT_DIR            = Path(__file__).parent
 DEFAULT_OUTPUT        = SCRIPT_DIR.parent / "assets" / "models"
 DEFAULT_MANIFEST      = SCRIPT_DIR / "modelzoo_manifest.json"
-DEFAULT_REGISTRY      = SCRIPT_DIR.parent / "config" / "model_registry.json"
 # OS trust stores, tried after the environment variables (Debian/Ubuntu, then
 # RHEL/Fedora). Behind a TLS-inspecting proxy the corporate root is usually
 # installed here but missing from the certifi bundle requests ships with.
@@ -55,12 +61,50 @@ CA_BUNDLE_ENV_VARS    = ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSL_CERT_FILE"
 RELAX_X509_STRICT_ENV = "DXAPP_TLS_RELAX_X509_STRICT"
 # The third-party license notice asks for a y/n acknowledgement before a
 # download. $DXAPP_ACCEPT_LICENSE=1 (or --accept-license) gives it up front,
-# for scripts and CI jobs that already went through the notice.
+# for scripts that already went through the notice.
 ACCEPT_LICENSE_ENV = "DXAPP_ACCEPT_LICENSE"
-# A CI job is unattended even when its runner gives it a terminal: GitHub
-# Actions (cloud and GHES runners) sets both of these, most other CI
-# systems set CI. There the notice is printed and never asked.
-CI_ENV_MARKERS = (("CI", ("true", "1")), ("GITHUB_ACTIONS", ("true",)))
+LICENSE_PAGE = "https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/Appendix_Third_Party_License/"
+# The EfficientAD-M files DEEPX trained on its capsule images. They are NOT Model Zoo
+# files: the zoo publishes files of the same names whose student and autoencoder are
+# untrained, and those stay the default download. These come only with
+# --efficientad-trained, after the license notice of the two networks DEEPX trained
+# (student, autoencoder) is agreed to; the teacher in the same archive keeps its
+# original license (Apache-2.0). They are one archive, and each file is taken out of
+# it (_archive_member).
+EFFICIENTAD_TRAINED_ARCHIVE = (
+    "https://sdk.deepx.ai/res/assets/dxapp-test/anomaly-detection-trained/"
+    "efficientad-m_256x256_capsule-v1.tar.gz")
+EFFICIENTAD_TRAINED_FOLDER = "res/trained/efficientad-m_256x256/capsule-v1"
+EFFICIENTAD_TRAINED_MODELS = tuple(
+    f"efficientad-m-{role}_256x256" for role in ("teacher", "student", "autoencoder"))
+EFFICIENTAD_TRAINED_NOTICE = (
+    "  ⚠  LICENSE NOTICE: DEEPX-TRAINED EFFICIENTAD-M",
+    "",
+    "  --efficientad-trained downloads three files that",
+    "  are NOT Model Zoo files and replaces the Model Zoo",
+    "  efficientad-m-{teacher,student,autoencoder}_256x256",
+    "  in the output folder with them.",
+    "",
+    "  This notice covers the two networks DEEPX trained:",
+    "    efficientad-m-student_256x256",
+    "    efficientad-m-autoencoder_256x256",
+    "  They were trained by DEEPX on capsule images DEEPX",
+    "  generated, and are provided as-is, for EVALUATION",
+    "  of the dx_app EfficientAD example only. NOT licensed",
+    "  for commercial use. Valid for the sample capsules",
+    "  only: for your own product, train your own.",
+    "",
+    "  efficientad-m-teacher_256x256 is not covered: it",
+    "  keeps its original license, Apache-2.0",
+    "  (nelson1425/EfficientAD teacher_medium.pth).",
+    "",
+    "  Details: Third-Party License page (link below),",
+    "  'DEEPX-trained EfficientAD-M models'",
+)
+# An automated job is unattended even when its runner gives it a terminal.
+# Automation systems mark their jobs with these variables (GitHub Actions
+# sets both). There the notice is printed and never asked.
+UNATTENDED_ENV_MARKERS = (("CI", ("true", "1")), ("GITHUB_ACTIONS", ("true",)))
 # OpenSSL's messages (crypto/x509/x509_txt.c) for checks that only strict
 # mode makes, and that a proxy CA typically fails. Not exhaustive.
 X509_STRICT_ONLY_ERRORS = (
@@ -96,45 +140,67 @@ def load_manifest(manifest_path: Path) -> list[dict]:
         error(f"Invalid manifest format (expected JSON array): {manifest_path}")
         sys.exit(1)
 
+    # Until the model zoo published the renamed models under their own names, a row could
+    # download the old-named file and save it as "dxnn_file". Such a row would now be saved
+    # under the old name, so a manifest written in that format is refused instead.
+    stale = [m.get("name") for m in data if isinstance(m, dict) and m.get("dxnn_file")]
+    if stale:
+        error(f"Manifest {manifest_path} uses 'dxnn_file', which is no longer read "
+              f"({len(stale)} row(s), first: {stale[0]}). Use the manifest of this release.")
+        sys.exit(1)
+
     info(f"Loaded manifest: {manifest_path.name} ({len(data)} models)")
     return data
 
 
-def _dxnn_filename(model: dict) -> str:
-    """The .dxnn file name a manifest entry downloads to."""
-    return Path(urlparse(model["dxnn_url"]).path).name
+def _archive_member(url: str) -> tuple[str, str | None]:
+    """(the URL to fetch, the file to take out of it).
 
-
-def load_registry_aliases(registry_path: Path = DEFAULT_REGISTRY) -> dict[str, str]:
-    """Map each registry model_name (lower case) to its dxnn_file (lower case).
-
-    Best effort: the registry only adds aliases, so a missing or malformed
-    file (or entry) just means fewer names match.
+    A model that is not a Model Zoo file can be published inside a .tar.gz with its
+    siblings; its "dxnn_url" then reads ``<archive URL>#<path inside the archive>``.
+    Any other URL is the file itself: (url, None).
     """
-    try:
-        data = json.loads(Path(registry_path).read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    if not isinstance(data, list):
-        return {}
-    aliases: dict[str, str] = {}
-    for entry in data:
-        if not isinstance(entry, dict):
-            continue
-        name, dxnn = entry.get("model_name"), entry.get("dxnn_file")
-        if isinstance(name, str) and isinstance(dxnn, str) and name and dxnn:
-            aliases[name.lower()] = dxnn.lower()
-    return aliases
+    parts = urlparse(url)
+    if parts.fragment and parts.path.endswith((".tar.gz", ".tgz")):
+        return url.split("#", 1)[0], parts.fragment
+    return url, None
 
 
-def select_models(models: list[dict], requested: list[str],
-                  aliases: dict[str, str]) -> tuple[list[dict], list[str]]:
+def _file_in_url(url: str) -> str:
+    """The name a URL's file is saved under: its own, or the archive member's."""
+    url, member = _archive_member(url)
+    return Path(member or urlparse(url).path).name
+
+
+def _dxnn_filename(model: dict) -> str:
+    """The .dxnn file name a manifest entry downloads to: the one in its URL."""
+    return _file_in_url(model["dxnn_url"])
+
+
+_TIER_IN_URL = re.compile(r"/modelzoo/(q-lite|q-master)-dxnn/")
+
+
+def _json_url(model: dict) -> str | None:
+    """The sidecar JSON of the .dxnn an entry downloads, or None.
+
+    "json_url" has one element per quantization tier the model zoo publishes the
+    model in ("q-lite", "q-master"). The one fetched is the tier of "dxnn_url", so
+    the JSON saved beside the .dxnn describes that file and not the other tier's.
+    A plain URL string is accepted as well.
+    """
+    urls = model.get("json_url")
+    if not urls or isinstance(urls, str):
+        return urls or None
+    tier = _TIER_IN_URL.search(model["dxnn_url"])
+    return urls.get(tier.group(1)) if tier else None
+
+
+def select_models(models: list[dict], requested: list[str]) -> tuple[list[dict], list[str]]:
     """Select the manifest entries named by `requested` (case-insensitive).
 
-    A name matches, in this order: the manifest name; the .dxnn file name,
-    with or without the extension; a registry model_name, through its
-    dxnn_file. Tokens may be comma-separated. Returns the selection in
-    manifest order, each entry once, and the names that matched nothing.
+    Accepts the names the manifest has now: variants and .dxnn filenames, with
+    or without the extension. Returns matching entries once each, in manifest
+    order, along with the names that matched nothing.
     """
     by_key: dict[str, dict] = {}
     for m in models:
@@ -144,10 +210,6 @@ def select_models(models: list[dict], requested: list[str],
         by_key.setdefault(fname, m)
         if fname.endswith(".dxnn"):
             by_key.setdefault(fname[:-len(".dxnn")], m)
-    by_file = {_dxnn_filename(m).lower(): m for m in models}
-    for alias, dxnn in aliases.items():
-        if dxnn in by_file:
-            by_key.setdefault(alias, by_file[dxnn])
 
     chosen: set[int] = set()
     missing: list[str] = []
@@ -162,6 +224,46 @@ def select_models(models: list[dict], requested: list[str],
             else:
                 chosen.add(id(m))
     return [m for m in models if id(m) in chosen], missing
+
+
+_SIZE = re.compile(r"_\d+x\d+.*$")
+
+
+def _plain(name: str) -> str:
+    """A name without case and separators: "YOLOv8-N" and "yolov8_n" are the same."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def suggest(name: str, models: list[dict]) -> list[str]:
+    """Up to three manifest names (variants) similar to an unmatched `name`.
+
+    Case and separators are ignored, and the input size ("_640x640" and what
+    follows it) counts less than the model's own name: first the variants whose
+    name without the size is what was typed, then those that begin with it,
+    then the closest spellings.
+    """
+    if name.lower().endswith(".dxnn"):
+        name = name[:-len(".dxnn")]
+    key, stem = _plain(name), _plain(_SIZE.sub("", name))
+    if not key:
+        return []
+    variants = sorted({m["name"] for m in models})
+    plain = {v: _plain(v) for v in variants}
+    stems = {v: _plain(_SIZE.sub("", v)) for v in variants}
+
+    def rank(v: str):
+        if stems[v] in (key, stem):
+            return 0
+        if plain[v].startswith(key) or (stem and stems[v].startswith(stem)):
+            return 1
+        return 2
+
+    def ratio(v: str) -> float:
+        return max(difflib.SequenceMatcher(None, key, plain[v]).ratio(),
+                   difflib.SequenceMatcher(None, stem, stems[v]).ratio() if stem else 0.0)
+
+    close = [v for v in variants if rank(v) < 2 or ratio(v) >= 0.6]
+    return sorted(close, key=lambda v: (rank(v), -ratio(v), len(v), v))[:3]
 
 
 def get_run_demo_model_filenames() -> set[str]:
@@ -307,7 +409,7 @@ def _sizeof_fmt(num: float) -> str:
 #
 # Unpublished is DECLARED: the manifest row carries `pending: true`. Do not infer it
 # from the URL version. vit-l-p16_512x512_swag was the last pending row; it is now
-# published at q-lite-dxnn/2_5_0, so the pending set is empty.
+# published, so the pending set is empty.
 
 
 def is_pending(row: dict) -> bool:
@@ -342,6 +444,57 @@ def _remove_quietly(path: Path):
         pass
 
 
+# Archives fetched in this run: URL -> the result of fetching it. Several models can
+# come out of one archive, and the downloads run in a thread pool.
+_ARCHIVES: dict = {}
+_ARCHIVES_LOCK = threading.Lock()
+
+
+def _fetch_archive(url: str, session, pending: bool) -> dict:
+    """The archive on disk, downloaded once per run: {"status": "ok", "path": ...}."""
+    with _ARCHIVES_LOCK:
+        if url not in _ARCHIVES:
+            folder = Path(tempfile.mkdtemp(prefix="dxapp-models-"))
+            atexit.register(shutil.rmtree, folder, ignore_errors=True)
+            res = download_file(url, folder / Path(urlparse(url).path).name, session,
+                                force=True, pending=pending)
+            if res["status"] == "ok":
+                res = {"status": "ok", "path": folder / res["file"]}
+            _ARCHIVES[url] = res
+        return _ARCHIVES[url]
+
+
+def _download_from_archive(url: str, member: str, dest: Path, session,
+                           pending: bool) -> dict:
+    """Take one file out of a .tar.gz. Only `member` is read, and it is written to
+    `dest`, so nothing in the archive chooses where a file goes."""
+    filename = dest.name
+    res = _fetch_archive(url, session, pending)
+    if res["status"] != "ok":
+        return {**res, "file": filename}
+    part = dest.with_name(dest.name + ".part")
+    try:
+        with tarfile.open(res["path"]) as tar:
+            try:
+                info = tar.getmember(member)
+            except KeyError:
+                info = None
+            if info is None or not info.isfile():
+                return {"status": "error", "file": filename, "url": url,
+                        "error": f"'{member}' is not a file in {Path(res['path']).name}"}
+            with tar.extractfile(info) as src, open(part, "wb") as out:
+                shutil.copyfileobj(src, out, 1024 * 256)
+        problem = _verify_download(part.stat().st_size, info.size)
+        if problem:
+            _remove_quietly(part)
+            return {"status": "error", "file": filename, "error": problem, "url": url}
+        os.replace(part, dest)
+        return {"status": "ok", "file": filename, "size": info.size}
+    except Exception as e:
+        _remove_quietly(part)
+        return {"status": "error", "file": filename, "error": str(e), "url": url}
+
+
 def download_file(url: str, dest: Path, session, force: bool = False,
                   pending: bool = False) -> dict:
     """Download a single file. Skips if already exists, unless force=True.
@@ -349,10 +502,18 @@ def download_file(url: str, dest: Path, session, force: bool = False,
     Downloads to `<dest>.part` and moves it into place only once verified
     (non-empty, and as long as Content-Length says), so a failed download
     leaves neither a truncated file nor a clobbered earlier copy behind.
+
+    `<archive URL>#<member>` takes the file out of that archive instead
+    (_archive_member).
     """
     filename = dest.name
     if dest.exists() and not force:
         return {"status": "skip", "file": filename, "size": dest.stat().st_size}
+
+    url, member = _archive_member(url)
+    if member:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        return _download_from_archive(url, member, dest, session, pending)
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
@@ -443,11 +604,17 @@ def download_all(models: list[dict], output_dir: Path, session,
     for m in models:
         fname = _dxnn_filename(m)
         pending = is_pending(m)
-        tasks.append(("dxnn", m["name"], m["dxnn_url"], output_dir / fname, pending))
-        if with_json and m.get("json_url"):
-            jname = Path(urlparse(m["json_url"]).path).name
+        # "replace": written even with --no-force, because the file already there
+        # may be another file of the same name (the trained EfficientAD set).
+        overwrite = force or bool(m.get("replace"))
+        tasks.append(("dxnn", m["name"], m["dxnn_url"], output_dir / fname, pending,
+                      overwrite))
+        json_url = _json_url(m) if with_json else None
+        if json_url:
+            jname = _file_in_url(json_url)
             # Save json alongside dxnn in the same output directory
-            tasks.append(("json", m["name"], m["json_url"], output_dir / jname, pending))
+            tasks.append(("json", m["name"], json_url, output_dir / jname, pending,
+                          overwrite))
 
     total = len(tasks)
     head(f"\n{'─'*60}")
@@ -460,9 +627,8 @@ def download_all(models: list[dict], output_dir: Path, session,
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
-            pool.submit(download_file, url, dest, session, force,
-                        pending): (kind, name)
-            for kind, name, url, dest, pending in tasks
+            pool.submit(download_file, url, dest, session, overwrite, pending): (kind, name)
+            for kind, name, url, dest, pending, overwrite in tasks
         }
         done = 0
         for fut in as_completed(futures):
@@ -488,6 +654,30 @@ def download_all(models: list[dict], output_dir: Path, session,
             warn(f"Example URL: {counters['first_err_url']}")
     head(f"{'─'*60}\n")
     return counters
+
+
+def efficientad_trained_entries() -> list[dict]:
+    """Manifest rows of the trained EfficientAD set: each file inside the one archive.
+
+    "replace": they are written over files of the same names even with --no-force,
+    since the file already there is most likely the Model Zoo's untrained one.
+    """
+    base = f"{EFFICIENTAD_TRAINED_ARCHIVE}#{EFFICIENTAD_TRAINED_FOLDER}"
+    return [{"name": name, "category": "Anomaly Detection",
+             "dxnn_url": f"{base}/{name}.dxnn", "json_url": f"{base}/{name}.json",
+             "replace": True}
+            for name in EFFICIENTAD_TRAINED_MODELS]
+
+
+def with_efficientad_trained(models: list[dict], selection_given: bool) -> list[dict]:
+    """The download list with the trained set in place of the zoo's EfficientAD rows.
+
+    Alone, --efficientad-trained downloads the trained set only; with --all,
+    --category, --models or --demo-models it replaces the zoo's three in that selection.
+    """
+    kept = [m for m in models if m["name"] not in EFFICIENTAD_TRAINED_MODELS] \
+        if selection_given else []
+    return kept + efficientad_trained_entries()
 
 
 def _report_failures(counters: dict | None, missing: list[str]) -> bool:
@@ -535,25 +725,27 @@ examples:
   # download only a specific category
   python3 scripts/download_models.py --category "Object Detection" --all
 
-  # download only specific models by name
-  python3 scripts/download_models.py --models YoloV8N ResNet50
+  # download only specific models by variant (the .dxnn stem)
+  python3 scripts/download_models.py --models yolov8-n_640x640 resnet50_224x224
 
   # use a custom manifest
   python3 scripts/download_models.py --manifest /path/to/custom_manifest.json --all
 
-  # scripts and CI: acknowledge the third-party license notice up front
-  python3 scripts/download_models.py --all --accept-license
+  # EfficientAD: the DEEPX-trained files in place of the Model Zoo's untrained ones
+  # (asks to agree to their own license notice)
+  python3 scripts/download_models.py --efficientad-trained
 
 license notice:
   Before a download the third-party license notice is shown and, on a
   terminal, must be acknowledged with y (n cancels the download).
-  --list and --dry-run only show it. In a CI job (CI=true or
-  GITHUB_ACTIONS=true) and without a terminal the notice is shown and
-  the download continues.
+  --list and --dry-run only show it. In an unattended run (no terminal,
+  or an automated job that sets CI=true or GITHUB_ACTIONS=true) the
+  notice is shown and the download continues.
+  --efficientad-trained shows a second notice, for the DEEPX-trained
+  EfficientAD files, which must be agreed to with y on a terminal.
+  An unattended run downloads none of those files.
 
 environment:
-  DXAPP_ACCEPT_LICENSE=1
-      same as --accept-license
   REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE, SSL_CERT_FILE
       the CA bundle to verify TLS with (else the OS trust store, else certifi)
   DXAPP_TLS_RELAX_X509_STRICT=1
@@ -579,9 +771,9 @@ environment:
                     help="download only a specific category (e.g. 'Object Detection')")
     dl.add_argument("--models",   type=str, default=None, nargs="+", action="extend",
                     metavar="MODEL",
-                    help="whitelist: download only the specified model(s), by manifest "
-                         "name, .dxnn file name or config/model_registry.json model_name "
-                         "(e.g. --models YoloV8N resnet50 yolov7-w6_1280x1280.dxnn). "
+                    help="whitelist: download only the specified model(s), by variant "
+                         "(the .dxnn stem) or .dxnn file name "
+                         "(e.g. --models yolov8-n_640x640 yolov7-w6_1280x1280.dxnn). "
                          "Case-insensitive; commas also separate names; the option may "
                          "repeat. Exits non-zero if a name matches nothing.")
     dl.add_argument("--demo-models", action="store_true",
@@ -594,11 +786,16 @@ environment:
                       metavar="FILE",    help="save parsed model list to a JSON file")
     misc.add_argument("--manifest", type=str, default=None, metavar="FILE",
                       help=f"path to manifest JSON file (default: {DEFAULT_MANIFEST})")
-    misc.add_argument("--accept-license", action="store_true",
-                      help="acknowledge the third-party license notice without the y/n "
-                           f"question (also: {ACCEPT_LICENSE_ENV}=1)")
+    # Acknowledges the third-party license notice without the y/n question (also:
+    # $DXAPP_ACCEPT_LICENSE=1); with --efficientad-trained, also agrees to that set's
+    # notice. Kept out of --help: the notice is meant to be read and answered.
+    misc.add_argument("--accept-license", action="store_true", help=argparse.SUPPRESS)
+    dl.add_argument("--efficientad-trained", action="store_true",
+                    help="download the EfficientAD-M files DEEPX trained on the sample "
+                         "capsules (not Model Zoo files) in place of the Model Zoo's "
+                         "untrained ones; asks to agree to their license notice first")
     # The --internal local-copy mode is gone. Its options still parse so existing
-    # command lines (CI jobs) keep working; main() ignores them with a warning.
+    # command lines keep working; main() ignores them with a warning.
     misc.add_argument("--internal", action="store_true", help=argparse.SUPPRESS)
     misc.add_argument("--internal-path", type=str, default=None, help=argparse.SUPPRESS)
     return parser.parse_args()
@@ -728,14 +925,16 @@ def _apply_filters(models: list[dict], args) -> tuple[list[dict], list[str]]:
         error("Use only one of --demo-models, --models, --category, or --all.")
         raise SystemExit(1)
 
+    all_models = models
     if args.category:
         models = [m for m in models if args.category.lower() in m["category"].lower()]
         info(f"Category filter '{args.category}': {len(models)} model(s)")
     missing: list[str] = []
     if args.models:
-        models, missing = select_models(models, args.models, load_registry_aliases())
-        if missing:
-            warn(f"Model(s) not found in manifest: {', '.join(missing)}")
+        models, missing = select_models(models, args.models)
+        for name in missing:
+            close = suggest(name, all_models)
+            warn(f"unknown model {name!r}" + (f"; did you mean: {', '.join(close)}" if close else ""))
         info(f"Model whitelist: {len(models)} model(s) selected")
     if args.demo_models:
         demo_filenames = get_run_demo_model_filenames()
@@ -764,7 +963,11 @@ def _print_filtered_model_list(models: list[dict], output_dir: Path):
         print(f"  {_C}{cat}{_RST} ({len(mlist)})")
         for m in mlist:
             fname = _dxnn_filename(m)
-            if (output_dir / fname).exists():
+            if m.get("replace"):
+                new_count += 1
+                print(f"    {_G}+{_RST} {m['name']}  {_C}[EfficientAD trained set: replaces "
+                      f"the file there]{_RST}")
+            elif (output_dir / fname).exists():
                 skip_count += 1
                 print(f"    {_Y}–{_RST} {m['name']}  {_Y}[already exists]{_RST}")
             else:
@@ -791,26 +994,30 @@ def confirm_license_notice(accepted: bool = False, environ=None, is_tty=None, as
 
     Only y / yes continues and only n / no cancels; anything else, Enter
     included, asks again, so the notice cannot be passed by accident.
-    In a CI job and without a terminal nobody can answer: the notice was
-    still printed, and the run continues so unattended jobs keep working.
+    In an automated job and without a terminal nobody can answer: the notice
+    was still printed, and the run continues so unattended jobs keep working.
     """
     environ = os.environ if environ is None else environ
     if accepted or environ.get(ACCEPT_LICENSE_ENV) == "1":
         info(f"License notice acknowledged up front (--accept-license / {ACCEPT_LICENSE_ENV}=1).")
         return True
-    for name, values in CI_ENV_MARKERS:
+    for name, values in UNATTENDED_ENV_MARKERS:
         if environ.get(name, "").lower() in values:
-            info(f"CI job ({name}={environ[name]}): the license notice is shown, not asked.")
+            info(f"Automated job ({name}={environ[name]}): the license notice is shown, not asked.")
             return True
     if not (_stdin_is_tty() if is_tty is None else is_tty):
-        warn("No terminal to confirm the license notice on: continuing. Pass "
-             f"--accept-license (or set {ACCEPT_LICENSE_ENV}=1) to acknowledge it explicitly.")
+        warn("No terminal to confirm the license notice on: continuing.")
         return True
-    ask = input if ask is None else ask
     print(f"  Have you read the notice above? Type {_C}y{_RST} to continue or {_C}n{_RST} to cancel.")
+    return _ask_yes_no("  I have read the license notice [y/n] > ", ask)
+
+
+def _ask_yes_no(prompt: str, ask=None) -> bool:
+    """y / yes: True; n / no, or a closed input: False; anything else asks again."""
+    ask = input if ask is None else ask
     while True:
         try:
-            answer = ask("  I have read the license notice [y/n] > ").strip().lower()
+            answer = ask(prompt).strip().lower()
         except EOFError:
             print()
             return False
@@ -820,6 +1027,42 @@ def confirm_license_notice(accepted: bool = False, environ=None, is_tty=None, as
         if answer in ("n", "no"):
             return False
         print(f"  {_Y}Please answer y or n.{_RST}")
+
+
+def confirm_efficientad_trained_notice(accepted: bool = False, environ=None, is_tty=None,
+                                       ask=None) -> bool:
+    """Have the user agree to the notice of the DEEPX-trained EfficientAD set.
+
+    Stricter than confirm_license_notice: that notice covers the Model Zoo downloads
+    and lets unattended runs continue. This set is an extra the user asks for, so it
+    is downloaded only on an explicit agreement -- y on a terminal, or
+    --accept-license / DXAPP_ACCEPT_LICENSE=1 -- and never by default in an automated
+    job or without a terminal.
+    """
+    environ = os.environ if environ is None else environ
+    if accepted or environ.get(ACCEPT_LICENSE_ENV) == "1":
+        info("EfficientAD trained-model license notice agreed to up front "
+             f"(--accept-license / {ACCEPT_LICENSE_ENV}=1).")
+        return True
+    if not (_stdin_is_tty() if is_tty is None else is_tty):
+        error("No terminal to agree to the EfficientAD trained-model license notice on: "
+              "nothing is downloaded. Run this command on a terminal to agree to it.")
+        return False
+    print(f"  Do you agree to the notice above? Type {_C}y{_RST} to agree and download, "
+          f"{_C}n{_RST} to cancel.")
+    return _ask_yes_no("  I agree to the EfficientAD trained-model license notice [y/n] > ",
+                       ask)
+
+
+def _print_notice(lines: Iterable[str], url: str):
+    """A boxed notice and the page that details it."""
+    box = 56
+    print(f"  {_Y}┌{'─' * box}┐{_RST}")
+    for line in lines:
+        print(f"  {_Y}│{line:<{box}}│{_RST}")
+    print(f"  {_Y}└{'─' * box}┘{_RST}")
+    print(f"  {_Y}{url}{_RST}")
+    print()
 
 
 def main():
@@ -868,27 +1111,31 @@ def main():
         "",
         "  Details: Third-Party License page (link below)",
     )
-    _box = 56
-    print(f"  {_Y}┌{'─' * _box}┐{_RST}")
-    for _line in _notice:
-        print(f"  {_Y}│{_line:<{_box}}│{_RST}")
-    print(f"  {_Y}└{'─' * _box}┘{_RST}")
-    print(f"  {_Y}https://developer.deepx.ai/tech-docs/DXNN-SDK/DX-APP/Appendix_Third_Party_License/{_RST}")
-    print()
+    _print_notice(_notice, LICENSE_PAGE)
 
     # Nothing is downloaded by --list / --dry-run: they only show the notice.
     if not (args.dry_run or args.list) and not confirm_license_notice(args.accept_license):
         warn("Download cancelled: the third-party license notice was not acknowledged.")
         sys.exit(1)
 
+    if args.efficientad_trained:
+        _print_notice(EFFICIENTAD_TRAINED_NOTICE, LICENSE_PAGE + "#deepx-trained-efficientad-m-models")
+        if not (args.dry_run or args.list) and not confirm_efficientad_trained_notice(
+                args.accept_license):
+            warn("Download cancelled: the EfficientAD trained-model license notice was "
+                 "not agreed to. The Model Zoo's EfficientAD files are downloaded without "
+                 "--efficientad-trained.")
+            sys.exit(1)
+
     models = load_manifest(manifest_path)
     models, missing = _apply_filters(models, args)
+    selection_given = bool(args.all or args.category or args.models or args.demo_models)
+    if args.efficientad_trained:
+        models = with_efficientad_trained(models, selection_given)
 
     if (
-        not args.all
-        and not args.category
-        and not args.models
-        and not args.demo_models
+        not selection_given
+        and not args.efficientad_trained
         and not args.dry_run
         and not args.list
     ):
@@ -898,7 +1145,7 @@ def main():
         Path(args.save_manifest).write_text(json.dumps(models, indent=2, ensure_ascii=False))
         info(f"Manifest saved: {args.save_manifest} ({len(models)} models)")
 
-    if args.category or args.models or args.demo_models or args.dry_run or args.list:
+    if selection_given or args.efficientad_trained or args.dry_run or args.list:
         _print_filtered_model_list(models, output_dir)
 
     if args.dry_run or args.list:

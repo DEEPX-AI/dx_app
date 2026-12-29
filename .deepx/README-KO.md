@@ -139,13 +139,13 @@ DEEPX 독립 실행형 추론 애플리케이션 빌드를 위한 자체 완결�
 
 ```bash
 # 정적 분석
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/
 
 # Smoke 테스트 포함
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --smoke-test
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --smoke-test
 
 # Strict 모드 (warning → error) + JSON 출력
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --strict --json
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --strict --json
 ```
 
 ### validate_framework.py

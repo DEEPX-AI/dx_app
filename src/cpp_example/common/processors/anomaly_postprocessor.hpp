@@ -11,11 +11,11 @@
  *  * PatchCore needs a memory bank of training-set features to turn its embedding
  *    into a distance.
  *
- * EfficientAD is now served by EfficientADPostprocessor, which the anomaly runner
- * feeds with all three networks. THIS class remains for PATCHCORE, whose real metric
- * needs a memory bank of training-set features -- a fit step, not a model -- so a
- * single network can only report the per-pixel magnitude of its feature response.
- * That is a real, working application; it is not the published PatchCore metric.
+ * EfficientAD is served by EfficientADPostprocessor, which the anomaly runner feeds
+ * with all three networks, and PatchCore by PatchCorePostprocessor, which scores
+ * against a memory bank built from good images. THIS class is what is left when
+ * neither is available: one network and no reference, so it can only report the
+ * per-pixel magnitude of the feature response. It is not an anomaly score.
  *
  * Mirrors src/python_example/common/processors/anomaly_postprocessor.py, whose unit
  * tests pin this behaviour, and is cross-checked against it numerically.
@@ -33,7 +33,7 @@
 #include <vector>
 
 #include "common/base/i_processor.hpp"
-#include "common/processors/efficientad_postprocessor.hpp"
+#include "common/processors/anomaly_map_utils.hpp"
 #include "common/processors/postprocess_utils.hpp"
 
 namespace dxapp {
@@ -79,21 +79,15 @@ public:
             normalised = cv::Mat::zeros(response.size(), CV_32FC1);
         }
 
-        cv::Mat heatmap;
-        cv::resize(normalised, heatmap,
-                   cv::Size(ctx.original_width, ctx.original_height), 0, 0,
-                   cv::INTER_LINEAR);
-
-        cv::threshold(heatmap, heatmap, 1.0, 1.0, cv::THRESH_TRUNC);
-        cv::threshold(heatmap, heatmap, 0.0, 0.0, cv::THRESH_TOZERO);
-
+        cv::Mat seen;
         AnomalyResult result;
-        result.heatmap = heatmap;
+        result.heatmap = anomaly_detail::mapOnImage(normalised, ctx, seen);
         // The percentile of the NORMALISED map, as the Python peer reports: with one
         // network there is no disagreement to measure in raw units, so the number is
-        // frame-relative and says so on the frame.
+        // frame-relative and says so on the frame. Read on the part the model saw,
+        // so cut-away margins do not dilute it.
         result.score = linearPercentile(
-            std::vector<float>(heatmap.begin<float>(), heatmap.end<float>()), 99.0);
+            std::vector<float>(seen.begin<float>(), seen.end<float>()), 99.0);
         result.channels = channels;
         return {std::move(result)};
     }

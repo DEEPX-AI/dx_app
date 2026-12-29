@@ -13,7 +13,7 @@ bottleneck_patterns:
     symptoms:
       - postprocess_time is 3-5x higher than inference_time in metrics
       - NPU utilization (dxrt-cli -s) shows low utilization despite continuous inference
-      - FPS plateaus at 25-35 even with a fast model (e.g., yolov8n)
+      - FPS plateaus at 25-35 even with a fast model (e.g., yolov8-n_640x640)
     root_cause: >
       Python NMS and bounding box decoding are CPU-bound operations. For YOLOv8n
       with 8400 proposals, Python NMS takes 8-15ms while NPU inference takes only 5-8ms.

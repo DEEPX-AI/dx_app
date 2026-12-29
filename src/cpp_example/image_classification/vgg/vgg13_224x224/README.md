@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models VGG13
+./setup_sample_models.sh --models vgg13_224x224
 ```
 
 **C++**

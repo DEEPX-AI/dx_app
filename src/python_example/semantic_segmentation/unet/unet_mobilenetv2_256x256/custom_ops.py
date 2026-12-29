@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/semantic_segmentation/unet_mobilenet_v2/factory/unet_mobilenet_v2_factory.py ----
+# ---- carried over verbatim from the unet_mobilenetv2_256x256 factory of the per-model layout ----
 """
 UNet-MobileNetV2 Factory
 
@@ -42,15 +42,16 @@ class Unet_mobilenet_v2Factory(ISegmentationFactory):
     
     def create_postprocessor(self, input_width: int, input_height: int):
         config = {**self.config, 'num_classes': 3}
-        return SemanticSegmentationPostprocessor(input_width, input_height, config,
-                                                 resize_to_original=False)
+        # The class map comes back in image coordinates, as every segmentation
+        # result does (it was left at 256x256 here).
+        return SemanticSegmentationPostprocessor(input_width, input_height, config)
     
     def create_visualizer(self):
         return SemanticSegmentationVisualizer(custom_palette=_UNET_3CLASS_PALETTE,
                                              background_class=1)
     
     def get_model_name(self) -> str:
-        return "unet_mobilenet_v2"
+        return "unet_mobilenetv2_256x256"
     
     def get_task_type(self) -> str:
         return "semantic_segmentation"

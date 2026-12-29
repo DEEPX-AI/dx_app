@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models rtdetr_r50vd_6x_640x640
+./setup_sample_models.sh --models rtdetr-r50vd-6x_640x640
 ```
 
 **Python**

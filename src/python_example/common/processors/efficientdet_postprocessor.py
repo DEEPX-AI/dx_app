@@ -19,6 +19,27 @@ import cv2
 from typing import List
 
 from ..base import IPostprocessor, DetectionResult, PreprocessContext
+from ..utility.labels import name_for
+
+
+# EfficientDet (automl) scores have 90 columns: column c is COCO category id
+# c + 1, and the ids 1..90 have ten gaps (12, 26, 29, 30, 45, 66, 68, 69, 71,
+# 83). There is no background column. Taken with has_background (the default)
+# every class came out one id low; taken as COCO-80 indices every class after
+# the first gap was off. Column -> COCO-80 index, -1 for an id with no class.
+_COCO90_TO_80 = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, -1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, -1, 24, 25, -1, -1, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, -1, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, -1, 60, -1, -1, 61, -1, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, -1, 73, 74, 75, 76, 77, 78, 79])
+
+
+def _scores_and_classes(scores_2d: np.ndarray, has_background: bool):
+    """(max score, class id) per row; a 90-column COCO head maps to COCO-80 and
+    rows whose class has no COCO-80 category get score -1 (never kept)."""
+    if scores_2d.shape[-1] == 90:
+        scores = np.max(scores_2d, axis=1)
+        classes = _COCO90_TO_80[np.argmax(scores_2d, axis=1)]
+        scores = np.where(classes >= 0, scores, -1.0)
+        return scores, np.maximum(classes, 0)
+    fg = scores_2d[:, 1:] if has_background and scores_2d.shape[-1] > 1 else scores_2d
+    return np.max(fg, axis=1), np.argmax(fg, axis=1)
 
 
 class EfficientDetPostprocessor(IPostprocessor):
@@ -37,6 +58,14 @@ class EfficientDetPostprocessor(IPostprocessor):
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         self.num_classes = self.config.get('num_classes', 90)
         self.has_background = self.config.get('has_background', True)
+        # Column order of a NORMALIZED box: 'yxyx' is TF EfficientDet's
+        # [ymin, xmin, ymax, xmax]; 'xyxy' is [x1, y1, x2, y2], which the
+        # yolov4 exports emit ([1,N,1,4] boxes + [1,N,80] scores, no
+        # background column). Read as yxyx, every yolov4 box came out
+        # transposed (2026-11-09).
+        self.box_order = self.config.get('box_order', 'yxyx')
+        if self.box_order not in ('yxyx', 'xyxy'):
+            raise ValueError(f"box_order must be 'yxyx' or 'xyxy', got {self.box_order!r}")
         self.max_nms_candidates = int(self.config.get('max_nms_candidates', 1000))
         self._anchors = None
 
@@ -137,8 +166,7 @@ class EfficientDetPostprocessor(IPostprocessor):
         if scores_raw.ndim == 1:
             return scores_raw, np.zeros(len(scores_raw), dtype=int)
         if scores_raw.ndim == 2 and scores_raw.shape[-1] > 1:
-            fg = scores_raw[:, 1:] if self.has_background else scores_raw
-            return np.max(fg, axis=1), np.argmax(fg, axis=1)
+            return _scores_and_classes(scores_raw, self.has_background)
         scores = scores_raw.flatten()
         return scores, np.zeros(len(scores), dtype=int)
 
@@ -177,12 +205,7 @@ class EfficientDetPostprocessor(IPostprocessor):
 
         # Parse scores from 2D tensor if no 1D score tensor found
         if scores_cand is None and scores_2d is not None:
-            if self.has_background and scores_2d.shape[-1] > 1:
-                fg = scores_2d[:, 1:]
-            else:
-                fg = scores_2d
-            scores_cand = np.max(fg, axis=1)
-            class_ids = np.argmax(fg, axis=1)
+            scores_cand, class_ids = _scores_and_classes(scores_2d, self.has_background)
         elif scores_cand is not None:
             class_ids = np.zeros(len(scores_cand), dtype=int)
         else:
@@ -285,7 +308,7 @@ class EfficientDetPostprocessor(IPostprocessor):
         keep = np.array(indices).reshape(-1)
 
         # Scale to original coordinates
-        if ctx.pad_x == 0 and ctx.pad_y == 0:
+        if ctx.pad_x == 0 and ctx.pad_y == 0 and not getattr(ctx, 'pad_edge', False):
             sx = ctx.original_width / self.input_width
             sy = ctx.original_height / self.input_height
         else:
@@ -297,7 +320,7 @@ class EfficientDetPostprocessor(IPostprocessor):
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
-                class_id=int(class_ids[idx]),
+                class_id=int(class_ids[idx]), class_name=name_for(self, int(class_ids[idx])),
             ))
         return results
 
@@ -306,7 +329,8 @@ class EfficientDetPostprocessor(IPostprocessor):
         """
         Convert boxes/scores/classes to DetectionResult list.
 
-        boxes: [N, 4] in [ymin, xmin, ymax, xmax] normalized or pixel format
+        boxes: [N, 4]: normalized [ymin, xmin, ymax, xmax] (box_order 'yxyx') or
+               [x1, y1, x2, y2] ('xyxy'), or pixel [x1, y1, x2, y2]
         scores: [N] confidence scores
         class_ids: [N] or None
         """
@@ -326,7 +350,13 @@ class EfficientDetPostprocessor(IPostprocessor):
         # Determine if normalized (values mostly in [0, 2])
         is_normalized = np.percentile(np.abs(boxes), 95) < 2.0
 
-        if is_normalized:
+        if is_normalized and self.box_order == 'xyxy':
+            # [x1, y1, x2, y2] normalized → pixel
+            x1 = boxes[:, 0] * self.input_width
+            y1 = boxes[:, 1] * self.input_height
+            x2 = boxes[:, 2] * self.input_width
+            y2 = boxes[:, 3] * self.input_height
+        elif is_normalized:
             # [ymin, xmin, ymax, xmax] normalized → [x1, y1, x2, y2] pixel
             x1 = boxes[:, 1] * self.input_width
             y1 = boxes[:, 0] * self.input_height
@@ -358,7 +388,7 @@ class EfficientDetPostprocessor(IPostprocessor):
 
         # Scale back to original coordinates
         # EfficientDet typically uses simple_resize preprocessing
-        if ctx.pad_x == 0 and ctx.pad_y == 0:
+        if ctx.pad_x == 0 and ctx.pad_y == 0 and not getattr(ctx, 'pad_edge', False):
             sx = ctx.original_width / self.input_width
             sy = ctx.original_height / self.input_height
         else:
@@ -370,7 +400,7 @@ class EfficientDetPostprocessor(IPostprocessor):
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
-                class_id=int(class_ids[idx]),
+                class_id=int(class_ids[idx]), class_name=name_for(self, int(class_ids[idx])),
             ))
 
         return results
@@ -390,16 +420,16 @@ class EfficientDetPostprocessor(IPostprocessor):
     def _scale_box(self, box: np.ndarray, ctx, sx, sy) -> np.ndarray:
         """Scale a box from input space to original image coordinates."""
         if sx is not None:
-            box[0] = np.clip(box[0] * sx, 0, ctx.original_width - 1)
-            box[1] = np.clip(box[1] * sy, 0, ctx.original_height - 1)
-            box[2] = np.clip(box[2] * sx, 0, ctx.original_width - 1)
-            box[3] = np.clip(box[3] * sy, 0, ctx.original_height - 1)
+            box[0] = np.clip(box[0] * sx, 0, ctx.original_width)
+            box[1] = np.clip(box[1] * sy, 0, ctx.original_height)
+            box[2] = np.clip(box[2] * sx, 0, ctx.original_width)
+            box[3] = np.clip(box[3] * sy, 0, ctx.original_height)
         else:
             gain = max(ctx.scale, 1e-6)
-            box[0] = np.clip((box[0] - ctx.pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - ctx.pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - ctx.pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - ctx.pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - ctx.pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - ctx.pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - ctx.pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - ctx.pad_y) / gain, 0, ctx.original_height)
         return box
 
     def get_model_name(self) -> str:

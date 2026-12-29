@@ -47,6 +47,7 @@ function help() {
     echo -e "                                 * If not specified:"
     echo -e "                                     - For Ubuntu 20.04+, the OS default Python 3 will be used."
     echo -e "                                     - For Ubuntu 18.04, Python ${MIN_PY_VERSION} will be source-built."
+    echo "  --python-only                        Provision Python in --venv_path on a host with system dependencies installed."
     echo -e "  ${COLOR_GREEN}--venv_path <PATH>${COLOR_RESET}          Specify the path for the virtual environment."
     echo -e "                                 * If this option is omitted, no virtual environment will be created."
     echo -e "  ${COLOR_GREEN}--help${COLOR_RESET}                      Display this help message and exit."
@@ -468,7 +469,8 @@ while (( $# )); do
             shift
             target_arch=$1
             shift;;       
-        --dep) install_dep=true; shift;;        
+        --dep) install_dep=true; shift;;
+        --python-only) install_python_only=true; shift;;
         --opencv) install_opencv=true; shift;;     
         --opencv-source-build) opencv_source_build=true; shift;;     
         --all) install_opencv=true;install_dep=true; shift;;
@@ -503,6 +505,15 @@ while (( $# )); do
             ;;
     esac
 done
+
+if [ "${install_python_only:-false}" = true ]; then
+    if [ -z "$VENV_PATH" ]; then
+        print_colored "--python-only requires --venv_path" "ERROR"
+        exit 1
+    fi
+    install_python
+    exit $?
+fi
 
 # Default to --all when no relevant install options are specified
 if [ "$install_dep" == false ] && [ "$install_opencv" == false ] && [ "$opencv_source_build" == false ]; then

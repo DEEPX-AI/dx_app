@@ -85,7 +85,7 @@ ul.dl .l a{border:1px solid var(--line);border-radius:999px;padding:4px 11px;fon
 <section class=panel><h2>Quick start</h2>
 <p class=sub>Run from the dx_app root after ./install.sh and ./build.sh.</p>
 <div class=cmd><div class=bar><span>Get the model</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre><span class=c># from the dx_app root</span>
-./setup_sample_models.sh --models vit_base_bn-1</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/image_classification/vit/vit-b-p16_224x224_bn/vit-b-p16_224x224_bn_sync.py \
+./setup_sample_models.sh --models vit-b-p16_224x224_bn</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/image_classification/vit/vit-b-p16_224x224_bn/vit-b-p16_224x224_bn_sync.py \
   --model assets/models/vit-b-p16_224x224_bn.dxnn \
   --image sample/img/sample_dog.jpg</pre></div><div class=cmd><div class=bar><span>C++</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>./build.sh --target vit-b-p16_224x224_bn_sync   # once
 ./bin/vit-b-p16_224x224_bn_sync \

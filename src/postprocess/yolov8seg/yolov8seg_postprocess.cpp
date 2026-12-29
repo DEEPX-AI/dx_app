@@ -13,6 +13,8 @@
 #include <stdexcept>
 
 #include "common_util.hpp"
+#include "common/processors/original_instance_mask.hpp"
+#include "common/processors/mask_refinement.hpp"
 
 namespace {
 /** Dedicated exception for postprocessing configuration errors. */
@@ -105,6 +107,48 @@ std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::postprocess(const dxrt::Tenso
     decoding_mask_cpu_outputs(aligned_outputs, detections);
 
     return detections;
+}
+
+std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::postprocess_original_masks(
+    const dxrt::TensorPtrs& outputs, int original_width, int original_height,
+    int pad_x, int pad_y, float scale) {
+    if (original_width <= 0 || original_height <= 0 || !std::isfinite(scale) ||
+        scale <= 0.0f || pad_x < 0 || pad_y < 0 ||
+        pad_x >= input_width_ || pad_y >= input_height_)
+        throw std::invalid_argument("Invalid original-image mask context");
+    if (outputs.size() < 2) return {};
+    auto aligned = is_ort_configured_ ? outputs : align_tensors(outputs);
+    if (aligned.size() < 2) aligned = outputs;
+    auto detections = apply_nms(decoding_cpu_outputs(aligned), true);
+    if (detections.empty()) return detections;
+    const auto shape = aligned[1]->shape();
+    if (shape.size() != 3 && shape.size() != 4)
+        throw std::invalid_argument("Mask prototypes must have CHW or NCHW shape");
+    const size_t offset = shape.size() == 4 ? 1 : 0;
+    const int channels = static_cast<int>(shape[offset]);
+    const int height = static_cast<int>(shape[offset + 1]);
+    const int width = static_cast<int>(shape[offset + 2]);
+    const float* proto = static_cast<const float*>(aligned[1]->data());
+    const dxapp::PreprocessContext ctx(pad_x, pad_y, scale, original_width,
+                                       original_height, input_width_, input_height_);
+    std::vector<YOLOv8SegResult> results;
+    results.reserve(detections.size());
+    for (auto& detection : detections) {
+        if (detection.box.size() < 4 ||
+            detection.seg_mask_coef.size() != static_cast<size_t>(channels))
+            continue;
+        cv::Mat mask = dxapp::originalInstanceMask(
+            detection.seg_mask_coef, proto, channels, height, width,
+            detection.box[0], detection.box[1], detection.box[2], detection.box[3],
+            input_width_, input_height_, ctx);
+        if (fastsam_mask_refinement_) dxapp::refineFastSAMMask(mask);
+        if (!mask.isContinuous()) mask = mask.clone();
+        detection.mask.assign(mask.ptr<uint8_t>(), mask.ptr<uint8_t>() + mask.total());
+        detection.mask_width = original_width;
+        detection.mask_height = original_height;
+        results.emplace_back(std::move(detection));
+    }
+    return results;
 }
 
 void YOLOv8SegPostProcess::decoding_mask_cpu_outputs(const dxrt::TensorPtrs& outputs,
@@ -241,7 +285,7 @@ std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decoding_cpu_outputs(
 
 // Apply Non-Maximum Suppression - simple version like Python torchvision.ops.nms
 std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::apply_nms(
-    const std::vector<YOLOv8SegResult>& detections) const {
+    const std::vector<YOLOv8SegResult>& detections, bool stable_ties) const {
     if (detections.empty()) {
         return {};
     }
@@ -252,8 +296,14 @@ std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::apply_nms(
         conf_idx_pairs.emplace_back(detections[i].confidence, i);
     }
 
-    std::sort(conf_idx_pairs.begin(), conf_idx_pairs.end(),
-              [](const auto& a, const auto& b) { return a.first > b.first; });
+    const auto greater_score = [](const auto& a, const auto& b) {
+        return a.first > b.first;
+    };
+    // Original-mask FastSAM path follows cv::dnn::NMSBoxes score tie order.
+    if (stable_ties)
+        std::stable_sort(conf_idx_pairs.begin(), conf_idx_pairs.end(), greater_score);
+    else
+        std::sort(conf_idx_pairs.begin(), conf_idx_pairs.end(), greater_score);
 
     std::vector<bool> suppressed(detections.size(), false);
     std::vector<YOLOv8SegResult> results;

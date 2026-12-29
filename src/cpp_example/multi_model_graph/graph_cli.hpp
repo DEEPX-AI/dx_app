@@ -5,14 +5,10 @@
  * WHY THIS FILE IS NOT UNDER common/graph/
  * ----------------------------------------
  * This is the engine's CONSUMER, not the engine. It constructs a concrete
- * registry (common/registry/static_model_registry.hpp) and that is exactly
- * what scripts/check_graph_boundary.py exists to keep out of
- * common/graph/. The guard walks every file under that directory, so a
- * graph_cli.cpp placed there would either fail the guard or force
- * static_model_registry.hpp onto ENGINE_INCLUDE_ALLOWLIST, which would
- * open the allowlist to every engine file and defeat the guard entirely.
- * Living here, next to the two mains it serves, the CLI can name the
- * concrete registry the way it is meant to: once, at the top of main().
+ * registry (common/registry/static_model_registry.hpp), which no file under
+ * common/graph/ may name. Living here, next to the two mains it serves, the
+ * CLI can name the concrete registry the way it is meant to: once, at the
+ * top of main().
  *
  * The two binaries differ in exactly one value - which executor runs a
  * frame - so everything else lives in graph_cli.cpp and each main is six

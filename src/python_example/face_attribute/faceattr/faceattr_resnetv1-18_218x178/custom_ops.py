@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/attribute_recognition/face_attr_resnet_v1_18/factory/face_attr_resnet_v1_18_factory.py ----
+# ---- carried over verbatim from the faceattr_resnetv1-18_218x178 factory of the per-model layout ----
 """
 Face Attribute ResNet18 Factory
 """
@@ -35,7 +35,7 @@ class Face_attr_resnet_v1_18Factory(IClassificationFactory):
         return AttributeVisualizer()
     
     def get_model_name(self) -> str:
-        return "face_attr_resnet_v1_18"
+        return "faceattr_resnetv1-18_218x178"
     
     def get_task_type(self) -> str:
         return "attribute_recognition"

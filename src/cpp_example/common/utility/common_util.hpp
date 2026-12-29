@@ -46,6 +46,7 @@
 #include "common/utility/camera.hpp"
 #include "common/utility/repo_path.hpp"
 #include "common/utility/video_output_registry.hpp"
+#include "common/utility/device_select.hpp"
 
 #if __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
 #include <filesystem>
@@ -218,7 +219,7 @@ inline bool minversionforRTandCompiler(dxrt::InferenceEngine* ie) {
                          ">= 7, current: "
                       << compiler_version << ")" << std::endl;
             std::cerr << DXAPP_GREEN << "[HINT] Model/compiler version mismatch. "
-                         "Please download updated models: python3 scripts/download_models.py --models <model_name>"
+                         "Please download updated models: python3 scripts/download_models.py --models <variant>"
                       << DXAPP_RESET << std::endl;
         }
     } else {
@@ -252,7 +253,7 @@ inline std::string outputOnlyPath(const std::string& path) {
  *        caller's DXAPP_SAVE_IMAGE image.
  *
  * `runDirPath` is the runner's own per-image output path ("" when not saving).
- * The env path belongs to the caller (CI, AI Studio) and is never overwritten
+ * The env path belongs to the caller (e.g. AI Studio) and is never overwritten
  * by the runner, so both files are produced when both are requested.
  */
 inline void saveOutputOnlyImage(const std::string& runDirPath, const cv::Mat& frame) {
@@ -614,10 +615,15 @@ inline std::string normalizeModelKey(const std::string& modelName) {
  * task default: super-resolution needs a genuinely low-resolution input, and
  * the right size depends on the scale factor — ESPCN (x2/x3/x4) reads a
  * 275x150 crop, Real-ESRGAN (x2/x4/x8) a smaller 165x90 one so the x8 output
- * stays a sane size.
+ * stays a sane size. PatchCore scores against a memory bank of good images, so
+ * its sample is a picture of what the shipped bank was built from.
  */
 inline std::string getDefaultSampleImage(const std::string& taskType,
                                          const std::string& modelName = "") {
+    if (taskType == "anomaly_detection"
+        && normalizeModelKey(modelName).compare(0, 9, "patchcore") == 0) {
+        return "sample/patchcore/burnt_01.jpg";
+    }
     if (taskType == "super_resolution") {
         const std::string key = normalizeModelKey(modelName);
         if (key.compare(0, 10, "realesrgan") == 0) return "sample/img/sample_lowres165x90.png";
@@ -663,7 +669,7 @@ inline std::string getDefaultSampleImage(const std::string& taskType,
     if (taskType == "reid")                   return "sample/img/person_pair";
     if (taskType == "ppu")                    return "sample/img/sample_street.jpg";
     if (taskType == "3d_object_detection")
-        return "sample/kitti/velodyne/000049.bin";
+        return "sample/zod/velodyne/018591.bin";
     return "sample/img/sample_street.jpg";
 }
 
@@ -710,11 +716,10 @@ inline std::string getDefaultSampleVideo(const std::string& taskType) {
  * @return true if download succeeded and file now exists.
  */
 inline bool autoDownloadModel(const std::string& modelPath,
-                               const std::string& registryName = "") {
-    // setup.sh matches the manifest display name, which lines up with model_name
-    // (yolov8n), not the .dxnn stem (yolov8-n_640x640).
-    std::string selector = registryName.empty()
-        ? fs::path(modelPath).stem().string() : registryName;
+                               const std::string& variant = "") {
+    // The downloader takes the variant, which is the .dxnn stem.
+    std::string selector = variant.empty()
+        ? fs::path(modelPath).stem().string() : variant;
     std::string modelsDir = fs::path(modelPath).parent_path().string();
     if (modelsDir.empty()) modelsDir = "./assets/models";
     std::cout << "[DXAPP] [INFO] Model not found: " << modelPath
@@ -817,8 +822,7 @@ inline int emptyStreamStatus(bool isImage, int framesRead) {
  *
  * The build names each binary "<variant>_sync" / "<variant>_async"
  * (optionally with a "_cpp_postprocess" tail). The basename with that suffix
- * removed is the registry "variant" (for example yolov8-n_640x640), not the
- * legacy "model_name" (yolov8n).
+ * removed is the registry "variant" (for example yolov8-n_640x640).
  */
 inline std::string exampleKeyFromArgv0(const std::string& argv0) {
     // Drop only a trailing .exe (Windows argv[0]). stem() would also cut
@@ -845,16 +849,15 @@ inline std::string exampleKeyFromArgv0(const std::string& argv0) {
 /**
  * @brief Resolve this example's default .dxnn path from model_registry.json.
  *
- * Looks the example key up as "variant" first, then "model_name". When
- * several rows match (an alias_of row shares its target's variant), the
- * canonical row (alias_of null) wins. dxnn_file sits before variant in each
- * object, so the match is bounded to the enclosing object. Returns
- * "assets/models/<dxnn_file>" plus the model_name used by
- * python3 scripts/download_models.py --models. path is empty when the key is absent.
+ * Looks up the example key by variant.
+ * dxnn_file sits before variant in each object, so the match is bounded to
+ * the enclosing object. Returns "assets/models/<dxnn_file>" plus the variant,
+ * which python3 scripts/download_models.py --models takes. path is empty
+ * when the key is absent.
  */
 struct ExampleModelRef {
     std::string path;
-    std::string modelName;
+    std::string variant;
 };
 
 inline size_t findJsonStringField(const std::string& content, const std::string& field,
@@ -906,21 +909,10 @@ inline std::string jsonStringValue(const std::string& content, size_t fieldPos, 
     return content.substr(openQuote + 1, closeQuote - openQuote - 1);
 }
 
-// True unless the object [start, end] carries a non-null "alias_of".
-inline bool isCanonicalRegistryRow(const std::string& content, size_t start, size_t end) {
-    size_t field = content.find("\"alias_of\"", start);
-    if (field == std::string::npos || field > end) return true;
-    size_t colon = content.find(':', field);
-    if (colon == std::string::npos || colon > end) return true;
-    size_t value = content.find_first_not_of(" \t\r\n", colon + 1);
-    return value != std::string::npos && content.compare(value, 4, "null") == 0;
-}
-
-// Bounds of the registry row whose `field` is `value`: the first canonical
-// one, else the first. False when no row matches.
+// Bounds of the first registry row whose `field` is `value`. False when no
+// row matches.
 inline bool findRegistryRow(const std::string& content, const std::string& field,
                             const std::string& value, size_t& start, size_t& end) {
-    bool found = false;
     for (size_t match = findJsonStringField(content, field, value, 0);
          match != std::string::npos;
          match = findJsonStringField(content, field, value, match + 1)) {
@@ -928,18 +920,11 @@ inline bool findRegistryRow(const std::string& content, const std::string& field
         size_t objectEnd = (objectStart == std::string::npos)
             ? std::string::npos : enclosingObjectEnd(content, objectStart);
         if (objectStart == std::string::npos || objectEnd == std::string::npos) continue;
-        if (isCanonicalRegistryRow(content, objectStart, objectEnd)) {
-            start = objectStart;
-            end = objectEnd;
-            return true;
-        }
-        if (!found) {
-            start = objectStart;
-            end = objectEnd;
-            found = true;
-        }
+        start = objectStart;
+        end = objectEnd;
+        return true;
     }
-    return found;
+    return false;
 }
 
 inline ExampleModelRef resolveExampleModel(const std::string& argv0) {
@@ -954,20 +939,17 @@ inline ExampleModelRef resolveExampleModel(const std::string& argv0) {
 
     size_t objectStart = std::string::npos;
     size_t objectEnd = std::string::npos;
-    if (!findRegistryRow(content, "variant", key, objectStart, objectEnd) &&
-        !findRegistryRow(content, "model_name", key, objectStart, objectEnd)) {
-        return ref;
-    }
+    if (!findRegistryRow(content, "variant", key, objectStart, objectEnd)) return ref;
 
     size_t dxnnPos = content.find("\"dxnn_file\"", objectStart);
     if (dxnnPos == std::string::npos || dxnnPos > objectEnd) return ref;
     std::string dxnn = jsonStringValue(content, dxnnPos, objectEnd);
     if (dxnn.empty()) return ref;
 
-    size_t namePos = content.find("\"model_name\"", objectStart);
-    if (namePos != std::string::npos && namePos < objectEnd) {
-        ref.modelName = jsonStringValue(content, namePos, objectEnd);
-    }
+    const size_t variantPos = content.find("\"variant\"", objectStart);
+    if (variantPos == std::string::npos || variantPos > objectEnd) return ref;
+    ref.variant = jsonStringValue(content, variantPos, objectEnd);
+    if (ref.variant.empty()) return ExampleModelRef{};
     ref.path = "assets/models/" + dxnn;
     return ref;
 }
@@ -1017,8 +999,8 @@ inline void resolveAndValidateModel(std::string& modelPath, const std::string& a
         std::cout << "[DXAPP] [INFO] No model specified (-m). Using example default: "
                   << modelPath << std::endl;
         if (!fileExists(modelPath)) {
-            std::string selector = ref.modelName.empty()
-                ? fs::path(modelPath).stem().string() : ref.modelName;
+            std::string selector = ref.variant.empty()
+                ? fs::path(modelPath).stem().string() : ref.variant;
             if (!autoDownloadModel(modelPath, selector)) {
                 fatal_error(std::string("[DXAPP] [ERROR] Model file not found: ") + modelPath + "\n"
                     "        -> Download:  " + modelDownloadCommandPrefix() + selector + "\n"
@@ -1280,6 +1262,53 @@ inline void fillModelInputBuffer(dxrt::InferenceEngine& ie,
         size_t bytes = std::min(buf.size(), preprocessed.total() * preprocessed.elemSize());
         std::memcpy(buf.data(), preprocessed.data, bytes);
     }
+}
+
+/**
+ * @brief runSyncInferenceTyped() that, when @p apply_mean_std is set, feeds a
+ *        float-input model (x/255 - mean) / std instead of plain x/255.
+ *
+ * For factories whose getInputNormalization() asks for it (CLIP image
+ * towers). Without @p apply_mean_std, or for a uint8 input, it is
+ * runSyncInferenceTyped().
+ */
+inline dxrt::TensorPtrs runSyncInferenceTyped(dxrt::InferenceEngine& ie,
+                                              const cv::Mat& preprocessed,
+                                              bool apply_mean_std,
+                                              const std::array<float, 3>& mean,
+                                              const std::array<float, 3>& stdv) {
+    auto inputs = ie.GetInputs();
+    auto& input = inputs.front();
+    if (apply_mean_std && input.type() == dxrt::DataType::FLOAT && !preprocessed.empty()
+            && preprocessed.depth() == CV_8U) {
+        std::vector<float> fb = convertToFloatBufferNormalized(
+            preprocessed, isInputNHWC(input.shape()), mean, stdv);
+        return ie.Run(fb.data(), nullptr, nullptr);
+    }
+    return runSyncInferenceTyped(ie, preprocessed);
+}
+
+/**
+ * @brief fillModelInputBuffer() with the same optional mean/std step as the
+ *        runSyncInferenceTyped() overload above (async path).
+ */
+inline void fillModelInputBuffer(dxrt::InferenceEngine& ie,
+                                 std::vector<uint8_t>& buf,
+                                 const cv::Mat& preprocessed,
+                                 bool apply_mean_std,
+                                 const std::array<float, 3>& mean,
+                                 const std::array<float, 3>& stdv) {
+    auto inputs = ie.GetInputs();
+    auto& input = inputs.front();
+    if (apply_mean_std && input.type() == dxrt::DataType::FLOAT && !preprocessed.empty()
+            && preprocessed.depth() == CV_8U) {
+        std::vector<float> fb = convertToFloatBufferNormalized(
+            preprocessed, isInputNHWC(input.shape()), mean, stdv);
+        size_t bytes = std::min(buf.size(), fb.size() * sizeof(float));
+        std::memcpy(buf.data(), fb.data(), bytes);
+        return;
+    }
+    fillModelInputBuffer(ie, buf, preprocessed);
 }
 
 // Platform-specific setup file paths

@@ -314,7 +314,7 @@ that match the model's AI task. Do NOT use generic `test.jpg` or `input.jpg`.
 | instance_segmentation, semantic_segmentation | `sample_street.jpg`, `sample_road.jpg` | `sample/img/` |
 | panoptic_driving_perception | `sample_road.jpg`, `sample_street.jpg` | `sample/img/` |
 | classification | `0.jpeg`, `1.jpeg` | `sample/coco/` |
-| super_resolution | `sample_lowres275x150.png` (espcn_x2/x3/x4), `sample_lowres165x90.png` (realesrgan_x2/x4/x8) | `sample/img/` |
+| super_resolution | `sample_lowres275x150.png` (espcn-x2/x3/x4_17x17), `sample_lowres165x90.png` (realesrgan-x2/x4/x8_192x192) | `sample/img/` |
 | image_enhancement | `sample_lowlight.jpg`, `sample_dark_room.jpg` | `sample/img/` |
 | image_denoising | `sample_denoising.jpg` | `sample/img/` |
 | depth_estimation | `sample_street.jpg`, `sample_horse.jpg` | `sample/img/` |
@@ -324,7 +324,7 @@ that match the model's AI task. Do NOT use generic `test.jpg` or `input.jpg`.
 | attribute_recognition *(image only)* | `sample_person_a1.jpg` | `sample/img/` |
 | hand_detection | `sample_hand.jpg` (img) / `hand.mp4` (video) | `sample/img/`, `assets/videos/` |
 | object_pose_estimation *(image only)* | `000000.png` | `sample/dope/` |
-| 3d_object_detection *(point cloud only)* | `velodyne/000049.bin` (LiDAR .bin) | `sample/kitti/` |
+| 3d_object_detection *(point cloud only)* | `velodyne/018591.bin` (LiDAR .bin) | `sample/zod/` |
 | Video (video-supported tasks only) | `dogs.mp4`, `blackbox-city-road.mp4`, `boat.mp4` | `assets/videos/` |
 
 **Video support**: Most tasks accept `-v <video>`, but these are **image-only (no video

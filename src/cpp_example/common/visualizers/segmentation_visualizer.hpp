@@ -8,6 +8,8 @@
 
 #include "common/base/i_visualizer.hpp"
 #include "common/trackers/iou_tracker.hpp"
+#include <algorithm>
+#include <numeric>
 
 namespace dxapp {
 
@@ -18,6 +20,14 @@ static const std::vector<cv::Vec3b> SEGMENTATION_COLORS = {
     {107, 142, 35}, {152, 251, 152}, {70, 130, 180}, {220, 20, 60},
     {255, 0, 0}, {0, 0, 142}, {0, 0, 70}, {0, 60, 100},
     {0, 80, 100}, {0, 0, 230}, {119, 11, 32}, {0, 0, 0}
+};
+
+static const std::vector<cv::Vec3b> INSTANCE_COLORS = {
+    {255,56,56},{255,157,151},{255,112,31},{255,178,29},
+    {207,210,49},{72,249,10},{146,204,23},{61,219,134},
+    {26,147,52},{0,212,187},{44,153,168},{0,194,255},
+    {52,69,147},{100,115,255},{0,24,236},{132,56,255},
+    {82,0,133},{203,56,255},{255,149,200},{255,55,199}
 };
 
 /**
@@ -59,7 +69,10 @@ public:
         
         // Remove letterbox padding before resize (matching original)
         cv::Mat unpadded_mask;
-        if (ctx.pad_x > 0 || ctx.pad_y > 0) {
+        // A mask already in image coordinates (every semantic postprocessor
+        // returns one now) has no padding left to cut.
+        const bool image_sized = seg.width == ctx.original_width && seg.height == ctx.original_height;
+        if (!image_sized && (ctx.pad_x > 0 || ctx.pad_y > 0 || ctx.pad_edge)) {
             int unpad_w = seg.width - 2 * ctx.pad_x;
             int unpad_h = seg.height - 2 * ctx.pad_y;
             // Safety check to prevent ROI assertion errors
@@ -113,12 +126,14 @@ public:
      *        across frames; when false, color follows detection index.
      */
     InstanceSegmentationVisualizer(bool show_boxes = true,
-                                   bool enable_tracking = true)
-        : show_boxes_(show_boxes), enable_tracking_(enable_tracking) {}
+                                   bool enable_tracking = true, bool mask_area_order = false)
+        : show_boxes_(show_boxes), enable_tracking_(enable_tracking),
+          mask_area_order_(mask_area_order) {}
 
     cv::Mat draw(const cv::Mat& frame,
                  const std::vector<InstanceSegmentationResult>& results,
                  const PreprocessContext& ctx) override {
+        if (mask_area_order_) return drawAreaOrdered(frame, results);
         cv::Mat output = frame.clone();
 
         // Assign stable track ids for this frame so an object's mask and box
@@ -213,7 +228,44 @@ private:
     float alpha_{0.4f};
     bool show_boxes_{true};
     bool enable_tracking_{true};
+    bool mask_area_order_{false};
     IouTracker tracker_;  // persists across frames for stable per-object colors
+
+    cv::Mat drawAreaOrdered(const cv::Mat& frame,
+            const std::vector<InstanceSegmentationResult>& results) {
+        if (frame.empty()) return frame.clone();
+        std::vector<int> track_ids;
+        if (enable_tracking_) {
+            std::vector<std::vector<float>> boxes;
+            for (const auto& r: results) boxes.push_back(r.box);
+            track_ids=tracker_.update(boxes);
+        }
+        std::vector<size_t> order(results.size());
+        std::iota(order.begin(),order.end(),0);
+        std::vector<cv::Mat> masks;
+        std::vector<int> areas;
+        for (const auto& r: results) {
+            masks.push_back(r.mask.empty()?cv::Mat():convertToBinaryMask(r.mask));
+            areas.push_back(masks.back().empty()?0:cv::countNonZero(masks.back()));
+        }
+        std::stable_sort(order.begin(),order.end(),[&](size_t a,size_t b) {
+            return areas[a]>areas[b];
+        });
+        cv::Mat overlay=frame.clone();
+        for (size_t i:order) {
+            if (masks[i].empty()) continue;
+            cv::Mat mask=masks[i];
+            if (mask.size()!=frame.size())
+                cv::resize(mask,mask,frame.size(),0,0,cv::INTER_NEAREST);
+            const size_t key=(i<track_ids.size() && track_ids[i]>=0)
+                ? static_cast<size_t>(track_ids[i]) : i;
+            const auto color=INSTANCE_COLORS[key%INSTANCE_COLORS.size()];
+            overlay.setTo(cv::Scalar(color[0],color[1],color[2]),mask);
+        }
+        cv::Mat output;
+        cv::addWeighted(frame,1.0-alpha_,overlay,alpha_,0,output);
+        return output;
+    }
 
     /** Convert mask to binary uint8 format. */
     static cv::Mat convertToBinaryMask(const cv::Mat& mask) {

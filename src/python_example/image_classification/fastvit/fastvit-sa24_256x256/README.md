@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models fastvit_sa24-1
+./setup_sample_models.sh --models fastvit-sa24_256x256
 ```
 
 **Python**

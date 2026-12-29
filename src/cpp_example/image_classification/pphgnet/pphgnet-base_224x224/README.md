@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models pphgnet_base_224x224
+./setup_sample_models.sh --models pphgnet-base_224x224
 ```
 
 **C++**

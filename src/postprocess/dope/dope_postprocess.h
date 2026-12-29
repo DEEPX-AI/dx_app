@@ -14,7 +14,7 @@ struct DopePeak {
 };
 
 struct DopeResult {
-    std::vector<DopePeak> peaks;  // 9 peaks: 8 vertices + 1 centroid
+    std::vector<DopePeak> peaks; // 9 peaks: 8 vertices + 1 centroid
 
     DopeResult() = default;
     ~DopeResult() = default;
@@ -28,21 +28,39 @@ struct DopeResult {
  *         No scaling — caller handles coordinate transform to original image.
  */
 class DOPEPostProcess {
-   private:
+  private:
     int input_width_{640};
     int input_height_{480};
 
     static constexpr int NUM_BELIEFS = 9;
 
-   public:
+  public:
     DOPEPostProcess(int input_w, int input_h);
     DOPEPostProcess();
     ~DOPEPostProcess() = default;
 
-    DopeResult postprocess(const dxrt::TensorPtrs& outputs);
+    DopeResult postprocess(const dxrt::TensorPtrs &outputs);
 
     int get_input_width() const { return input_width_; }
     int get_input_height() const { return input_height_; }
 };
 
-#endif  // DOPE_POSTPROCESS_H
+// Calibrated grouped result. Legacy postprocess() retains its array API.
+#include <opencv2/core.hpp>
+#include <string>
+
+struct DopePoseResult {
+    std::vector<DopePeak>
+        peaks; // normalized image coordinates, invalid points = (0,0,0)
+    std::vector<unsigned char> valid;
+    bool has_pose{false};
+    std::string pose_status{"unavailable_no_calibration"};
+    cv::Mat R, t, rvec, camera_matrix, distortion;
+};
+
+// Original grouping implementation; all entry paths share this native contract.
+std::vector<DopePoseResult> dope_group_maps(const float *raw, int h, int w);
+void dope_solve_pose(DopePoseResult &result, int image_width, int image_height,
+                     bool solve_pnp = true);
+
+#endif // DOPE_POSTPROCESS_H

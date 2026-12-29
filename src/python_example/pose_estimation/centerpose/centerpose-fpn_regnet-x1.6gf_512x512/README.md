@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models centerpose_regnetx_1.6gf_fpn
+./setup_sample_models.sh --models centerpose-fpn_regnet-x1.6gf_512x512
 ```
 
 **Python**

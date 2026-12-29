@@ -3,7 +3,7 @@
 """yolov6-m6_1280x1280 sync_cpp_postprocess inference.
 
 Post-processing runs in C++ through the dx_postprocess pybind11 module
-(``YOLOv8PostProcess``) instead of the Python postprocessor that
+(``YOLOv5PostProcess``) instead of the Python postprocessor that
 ``yolov6-m6_1280x1280_sync.py`` uses.
 
 The variant is fixed to this folder. Run it from here with no PYTHONPATH::
@@ -41,15 +41,16 @@ def on_engine_init(runner):
     the pybind11 module is built (``./build.sh``).
     """
     from dx_engine import InferenceOption
-    from dx_postprocess import YOLOv8PostProcess
+    from dx_postprocess import YOLOv5PostProcess
 
     input_w = runner.input_width
     input_h = runner.input_height
     use_ort = InferenceOption().get_use_ort()
     config = runner.factory.config
+    obj_thr = config.get("obj_threshold", 0.25)
     score_thr = config.get("score_threshold", 0.3)
     nms_thr = config.get("nms_threshold", 0.45)
-    runner._cpp_postprocessor = YOLOv8PostProcess(input_w, input_h, score_thr, nms_thr, use_ort)
+    runner._cpp_postprocessor = YOLOv5PostProcess(input_w, input_h, obj_thr, score_thr, nms_thr, use_ort)
     runner._cpp_convert_fn = convert_cpp_detections
 
 

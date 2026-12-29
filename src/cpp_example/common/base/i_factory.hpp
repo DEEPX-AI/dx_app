@@ -364,6 +364,15 @@ public:
     virtual std::string getTaskType() const = 0;
 
     virtual void loadConfig(const ModelConfig& /*config*/) { /* No-op: subclasses override to apply runtime parameters */ }
+
+    /**
+     * @brief Input normalization for float-input embedding models.
+     *
+     * Default: no mean/std (the runner feeds plain /255 to a float input, raw
+     * uint8 otherwise). The CLIP ViT image towers override it with the CLIP
+     * mean/std that their config.json and the Python examples apply.
+     */
+    virtual InputNormalizationParams getInputNormalization() const { return {}; }
 };
 
 /**

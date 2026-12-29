@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models yolov7_w6-wo_decoding
+./setup_sample_models.sh --models yolov7-w6_1280x1280_nodecode
 ```
 
 **C++**

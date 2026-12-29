@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models 3ddfa_v2_mobilnetv1_120x120
+./setup_sample_models.sh --models 3ddfa-v2_mobilenetv1_120x120
 ```
 
 **C++**

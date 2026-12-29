@@ -49,6 +49,7 @@ from .matting_postprocessor import PPMattingPostprocessor
 from .gallery_retrieval_postprocessor import GalleryRetrievalPostprocessor
 from .efficientad_postprocessor import EfficientADPostprocessor
 from .anomaly_postprocessor import AnomalyFeaturePostprocessor
+from .patchcore_postprocessor import PatchCorePostprocessor
 from .picodet_postprocessor import PicoDetPostprocessor
 from .damoyolo_postprocessor import DamoYoloPostprocessor
 from .ssd_postprocessor import SSDPostprocessor
@@ -79,7 +80,7 @@ from .yolact_postprocessor import YOLACTPostprocessor
 from .fast_yolact_postprocessor import FastYOLACTPostprocessor
 from .espcn_postprocessor import ESPCNPostprocessor
 from .zero_dce_postprocessor import ZeroDCEPostprocessor
-from .clip_postprocessor import CLIPImagePostprocessor, CLIPTextPostprocessor
+from .clip_postprocessor import CLIPImagePostprocessor, CLIPTextPostprocessor, ClipTextPreprocessor
 from .clip_zeroshot_postprocessor import CLIPZeroShotPostprocessor
 from .arcface_postprocessor import ArcFacePostprocessor
 from .segformer_postprocessor import SegFormerPostprocessor
@@ -111,6 +112,7 @@ __all__ = [
     "GalleryRetrievalPostprocessor",
     # Anomaly detection: a feature response, not a published anomaly score.
     "AnomalyFeaturePostprocessor",
+    "PatchCorePostprocessor",
     "EfficientADPostprocessor",
     # PP-PicoDet: a GFL head delivered one tensor per pyramid level, unlike
     # NanoDet which concatenates them.
@@ -190,6 +192,7 @@ __all__ = [
     # CLIP Postprocessors
     'CLIPImagePostprocessor',
     'CLIPTextPostprocessor',
+    'ClipTextPreprocessor',
     'CLIPZeroShotPostprocessor',
     # ArcFace Postprocessor
     'ArcFacePostprocessor',

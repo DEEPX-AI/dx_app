@@ -18,21 +18,9 @@
 #   ./scripts/dx_tool.sh run [OPTS...]    # Run examples
 #   ./scripts/dx_tool.sh bench [OPTS...]  # Benchmark models
 #   ./scripts/dx_tool.sh help             # Help
-#
-# Enable tab completion:
-#   source scripts/dx_tool_completion.bash
 # =============================================================================
 
 set -e
-
-# Tab completion hint (shown once on interactive startup)
-if [[ -t 1 && -z "${DX_TOOL_COMP_HINT_SHOWN:-}" ]]; then
-    if ! complete -p dx_tool.sh &>/dev/null 2>&1 && \
-       ! complete -p ./scripts/dx_tool.sh &>/dev/null 2>&1; then
-        echo -e "\033[2m[Tip] Enable tab completion: source scripts/dx_tool_completion.bash\033[0m" >&2
-    fi
-    export DX_TOOL_COMP_HINT_SHOWN=1
-fi
 
 VERSION="1.1.0"
 
@@ -324,47 +312,9 @@ print_divider() {
 }
 
 # =============================================================================
-# Task Types & Postprocessor Reference Data
+# Task directories and the add menu
 # =============================================================================
-TASK_TYPES=(
-    "object_detection"
-    "classification"
-    "semantic_segmentation"
-    "instance_segmentation"
-    "pose_estimation"
-    "face_detection"
-    "obb_detection"
-    "depth_estimation"
-    "image_denoising"
-    "super_resolution"
-    "image_enhancement"
-    "embedding"
-    "ppu"
-    "hand_landmark"
-    "attribute_recognition"
-    "reid"
-)
-
-TASK_DESCRIPTIONS=(
-    "Object Detection (YOLOv5/v7/v8/v9/v10/v11/v12/v26, SSD, ...)"
-    "Image Classification (EfficientNet, ResNet, ...)"
-    "Semantic Segmentation (BiSeNet, DeepLabV3, SegFormer)"
-    "Instance Segmentation (YOLOv5-Seg, YOLOv8-Seg, YOLACT)"
-    "Pose Estimation (YOLOv5-Pose, YOLOv8-Pose)"
-    "Face Detection (SCRFD, RetinaFace, YOLOv5-Face)"
-    "Oriented Bounding Box (OBB)"
-    "Depth Estimation (FastDepth, SCDepthV3)"
-    "Image Denoising (DnCNN)"
-    "Super Resolution (ESPCN)"
-    "Image Enhancement (Zero-DCE)"
-    "Embedding (ArcFace)"
-    "Pre-Processing Unit (PPU)"
-    "Hand Landmark (MediaPipe)"
-    "Attribute Recognition (DeepMAR)"
-    "Person Re-Identification (CasViT)"
-)
-
-# Category directory names
+# Task directory names
 CATEGORIES=()
 declare -A _seen_cat
 for _base in "$CPP_DIR" "$PY_DIR"; do
@@ -382,50 +332,17 @@ done
 IFS=$'\n' CATEGORIES=($(printf '%s\n' "${CATEGORIES[@]}" | sort))
 unset IFS
 
-# Task type -> default category mapping
-# Now that task types match category names, this is mostly identity.
-task_to_category() {
-    case "$1" in
-        object_detection)        echo "object_detection" ;;
-        classification)          echo "classification" ;;
-        semantic_segmentation)   echo "semantic_segmentation" ;;
-        instance_segmentation)   echo "instance_segmentation" ;;
-        pose_estimation)         echo "pose_estimation" ;;
-        face_detection)          echo "face_detection" ;;
-        obb_detection)           echo "obb_detection" ;;
-        depth_estimation)        echo "depth_estimation" ;;
-        image_denoising)         echo "image_denoising" ;;
-        super_resolution)        echo "super_resolution" ;;
-        image_enhancement)       echo "image_enhancement" ;;
-        embedding)               echo "embedding" ;;
-        ppu)                     echo "ppu" ;;
-        hand_landmark)           echo "hand_landmark" ;;
-        attribute_recognition)   echo "attribute_recognition" ;;
-        reid)                    echo "reid" ;;
-        *)                       echo "object_detection" ;;
-    esac
-}
-
-# Task type -> available postprocessor references
-task_to_postprocessors() {
-    case "$1" in
-        object_detection)        echo "yolov5 yolov7 yolov8 yolov9 yolov10 yolov11 yolov12 yolov26 yolox ssd nanodet damoyolo centernet" ;;
-        classification)          echo "efficientnet" ;;
-        semantic_segmentation)   echo "bisenetv1 bisenetv2 deeplabv3 segformer fast_segmentation" ;;
-        instance_segmentation)   echo "yolov5seg yolov8seg yolact" ;;
-        pose_estimation)         echo "yolov5pose yolov8pose" ;;
-        face_detection)          echo "scrfd retinaface yolov5face yolov7face" ;;
-        obb_detection)           echo "obb" ;;
-        depth_estimation)        echo "depth" ;;
-        image_denoising)         echo "dncnn" ;;
-        super_resolution)        echo "espcn" ;;
-        image_enhancement)       echo "zero_dce" ;;
-        embedding)               echo "arcface embedding" ;;
-        ppu)                     echo "yolov5_ppu yolov7_ppu yolov8n_ppu yolov8s_ppu" ;;
-        hand_landmark)           echo "hand_landmark" ;;
-        attribute_recognition)   echo "classification" ;;
-        reid)                    echo "embedding" ;;
-    esac
+# dx_tool.sh add offers what add_model.sh accepts: one line per task directory,
+# "<task>\t<postprocessor key> ...", from config/model_registry.json.
+_add_menu() {
+    python3 - "$PROJECT_ROOT" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1] + "/scripts")
+import add_model_variant as amv
+for task, keys in amv.menu(amv.Tree(Path(sys.argv[1]))):
+    print(task + "\t" + " ".join(keys))
+PY
 }
 
 # =============================================================================
@@ -444,22 +361,21 @@ do_add_model() {
     esac
     _info "Language: ${BOLD}${LANG_MODE}${NC}"
 
-    # Task type selection (with descriptions)
-    local task_opts=()
-    for i in "${!TASK_TYPES[@]}"; do
-        task_opts+=("${TASK_TYPES[$i]}  ${DIM}— ${TASK_DESCRIPTIONS[$i]}${NC}")
-    done
+    # Task and postprocessor (reference): what add_model.sh accepts, from the registry
+    local -a menu_tasks=() menu_keys=()
+    local _t _k
+    while IFS=$'\t' read -r _t _k; do
+        menu_tasks+=("$_t"); menu_keys+=("$_k")
+    done < <(_add_menu)
+    if [[ ${#menu_tasks[@]} -eq 0 ]]; then
+        _err "No task has a complete example in config/model_registry.json"; return 1
+    fi
     local task_choice
-    task_choice=$(prompt_select "Select task type:" "${task_opts[@]}")
-    local TASK_TYPE="${TASK_TYPES[$((task_choice-1))]}"
-    local CATEGORY
-    CATEGORY=$(task_to_category "$TASK_TYPE")
-    _info "Task: ${BOLD}${TASK_TYPE}${NC}  Category: ${BOLD}${CATEGORY}${NC}"
+    task_choice=$(prompt_select "Select task:" "${menu_tasks[@]}")
+    local TASK_TYPE="${menu_tasks[$((task_choice-1))]}"
+    _info "Task: ${BOLD}${TASK_TYPE}${NC}"
 
-    # Postprocessor (reference) selection
-    local pp_list
-    pp_list=$(task_to_postprocessors "$TASK_TYPE")
-    local pp_array=($pp_list)
+    local pp_array=(${menu_keys[$((task_choice-1))]})
 
     local pp_choice
     pp_choice=$(prompt_select "Select postprocessor (reference):" "${pp_array[@]}")
@@ -671,22 +587,6 @@ do_list_models() {
         fi
     done
 
-    # Multi-model
-    if [[ -d "$CPP_DIR" ]]; then
-        local multi_cats
-        multi_cats=$(find "$CPP_DIR" -maxdepth 1 -type d -name "*_x_*" 2>/dev/null || true)
-        for mc in $multi_cats; do
-            local cat_name=$(basename "$mc")
-            [[ -n "$filter" && "$cat_name" != *"$filter"* ]] && continue
-            local mc_count=0
-            echo -e "\n  ${BOLD}${MAGENTA}${cat_name}${NC} ${DIM}(multi-model)${NC}"
-            for d in "$mc"/*/; do
-                [[ -d "$d" ]] && echo "    $(basename "$d")" && mc_count=$((mc_count + 1))
-            done
-            cpp_total=$((cpp_total + mc_count))
-        done
-    fi
-
     echo -e "\n  ${BOLD}Total: C++ ${GREEN}${cpp_total}${NC}, Python ${GREEN}${py_total}${NC}${NC}"
 
     # Postprocessor reference
@@ -694,12 +594,11 @@ do_list_models() {
     print_divider "Available Postprocessor References"
     printf "  ${BOLD}%-25s %s${NC}\n" "Task" "Postprocessors"
     echo -e "  ${DIM}$(printf '%.0s─' {1..60})${NC}"
-    for i in "${!TASK_TYPES[@]}"; do
-        local task="${TASK_TYPES[$i]}"
-        local pps
-        pps=$(task_to_postprocessors "$task")
-        printf "  %-25s ${CYAN}%s${NC}\n" "$task" "$pps"
-    done
+    local _t _k
+    while IFS=$'\t' read -r _t _k; do
+        [[ -n "$filter" && "$_t" != *"$filter"* ]] && continue
+        printf "  %-25s ${CYAN}%s${NC}\n" "$_t" "$_k"
+    done < <(_add_menu)
 }
 
 # =============================================================================
@@ -914,7 +813,7 @@ except Exception as e:
 do_delete_model() {
     local model_query="${1:-}"
     if [[ -z "$model_query" ]]; then
-        echo -e "${DIM}Examples: yolov8, object_detection/yolov8, yolov5_custom${NC}" >&2
+        echo -e "${DIM}Examples: yolov5-custom_640x640, object_detection/yolov5/yolov5-custom_640x640, object_detection/yolov5 (whole family)${NC}" >&2
         echo -e "${DIM}Use Tab for completion.${NC}" >&2
         local _model_names
         _model_names=($(_get_all_model_names))
@@ -1461,22 +1360,22 @@ do_help() {
     echo "  dx_tool.sh extract               Extract standalone package"
     echo ""
     echo -e "${BOLD}Query:${NC}"
-    echo "  dx_tool.sh list [FILTER]         List models (category filter)"
+    echo "  dx_tool.sh list [FILTER]         List models (tasks whose name contains FILTER)"
     echo "  dx_tool.sh search <KEYWORD>      Search by model name/category"
     echo "  dx_tool.sh info <MODEL>          Model detail info"
     echo ""
     echo -e "${BOLD}Others:${NC}"
     echo "  dx_tool.sh new-task              Create new task type skeleton"
-    echo "  dx_tool.sh validate              Validate all model structures"
+    echo "  dx_tool.sh validate              Build and run every supported registry model"
     echo "  dx_tool.sh run [OPTS...]         Run examples (--lang cpp|py|both, etc.)"
     echo "  dx_tool.sh bench [OPTS...]       Benchmark models (--lang, --loops, --filter, etc.)"
     echo ""
     echo -e "${BOLD}Examples:${NC}"
-    echo "  dx_tool.sh list det              Show object_detection only"
+    echo "  dx_tool.sh list detection        Show object_detection, face_detection, ..."
     echo "  dx_tool.sh search yolov8         Search yolov8-related models"
-    echo "  dx_tool.sh info yolov8           YOLOv8 detail info"
-    echo "  dx_tool.sh info object_detection/yolov8"
-    echo "  dx_tool.sh delete yolov5_custom  Delete model"
+    echo "  dx_tool.sh info yolov8-n_640x640 Detail info of one variant"
+    echo "  dx_tool.sh info object_detection/yolov8/yolov8-n_640x640"
+    echo "  dx_tool.sh delete yolov5-custom_640x640"
 }
 
 # =============================================================================
@@ -1489,11 +1388,11 @@ main() {
     # Direct command mode
     case "$command" in
         add)            do_add_model; return ;;
-        extract|export) do_extract_model_package; return ;;
+        extract)        do_extract_model_package; return ;;
         list)           do_list_models "$arg"; return ;;
         search)         do_search "$arg"; return ;;
         info)           do_info "$arg"; return ;;
-        delete|rm)      do_delete_model "$arg"; return ;;
+        delete)         do_delete_model "$arg"; return ;;
         new-task)       do_new_task; return ;;
         validate)       do_validate; return ;;
         run)            shift; do_run "$@"; return ;;

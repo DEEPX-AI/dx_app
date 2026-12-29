@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ppmatting_hrnet_w48_distinctions_512x512
+./setup_sample_models.sh --models ppmatting-hrnet-w48-distinctions_512x512
 ```
 
 **Python**

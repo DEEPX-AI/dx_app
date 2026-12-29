@@ -26,14 +26,14 @@ namespace v_retinaface_mobilenet_0_25_640x640 {
 class RetinafaceFactory : public IFaceDetectionFactory {
 public:
 
-    RetinafaceFactory(float score_threshold = 0.5f,
+    RetinafaceFactory(float score_threshold = 0.3f,
                       float nms_threshold = 0.4f)
         : score_threshold_(score_threshold),
           nms_threshold_(nms_threshold) {}
 
     PreprocessorPtr createPreprocessor(int input_width, int input_height) override {
         // default: retinaface_mobilenet-0.25_640x640
-        return std::make_unique<DetectionPreprocessor>(input_width, input_height);
+        return std::make_unique<DetectionPreprocessor>(input_width, input_height, /*color_conversion=*/-1);
     }
 
     PostprocessorPtr<FaceDetectionResult> createPostprocessor(

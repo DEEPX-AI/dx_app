@@ -7,7 +7,7 @@
   "input_height": 608,
   "image_only": true,
   "registry_image_only": true,
-  "default_image": "sample/kitti/velodyne/000049.bin",
+  "default_image": "sample/zod/velodyne/018591.bin",
   "default_video": null,
   "zoo_canonical": true,
   "published": true,

@@ -85,7 +85,7 @@ ul.dl .l a{border:1px solid var(--line);border-radius:999px;padding:4px 11px;fon
 <section class=panel><h2>Quick start</h2>
 <p class=sub>Run from the dx_app root after ./install.sh and ./build.sh.</p>
 <div class=cmd><div class=bar><span>Get the model</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre><span class=c># from the dx_app root</span>
-./setup_sample_models.sh --models ESPCN_X4</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/super_resolution/espcn/espcn-x4_17x17/espcn-x4_17x17_sync.py \
+./setup_sample_models.sh --models espcn-x4_17x17</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/super_resolution/espcn/espcn-x4_17x17/espcn-x4_17x17_sync.py \
   --model assets/models/espcn-x4_17x17.dxnn \
   --image sample/img/sample_lowres275x150.png</pre></div><div class=cmd><div class=bar><span>C++</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>./build.sh --target espcn-x4_17x17_sync   # once
 ./bin/espcn-x4_17x17_sync \

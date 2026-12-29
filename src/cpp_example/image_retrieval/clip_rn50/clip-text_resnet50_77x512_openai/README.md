@@ -16,7 +16,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models clip_text_resnet50_77x512_openai
+./setup_sample_models.sh --models clip-text_resnet50_77x512_openai
 ```
 
 **C++**

@@ -6,7 +6,7 @@
 #include <vector>
 
 /**
- * @brief One PP-PicoDet detection, in model-input (letterboxed) pixels
+ * @brief One PP-PicoDet detection, in unclipped model-input pixels
  */
 struct PicoDetResult {
     std::vector<float> box{};  // x1, y1, x2, y2
@@ -27,10 +27,8 @@ struct PicoDetResult {
  * anchor count N (a square grid), never by position. Scores are already
  * sigmoid; the distributions are softmaxed and integrated here (DFL). Boxes
  * are decoded in model-input pixels, sorted by score and merged with a greedy
- * class-agnostic NMS whose IoU is taken on boxes clipped to the input frame.
- * Same decode as the Python PicoDetPostprocessor, which clips to the image
- * (inside the letterbox) before its NMS; a box reaching into the padding can
- * be merged differently.
+ * class-agnostic NMS in unclipped model coordinates. The caller restores
+ * per-axis image coordinates and clips after NMS, matching the host paths.
  */
 class PicoDetPostProcess {
    private:

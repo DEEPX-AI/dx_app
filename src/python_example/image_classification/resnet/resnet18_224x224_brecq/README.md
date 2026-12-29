@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models resnet18-brecq
+./setup_sample_models.sh --models resnet18_224x224_brecq
 ```
 
 **Python**

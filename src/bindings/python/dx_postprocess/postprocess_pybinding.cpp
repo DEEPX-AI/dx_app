@@ -2,6 +2,7 @@
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
 #include <dxrt/dxrt_api.h>
+#include <cstring>
 #include "yolov5_postprocess.h"
 #include "yolov5_ppu_postprocess.h"
 #include "yolov7_postprocess.h"
@@ -68,6 +69,13 @@ dxrt::TensorPtrs numpy_to_dxrt_tensors(py::list ie_output, const std::vector<dxr
     
     for (size_t i = 0; i < num_tensors; ++i) {
         py::array output_arr = py::cast<py::array>(ie_output[i]);
+        // py::cast turns a Python scalar into a 0-d array, which every
+        // postprocessor would read as a tensor with no shape: out of bounds
+        // (a segfault in YOLOv7PostProcess) or a silent result (Embedding).
+        if (output_arr.ndim() == 0) {
+            throw py::type_error("ie_output[" + std::to_string(i) +
+                                 "] must be an array, not a scalar");
+        }
         py::buffer_info info = output_arr.request();
         
         dxrt::DataType dtype;
@@ -999,6 +1007,48 @@ py::array_t<float> dope_result_to_numpy(const DopeResult& result) {
     return out;
 }
 
+
+py::dict dope_pose_to_python(const DopePoseResult& r) {
+    py::dict d;
+    py::array_t<double> peaks({int(r.peaks.size()), 3});
+    auto b = peaks.mutable_unchecked<2>();
+    py::list valid;
+    for (size_t i = 0; i < r.peaks.size(); ++i) {
+        b(i, 0) = r.peaks[i].x;
+        b(i, 1) = r.peaks[i].y;
+        b(i, 2) = r.peaks[i].confidence;
+        valid.append(bool(r.valid[i]));
+    }
+    d["peaks"] = peaks;
+    d["valid"] = valid;
+    d["pose_status"] = r.pose_status;
+    auto matrix = [](const cv::Mat& m) -> py::object {
+        if (m.empty()) {
+            return py::none();
+        }
+        py::array_t<double> a({m.rows, m.cols});
+        auto b = a.mutable_unchecked<2>();
+        for (int y = 0; y < m.rows; ++y) {
+            for (int x = 0; x < m.cols; ++x) {
+                b(y, x) = m.at<double>(y, x);
+            }
+        }
+        return a;
+    };
+    d["camera_matrix"] = matrix(r.camera_matrix);
+    d["distortion"] = matrix(r.distortion);
+    d["pose"] = py::none();
+    if (r.has_pose) {
+        py::dict pose;
+        pose["R"] = matrix(r.R);
+        pose["t"] = matrix(r.t);
+        pose["rvec"] = matrix(r.rvec);
+        pose["tvec"] = matrix(r.t);
+        d["pose"] = pose;
+    }
+    return d;
+}
+
 py::tuple superpoint_result_to_python(const SuperPointResult& result) {
     const int n = static_cast<int>(result.keypoints.size());
     py::array_t<float> kps({n, 3});
@@ -1284,6 +1334,7 @@ PYBIND11_MODULE(dx_postprocess, m)
             return yolov5_results_to_numpy(results);
         }, py::arg("ie_output"))
         .def("set_anchors", &YOLOv5PostProcess::set_anchors, py::arg("anchors_by_strides"))
+        .def("set_box_coding", &YOLOv5PostProcess::set_box_coding, py::arg("coding"))
         .def("get_input_width", &YOLOv5PostProcess::get_input_width)
         .def("get_input_height", &YOLOv5PostProcess::get_input_height);
 
@@ -1304,6 +1355,7 @@ PYBIND11_MODULE(dx_postprocess, m)
             }
             return yolov7_results_to_numpy(results);
         }, py::arg("ie_output"))
+        .def("set_anchors", &YOLOv7PostProcess::set_anchors, py::arg("anchors_by_strides"))
         .def("get_input_width", &YOLOv7PostProcess::get_input_width)
         .def("get_input_height", &YOLOv7PostProcess::get_input_height);
 
@@ -1349,6 +1401,29 @@ PYBIND11_MODULE(dx_postprocess, m)
             }
             return yolov8seg_results_to_numpy(results);
         }, py::arg("ie_output"))
+        .def("set_fastsam_mask_refinement", &YOLOv8SegPostProcess::set_fastsam_mask_refinement,
+             py::arg("enabled"),
+             "Opt into FastSAM CLOSE(3)/OPEN(8) on original-space binary masks only.")
+        .def("postprocess_original_masks",
+             [](YOLOv8SegPostProcess& self, py::list ie_output,
+                int original_width, int original_height, int pad_x, int pad_y, float scale) -> py::tuple {
+            auto tensors = numpy_to_dxrt_tensors(ie_output);
+            std::vector<YOLOv8SegResult> results;
+            {
+                py::gil_scoped_release release;
+                results = self.postprocess_original_masks(
+                    tensors, original_width, original_height, pad_x, pad_y, scale);
+            }
+            if (results.empty()) {
+                py::array_t<float> detections(std::vector<py::ssize_t>{0, 6});
+                py::array_t<uint8_t> masks(std::vector<py::ssize_t>{
+                    0, original_height, original_width});
+                return py::make_tuple(detections, masks);
+            }
+            return yolov8seg_results_to_numpy(results);
+        }, py::arg("ie_output"), py::arg("original_width"), py::arg("original_height"),
+           py::arg("pad_x"), py::arg("pad_y"), py::arg("scale"),
+           "Return original-size uint8 masks; boxes remain in model-input coordinates.")
         .def("get_input_width", &YOLOv8SegPostProcess::get_input_width)
         .def("get_input_height", &YOLOv8SegPostProcess::get_input_height);
 
@@ -1520,6 +1595,8 @@ PYBIND11_MODULE(dx_postprocess, m)
             }
             return yolov5_ppu_results_to_numpy(results);
         }, py::arg("ie_output"))
+        .def("set_anchors", &YOLOv5PPUPostProcess::set_anchors, py::arg("anchors_by_strides"))
+        .def("get_anchors_by_strides", &YOLOv5PPUPostProcess::get_anchors_by_strides)
         .def("get_input_width", &YOLOv5PPUPostProcess::get_input_width)
         .def("get_input_height", &YOLOv5PPUPostProcess::get_input_height);
 
@@ -1700,8 +1777,8 @@ PYBIND11_MODULE(dx_postprocess, m)
 
     // --- Classification ---
     py::class_<ClassificationPostProcess>(m, "ClassificationPostProcess")
-        .def(py::init<int>(),
-            py::arg("top_k") = 5)
+        .def(py::init<int, bool>(),
+            py::arg("top_k") = 5, py::arg("background_class") = false)
         .def("postprocess", [](ClassificationPostProcess& self, py::list ie_output) {
             auto tensors = numpy_to_dxrt_tensors(ie_output);
             std::vector<ClassificationResult> results;
@@ -1790,13 +1867,14 @@ PYBIND11_MODULE(dx_postprocess, m)
 
     // --- NanoDet ---
     py::class_<NanoDetPostProcess>(m, "NanoDetPostProcess")
-        .def(py::init<int, int, float, float, int, int>(),
+        .def(py::init<int, int, float, float, int, int, float>(),
             py::arg("input_w"),
             py::arg("input_h"),
             py::arg("score_threshold"),
             py::arg("nms_threshold"),
             py::arg("num_classes") = 80,
-            py::arg("reg_max") = 10)
+            py::arg("reg_max") = 10,
+            py::arg("center_offset") = 0.5f)
         .def("postprocess", [](NanoDetPostProcess& self, py::list ie_output) {
             auto tensors = numpy_to_dxrt_tensors(ie_output);
             std::vector<NanoDetResult> results;
@@ -2056,13 +2134,14 @@ PYBIND11_MODULE(dx_postprocess, m)
 
     // --- EfficientDet ---
     py::class_<EfficientDetPostProcess>(m, "EfficientDetPostProcess")
-        .def(py::init<int, int, float, float, int, bool>(),
+        .def(py::init<int, int, float, float, int, bool, bool>(),
             py::arg("input_w"),
             py::arg("input_h"),
             py::arg("score_threshold") = 0.3f,
             py::arg("nms_threshold")   = 0.45f,
             py::arg("num_classes")     = 90,
-            py::arg("has_background")  = true)
+            py::arg("has_background")  = true,
+            py::arg("boxes_xyxy")      = false)
         .def("postprocess", [](EfficientDetPostProcess& self, py::list ie_output) {
             auto tensors = numpy_to_dxrt_tensors(ie_output);
             std::vector<EfficientDetResult> results;
@@ -2184,22 +2263,75 @@ PYBIND11_MODULE(dx_postprocess, m)
         .def("get_input_width",  &VitPosePostProcess::get_input_width)
         .def("get_input_height", &VitPosePostProcess::get_input_height);
 
+    m.def(
+        "solve_dope_pose",
+        [](py::array_t<double, py::array::c_style | py::array::forcecast> peaks,
+           py::list valid, int width, int height, bool solve_pnp) {
+            auto a = peaks.unchecked<2>();
+            if (a.shape(0) != 9 || a.shape(1) != 3 || valid.size() != 9)
+                throw std::runtime_error(
+                    "DOPE requires nine grouped landmarks");
+            DopePoseResult r;
+            for (int i = 0; i < 9; ++i) {
+                r.peaks.emplace_back(a(i, 0), a(i, 1), a(i, 2));
+                r.valid.push_back(py::cast<bool>(valid[i]));
+            }
+            {
+                py::gil_scoped_release release;
+                dope_solve_pose(r, width, height, solve_pnp);
+            }
+            return dope_pose_to_python(r);
+        },
+        py::arg("peaks"), py::arg("valid"), py::arg("width"), py::arg("height"),
+        py::arg("solve_pnp") = true);
+
     // --- DOPE ---
     py::class_<DOPEPostProcess>(m, "DOPEPostProcess")
         .def(py::init<>())
-        .def(py::init<int, int>(),
-            py::arg("input_w"),
-            py::arg("input_h"))
-        .def("postprocess", [](DOPEPostProcess& self, py::list ie_output) {
-            auto tensors = numpy_to_dxrt_tensors(ie_output);
-            DopeResult result;
-            {
-                py::gil_scoped_release release;
-                result = self.postprocess(tensors);
-            }
-            return dope_result_to_numpy(result);
-        }, py::arg("ie_output"))
-        .def("get_input_width",  &DOPEPostProcess::get_input_width)
+        .def(py::init<int, int>(), py::arg("input_w"), py::arg("input_h"))
+        .def(
+            "postprocess",
+            [](DOPEPostProcess &self, py::list ie_output) {
+                auto tensors = numpy_to_dxrt_tensors(ie_output);
+                DopeResult result;
+                {
+                    py::gil_scoped_release release;
+                    result = self.postprocess(tensors);
+                }
+                return dope_result_to_numpy(result);
+            },
+            py::arg("ie_output"))
+
+        .def(
+            "postprocess_groups",
+            [](DOPEPostProcess &, py::list ie_output, double conf_threshold) {
+                auto tensors = numpy_to_dxrt_tensors(ie_output);
+                if (tensors.empty())
+                    throw std::runtime_error("DOPE missing output");
+                const auto &s = tensors[0]->shape();
+                int h, w;
+                if (s.size() == 4 && s[0] == 1 && s[1] == 25) {
+                    h = s[2];
+                    w = s[3];
+                } else if (s.size() == 3 && s[0] == 25) {
+                    h = s[1];
+                    w = s[2];
+                } else
+                    throw std::runtime_error("DOPE expects [1,25,H,W]");
+                std::vector<DopePoseResult> groups;
+                {
+                    py::gil_scoped_release release;
+                    groups = dope_group_maps(
+                        static_cast<const float *>(tensors[0]->data()), h, w);
+                }
+                py::list out;
+                for (const auto &g : groups)
+                    if (g.peaks[8].confidence >= conf_threshold)
+                        out.append(dope_pose_to_python(g));
+                return out;
+            },
+            py::arg("ie_output"), py::arg("conf_threshold") = 0.0)
+        .def("get_input_width", &DOPEPostProcess::get_input_width)
         .def("get_input_height", &DOPEPostProcess::get_input_height);
 
     // --- SuperPoint ---
@@ -2307,6 +2439,10 @@ PYBIND11_MODULE(dx_postprocess, m)
             }
             return anomaly_result_to_python(result);
         }, py::arg("ie_output"))
+        .def("set_calibration", &EfficientADPostProcess::set_calibration,
+             py::arg("q_st_start"), py::arg("q_st_end"), py::arg("q_ae_start"),
+             py::arg("q_ae_end"), py::arg("map_width") = 0, py::arg("map_height") = 0)
+        .def("is_calibrated", &EfficientADPostProcess::is_calibrated)
         .def("get_roles", &EfficientADPostProcess::get_roles)
         .def("get_score_percentile", &EfficientADPostProcess::get_score_percentile);
 
@@ -2322,6 +2458,25 @@ PYBIND11_MODULE(dx_postprocess, m)
             return anomaly_result_to_python(result);
         }, py::arg("ie_output"))
         .def("get_score_percentile", &AnomalyFeaturePostProcess::get_score_percentile);
+
+    // (embedding [rows, dim] float32, (grid_height, grid_width)); the memory-bank
+    // lookup stays in Python (PatchCorePostprocessor.score_embedding).
+    py::class_<PatchCoreEmbeddingPostProcess>(m, "PatchCoreEmbeddingPostProcess")
+        .def(py::init<>())
+        .def("postprocess", [](PatchCoreEmbeddingPostProcess& self, py::list ie_output) {
+            auto tensors = numpy_to_dxrt_tensors(ie_output);
+            PatchEmbeddingResult result;
+            {
+                py::gil_scoped_release release;
+                result = self.postprocess(tensors);
+            }
+            py::array_t<float> embedding({static_cast<py::ssize_t>(result.rows),
+                                          static_cast<py::ssize_t>(result.dim)});
+            std::memcpy(embedding.mutable_data(), result.embedding.data(),
+                        result.embedding.size() * sizeof(float));
+            return py::make_tuple(embedding,
+                                  py::make_tuple(result.grid_height, result.grid_width));
+        }, py::arg("ie_output"));
 
     // --- RT-DETR (v1 / v2 / v3) ---
     py::class_<RTDETRPostProcess>(m, "RTDETRPostProcess")
@@ -2439,17 +2594,19 @@ PYBIND11_MODULE(dx_postprocess, m)
 
     // --- CLIP text encoder ---
     py::class_<CLIPTextPostProcess>(m, "CLIPTextPostProcess")
-        .def(py::init<bool>(), py::arg("normalize") = true)
-        .def("postprocess", [](CLIPTextPostProcess& self, py::list ie_output) {
+        .def(py::init<bool, const std::string&>(), py::arg("normalize") = true,
+             py::arg("weights_path") = "")
+        .def("postprocess", [](CLIPTextPostProcess& self, py::list ie_output, int eot_position) {
             auto tensors = numpy_to_dxrt_tensors(ie_output);
             std::vector<float> embedding;
             {
                 py::gil_scoped_release release;
-                embedding = self.postprocess(tensors);
+                embedding = self.postprocess(tensors, eot_position);
             }
             py::array_t<float> out(static_cast<py::ssize_t>(embedding.size()));
             std::copy(embedding.begin(), embedding.end(), out.mutable_data());
             return out;
-        }, py::arg("ie_output"))
-        .def("get_normalize", &CLIPTextPostProcess::get_normalize);
+        }, py::arg("ie_output"), py::arg("eot_position") = -1)
+        .def("get_normalize", &CLIPTextPostProcess::get_normalize)
+        .def("get_embed_dim", &CLIPTextPostProcess::get_embed_dim);
 }

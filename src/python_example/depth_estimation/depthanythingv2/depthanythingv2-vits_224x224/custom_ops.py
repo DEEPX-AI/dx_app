@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/depth_estimation/depth_anything_v2_vitb/factory/depth_anything_v2_vitb_factory.py ----
+# ---- carried over verbatim from the depthanythingv2-vitb_224x224 factory of the per-model layout ----
 """
 Depth_anything_v2_vitb Factory
 """
@@ -40,13 +40,13 @@ class Depth_anything_v2_vitbFactory(IDepthEstimationFactory):
         return DepthVisualizer()
 
     def get_model_name(self) -> str:
-        return "depth_anything_v2_vitb"
+        return "depthanythingv2-vitb_224x224"
 
     def get_task_type(self) -> str:
         return "depth_estimation"
 
 
-# ---- carried over verbatim from src/python_example/depth_estimation/depth_anything_v2_vitl/factory/depth_anything_v2_vitl_factory.py ----
+# ---- carried over verbatim from the depthanythingv2-vitl_224x224 factory of the per-model layout ----
 """
 Depth_anything_v2_vitl Factory
 """
@@ -79,13 +79,13 @@ class Depth_anything_v2_vitlFactory(IDepthEstimationFactory):
         return DepthVisualizer()
 
     def get_model_name(self) -> str:
-        return "depth_anything_v2_vitl"
+        return "depthanythingv2-vitl_224x224"
 
     def get_task_type(self) -> str:
         return "depth_estimation"
 
 
-# ---- carried over verbatim from src/python_example/depth_estimation/depth_anything_v2_vits/factory/depth_anything_v2_vits_factory.py ----
+# ---- carried over verbatim from the depthanythingv2-vits_224x224 factory of the per-model layout ----
 """
 Depth_anything_v2_vits Factory
 """
@@ -118,7 +118,7 @@ class Depth_anything_v2_vitsFactory(IDepthEstimationFactory):
         return DepthVisualizer()
 
     def get_model_name(self) -> str:
-        return "depth_anything_v2_vits"
+        return "depthanythingv2-vits_224x224"
 
     def get_task_type(self) -> str:
         return "depth_estimation"

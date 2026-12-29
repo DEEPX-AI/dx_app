@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models ViT-L-14-quickgelu-dfn2b-1
+./setup_sample_models.sh --models clip-img_vit-l14-quickgelu_224x224_dfn2b
 ```
 
 **Python**

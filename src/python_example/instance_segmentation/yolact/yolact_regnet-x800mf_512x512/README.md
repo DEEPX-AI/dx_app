@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models yolact_regnetx_800mf
+./setup_sample_models.sh --models yolact_regnet-x800mf_512x512
 ```
 
 **Python**

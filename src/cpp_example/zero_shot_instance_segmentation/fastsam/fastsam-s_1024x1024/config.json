@@ -12,12 +12,20 @@
   "zoo_canonical": true,
   "published": true,
   "config": {
-    "nms_threshold": 0.45,
-    "score_threshold": 0.7
+    "nms_threshold": 0.9,
+    "score_threshold": 0.4,
+    "fastsam_mask_refinement": true,
+    "class_names": [
+      "segment"
+    ]
   },
   "registry_config": {
     "score_threshold": 0.4,
-    "nms_threshold": 0.45
+    "nms_threshold": 0.9,
+    "fastsam_mask_refinement": true,
+    "class_names": [
+      "segment"
+    ]
   },
   "cli": {
     "include_kitti_paths": false,
@@ -51,9 +59,7 @@
     ],
     "class": "YOLOv8InstanceSegPostprocessor",
     "config_overrides": {
-      "nms_threshold": 0.65,
-      "num_classes": 1,
-      "score_threshold": 0.5
+      "num_classes": 1
     },
     "kwargs": {}
   },
@@ -65,7 +71,8 @@
       "labels": [
         "segment"
       ],
-      "show_boxes": false
+      "show_boxes": false,
+      "mask_area_order": true
     }
   }
 }

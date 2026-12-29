@@ -18,6 +18,7 @@ import cv2
 from typing import List
 
 from ..base import IPostprocessor, DetectionResult, PreprocessContext
+from ..utility.labels import name_for
 
 
 class CenterNetPostprocessor(IPostprocessor):
@@ -141,15 +142,15 @@ class CenterNetPostprocessor(IPostprocessor):
 
         results = []
         for idx in keep:
-            bx1 = np.clip((x1[idx] - pad_x) / gain, 0, ctx.original_width - 1)
-            by1 = np.clip((y1[idx] - pad_y) / gain, 0, ctx.original_height - 1)
-            bx2 = np.clip((x2[idx] - pad_x) / gain, 0, ctx.original_width - 1)
-            by2 = np.clip((y2[idx] - pad_y) / gain, 0, ctx.original_height - 1)
+            bx1 = np.clip((x1[idx] - pad_x) / gain, 0, ctx.original_width)
+            by1 = np.clip((y1[idx] - pad_y) / gain, 0, ctx.original_height)
+            bx2 = np.clip((x2[idx] - pad_x) / gain, 0, ctx.original_width)
+            by2 = np.clip((y2[idx] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(bx1), float(by1), float(bx2), float(by2)],
                 confidence=float(top_scores[idx]),
-                class_id=int(class_ids[idx]),
+                class_id=int(class_ids[idx]), class_name=name_for(self, int(class_ids[idx])),
             ))
 
         return results

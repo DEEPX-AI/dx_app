@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models EfficientNetV2S
+./setup_sample_models.sh --models efficientnetv2-s_384x384
 ```
 
 **Python**

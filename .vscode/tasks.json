@@ -2002,13 +2002,13 @@
       ]
     },
     {
-      "label": "build: nanodet-plus-1.5x_224x224_sync",
+      "label": "build: nanodet-plus-1.5x_416x416_sync",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target nanodet-plus-1.5x_224x224_sync"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target nanodet-plus-1.5x_416x416_sync"
         ]
       },
       "group": "build",
@@ -2017,13 +2017,13 @@
       ]
     },
     {
-      "label": "build: nanodet-plus-1.5x_224x224_async",
+      "label": "build: nanodet-plus-1.5x_416x416_async",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target nanodet-plus-1.5x_224x224_async"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target nanodet-plus-1.5x_416x416_async"
         ]
       },
       "group": "build",
@@ -2752,13 +2752,13 @@
       ]
     },
     {
-      "label": "build: dark-hrnet-w32_256x192_sync",
+      "label": "build: dark-hrnet-w32_192x256_sync",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target dark-hrnet-w32_256x192_sync"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target dark-hrnet-w32_192x256_sync"
         ]
       },
       "group": "build",
@@ -2767,13 +2767,13 @@
       ]
     },
     {
-      "label": "build: dark-hrnet-w32_256x192_async",
+      "label": "build: dark-hrnet-w32_192x256_async",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target dark-hrnet-w32_256x192_async"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target dark-hrnet-w32_192x256_async"
         ]
       },
       "group": "build",
@@ -3142,13 +3142,13 @@
       ]
     },
     {
-      "label": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync",
+      "label": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target pp-liteseg-stdc1-camvid-10k_960x720_sync"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target pp-liteseg-stdc1-camvid-10k_720x960_sync"
         ]
       },
       "group": "build",
@@ -3157,13 +3157,13 @@
       ]
     },
     {
-      "label": "build: pp-liteseg-stdc1-camvid-10k_960x720_async",
+      "label": "build: pp-liteseg-stdc1-camvid-10k_720x960_async",
       "type": "shell",
       "linux": {
         "command": "bash",
         "args": [
           "-c",
-          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target pp-liteseg-stdc1-camvid-10k_960x720_async"
+          "source venv/bin/activate 2>/dev/null || true && ./build.sh --type debug --target pp-liteseg-stdc1-camvid-10k_720x960_async"
         ]
       },
       "group": "build",
@@ -3576,8 +3576,8 @@
         "damoyolo-l_640x640_async",
         "efficientdet-d1_640x640_sync",
         "efficientdet-d1_640x640_async",
-        "nanodet-plus-1.5x_224x224_sync",
-        "nanodet-plus-1.5x_224x224_async",
+        "nanodet-plus-1.5x_416x416_sync",
+        "nanodet-plus-1.5x_416x416_async",
         "pp-shituv1-mainbody-detection_640x640_sync",
         "pp-shituv1-mainbody-detection_640x640_async",
         "rtdetr-hgnetv2-h-6x_640x640_sync",
@@ -3626,8 +3626,8 @@
         "repvgg-a0-reid_256x128_async",
         "centerpose-fpn_regnet-x1.6gf_512x512_sync",
         "centerpose-fpn_regnet-x1.6gf_512x512_async",
-        "dark-hrnet-w32_256x192_sync",
-        "dark-hrnet-w32_256x192_async",
+        "dark-hrnet-w32_192x256_sync",
+        "dark-hrnet-w32_192x256_async",
         "vitpose-s_256x192_sync",
         "vitpose-s_256x192_async",
         "yolo11-l-pose_640x640_sync",
@@ -3652,8 +3652,8 @@
         "fcn8_resnet18_1024x1920_async",
         "pidnet-s_1024x2048_sync",
         "pidnet-s_1024x2048_async",
-        "pp-liteseg-stdc1-camvid-10k_960x720_sync",
-        "pp-liteseg-stdc1-camvid-10k_960x720_async",
+        "pp-liteseg-stdc1-camvid-10k_720x960_sync",
+        "pp-liteseg-stdc1-camvid-10k_720x960_async",
         "segformer_mit-b0_512x1024_sync",
         "segformer_mit-b0_512x1024_async",
         "stdc1-seg50_512x1024_sync",

@@ -26,7 +26,7 @@ from common.runner.entry import install_import_paths, run_entry
 
 install_import_paths(_script)
 
-from common.utility import convert_cpp_restoration
+from common.utility import convert_cpp_dncnn
 from factory import DncnnFactory
 from common.runner import SyncRunner
 
@@ -44,7 +44,7 @@ def on_engine_init(runner):
 
     runner._cpp_postprocessor = DnCNNPostProcess(
         runner.input_width, runner.input_height)
-    runner._cpp_convert_fn = convert_cpp_restoration
+    runner._cpp_convert_fn = convert_cpp_dncnn
 
 
 def main():

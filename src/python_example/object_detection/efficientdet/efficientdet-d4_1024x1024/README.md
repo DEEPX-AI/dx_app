@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models EfficientDetD4
+./setup_sample_models.sh --models efficientdet-d4_1024x1024
 ```
 
 **Python**

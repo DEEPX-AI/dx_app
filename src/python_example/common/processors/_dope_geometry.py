@@ -1,74 +1,107 @@
-"""Shared geometry helpers for the DOPE 6DoF demo.
+"""DOPE cuboid geometry and explicit camera calibration (centimeters)."""
 
-Single source of truth for the 3D cuboid model, the (demo) pinhole camera
-matrix, and the PnP solve, so the postprocessor (which fills ``DopeResult.pose``)
-and the visualizer (which draws the cuboid) always agree on the same pose.
-
-NOTE (demo-only): the camera matrix here is a *guess* (focal = image width,
-principal point = image center). For a metrically accurate pose you must supply
-a real calibrated intrinsic via ``focal_length`` in config.json. See the example
-README for tuning parameters.
-"""
-
+import json
+import os
 import numpy as np
 
-# Hope-Ketchup default object size [width, height, depth] in cm
-# (from DOPE config_pose.yaml).
 KETCHUP_SIZE_CM = (14.860799789428711, 4.3368000984191895, 6.4513998031616211)
 
 
-def build_cuboid_3d(size_cm=KETCHUP_SIZE_CM) -> np.ndarray:
-    """Return (9, 3) cuboid vertices in the OpenCV frame (X right, Y down, Z fwd).
-
-    Vertex order matches the DOPE belief-map channel order:
-      0 FrontTopRight 1 FrontTopLeft  2 FrontBottomLeft 3 FrontBottomRight
-      4 RearTopRight  5 RearTopLeft   6 RearBottomLeft  7 RearBottomRight
-      8 Center
-    """
-    w, h, d = size_cm[0] / 2.0, size_cm[1] / 2.0, size_cm[2] / 2.0
-    return np.array([
-        [ w, -h,  d],   # 0: FrontTopRight
-        [-w, -h,  d],   # 1: FrontTopLeft
-        [-w,  h,  d],   # 2: FrontBottomLeft
-        [ w,  h,  d],   # 3: FrontBottomRight
-        [ w, -h, -d],   # 4: RearTopRight
-        [-w, -h, -d],   # 5: RearTopLeft
-        [-w,  h, -d],   # 6: RearBottomLeft
-        [ w,  h, -d],   # 7: RearBottomRight
-        [ 0,  0,  0],   # 8: Center
-    ], dtype=np.float64)
+def build_cuboid_3d(size_cm=KETCHUP_SIZE_CM):
+    w, h, d = np.asarray(size_cm, dtype=np.float64) / 2
+    return np.array(
+        [
+            [w, -h, d],
+            [-w, -h, d],
+            [-w, h, d],
+            [w, h, d],
+            [w, -h, -d],
+            [-w, -h, -d],
+            [-w, h, -d],
+            [w, h, -d],
+            [0, 0, 0],
+        ],
+        dtype=np.float64,
+    )
 
 
-def build_camera_matrix(img_w: int, img_h: int, focal=None) -> np.ndarray:
-    """Demo pinhole intrinsic. ``focal`` defaults to the image width (px)."""
-    f = float(focal) if focal else float(img_w)
-    return np.array([
-        [f, 0, img_w / 2.0],
-        [0, f, img_h / 2.0],
-        [0, 0, 1.0],
-    ], dtype=np.float64)
+def build_camera_matrix(img_w, img_h, focal=None):
+    """Approximate camera, never used as metric calibration implicitly."""
+    f = float(focal or img_w)
+    return np.array(
+        [[f, 0, img_w / 2], [0, f, img_h / 2], [0, 0, 1.0]], dtype=np.float64
+    )
 
 
-def solve_pose(keypoints_px: np.ndarray, obj_3d: np.ndarray,
-               K: np.ndarray, dist: np.ndarray = None):
-    """Solve 6DoF pose from 2D-3D vertex correspondences.
+def load_camera(img_w, img_h, config=None):
+    """Read camera_matrix config or DOPE_CAMERA_CONFIG JSON (also HOPE metadata)."""
+    if not np.isfinite([img_w, img_h]).all() or img_w <= 0 or img_h <= 0:
+        raise ValueError("DOPE image dimensions must be finite and positive")
+    cfg = dict(config or {})
+    path = cfg.get("camera_config") or os.environ.get("DOPE_CAMERA_CONFIG")
+    if path:
+        with open(path, encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    cfg = cfg.get("camera", cfg)
+    matrix = cfg.get("camera_matrix", cfg.get("intrinsics"))
+    if matrix is None:
+        if path:
+            raise ValueError(
+                "DOPE calibration file has no camera_matrix or camera.intrinsics"
+            )
+        return None, None, "unavailable_no_calibration"
+    K = np.asarray(matrix, dtype=np.float64)
+    dist = np.asarray(
+        cfg.get("distortion", cfg.get("dist_coeffs", [0, 0, 0, 0])), dtype=np.float64
+    ).reshape(-1, 1)
+    if (
+        K.shape != (3, 3)
+        or not np.isfinite(K).all()
+        or K[0, 0] <= 0
+        or K[1, 1] <= 0
+        or np.max(np.abs(K[2] - [0, 0, 1])) > 1e-9
+        or len(dist) not in (4, 5, 8, 12, 14)
+        or not np.isfinite(dist).all()
+    ):
+        raise ValueError(
+            "DOPE requires finite calibrated 3x3 K and OpenCV distortion coefficients"
+        )
+    rw = float(cfg.get("width", img_w))
+    rh = float(cfg.get("height", img_h))
+    if not np.isfinite([rw, rh]).all() or rw <= 0 or rh <= 0:
+        raise ValueError("DOPE camera reference dimensions must be positive")
+    K = K.copy()
+    K[0, :] *= img_w / rw
+    K[1, :] *= img_h / rh
+    return K, dist, "calibrated"
 
-    keypoints_px : (N, 2) image-space keypoints (vertex order = obj_3d order)
-    Returns ``{'R': (3,3), 't': (3,), 'rvec': (3,1), 'tvec': (3,1)}`` or None
-    when there are fewer than 4 points or solvePnP fails.
-    """
-    import cv2  # lazy: keeps `import common.processors` cv2-free until used
-    if dist is None:
-        dist = np.zeros((4, 1), dtype=np.float64)
 
-    pts_2d = np.asarray(keypoints_px, dtype=np.float64)
-    pts_3d = np.asarray(obj_3d, dtype=np.float64)
-    if pts_2d.shape[0] < 4 or pts_2d.shape[0] != pts_3d.shape[0]:
+def solve_pose(keypoints_px, obj_3d, K, dist=None):
+    import cv2
+
+    if K is None:
         return None
-
-    ok, rvec, tvec = cv2.solvePnP(pts_3d, pts_2d, K, dist,
-                                  flags=cv2.SOLVEPNP_EPNP)
-    if not ok:
+    p = np.asarray(keypoints_px, dtype=np.float64)
+    q = np.asarray(obj_3d, dtype=np.float64)
+    if len(p) < 4 or len(p) != len(q) or not np.isfinite(p).all():
         return None
-    R, _ = cv2.Rodrigues(rvec)
-    return {"R": R, "t": tvec.reshape(3), "rvec": rvec, "tvec": tvec}
+    dist = np.zeros((4, 1)) if dist is None else dist
+    ok, r, t = cv2.solvePnP(q, p, K, dist, flags=cv2.SOLVEPNP_EPNP)
+    if not ok or not np.isfinite(t).all() or t[2, 0] <= 0:
+        return None
+    R = cv2.Rodrigues(r)[0]
+    if np.any((q @ R.T + t.reshape(3))[:, 2] <= 0):
+        return None
+    return dict(R=R, t=t.reshape(3), rvec=r, tvec=t)
+
+
+def validate_dope_config(config):
+    size = np.asarray(config.get("object_size_cm", KETCHUP_SIZE_CM), dtype=np.float64)
+    if size.shape != (3,) or not np.allclose(size, KETCHUP_SIZE_CM, rtol=0, atol=1e-6):
+        raise ValueError(
+            "This DOPE model supports only the fixed HOPE Ketchup cuboid dimensions"
+        )
+    if config.get("focal_length") is not None:
+        raise ValueError(
+            "DOPE requires a full calibrated camera matrix; focal_length alone is unsupported"
+        )

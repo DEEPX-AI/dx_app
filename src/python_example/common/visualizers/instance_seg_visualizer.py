@@ -37,17 +37,21 @@ class InstanceSegVisualizer(IVisualizer):
         enable_tracking: when True (default) color is bound to a per-object
             ``track_id`` from an IoU tracker so colors stay stable across
             frames; when False, color falls back to detection index.
+        mask_area_order: paint by descending foreground pixel count, using the
+            full mask so small segments remain visible (FastSAM).
         iou_threshold / max_age: IoU tracker tuning (see IoUTracker).
     """
 
     def __init__(self, label_set: str = 'coco80', labels: List[str] = None,
                  show_boxes: bool = True, enable_tracking: bool = True,
-                 iou_threshold: float = 0.3, max_age: int = 30):
+                 iou_threshold: float = 0.3, max_age: int = 30,
+                 mask_area_order: bool = False):
         self.label_set = label_set
         self.labels = labels if labels is not None else self._load_labels(label_set)
         self.color_palette = INSTANCE_COLORS
         self.show_boxes = show_boxes
         self.enable_tracking = enable_tracking
+        self.mask_area_order = mask_area_order
         self.tracker = IoUTracker(iou_threshold=iou_threshold,
                                   max_age=max_age) if enable_tracking else None
 
@@ -100,7 +104,12 @@ class InstanceSegVisualizer(IVisualizer):
         # For class-agnostic models (1 class), sort by area descending so large
         # segments are drawn first and smaller ones overlay on top — cleaner look.
         draw_order = list(range(len(results)))
-        if len(self.labels) == 1 and len(results) > 1:
+        if self.mask_area_order:
+            # Stable sort retains input order for equal areas and leaves color
+            # assignment tied to the original detection index or track id.
+            draw_order.sort(key=lambda i: -np.count_nonzero(
+                results[i].mask > 0) if getattr(results[i], 'mask', None) is not None else 0)
+        elif len(self.labels) == 1 and len(results) > 1:
             draw_order.sort(key=lambda i: -((
                 results[i].box[2] - results[i].box[0]) * (
                 results[i].box[3] - results[i].box[1])))
@@ -119,12 +128,15 @@ class InstanceSegVisualizer(IVisualizer):
             if hasattr(r, 'mask') and r.mask is not None and r.mask.size > 0:
                 mask = r.mask
                 if mask.shape[:2] == image.shape[:2]:
-                    m = 2
-                    rx1, ry1 = max(0, x1 - m), max(0, y1 - m)
-                    rx2, ry2 = min(img_w, x2 + m), min(img_h, y2 + m)
-                    if rx2 > rx1 and ry2 > ry1:
-                        roi = mask[ry1:ry2, rx1:rx2]
-                        overlay[ry1:ry2, rx1:rx2][roi > 0] = color
+                    if self.mask_area_order:
+                        overlay[mask > 0] = color
+                    else:
+                        m = 2
+                        rx1, ry1 = max(0, x1 - m), max(0, y1 - m)
+                        rx2, ry2 = min(img_w, x2 + m), min(img_h, y2 + m)
+                        if rx2 > rx1 and ry2 > ry1:
+                            roi = mask[ry1:ry2, rx1:rx2]
+                            overlay[ry1:ry2, rx1:rx2][roi > 0] = color
 
             # Draw bounding box and label (skip for mask-only mode)
             if self.show_boxes:

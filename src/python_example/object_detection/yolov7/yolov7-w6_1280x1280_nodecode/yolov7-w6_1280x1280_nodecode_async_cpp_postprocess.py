@@ -54,6 +54,9 @@ def on_engine_init(runner):
     post.set_anchors({int(s): [(int(a[0]), int(a[1])) for a in al]
                       for s, al in YOLOV7_W6_ANCHORS.items()})
     runner._cpp_postprocessor = post
+    from common.runner.binding_config import configure_yolo_binding
+    configure_yolo_binding(runner._cpp_postprocessor, runner.factory,
+                           runner.input_width, runner.input_height)
     runner._cpp_convert_fn = convert_cpp_detections
 
 

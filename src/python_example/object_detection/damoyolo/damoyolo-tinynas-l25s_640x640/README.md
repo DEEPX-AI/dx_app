@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DamoYolo_tinynasL25_S
+./setup_sample_models.sh --models damoyolo-tinynas-l25s_640x640
 ```
 
 **Python**

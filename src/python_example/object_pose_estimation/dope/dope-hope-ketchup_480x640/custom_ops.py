@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/object_pose_estimation/dope_hope_ketchup/factory/dope_hope_ketchup_factory.py ----
+# ---- carried over verbatim from the dope-hope-ketchup_480x640 factory of the per-model layout ----
 """
 DOPE Object Pose Estimation Factory (Hope-Ketchup)
 """
@@ -39,7 +39,7 @@ class Dope_hope_ketchupFactory(_FactoryConfigMixin):
         )
 
     def get_model_name(self) -> str:
-        return "dope_hope_ketchup"
+        return "dope-hope-ketchup_480x640"
 
     def get_task_type(self) -> str:
         return "object_pose_estimation"

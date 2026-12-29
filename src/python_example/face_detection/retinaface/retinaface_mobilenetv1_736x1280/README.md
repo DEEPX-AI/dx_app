@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models retinaface_mobilenet_v1_736x1280-1
+./setup_sample_models.sh --models retinaface_mobilenetv1_736x1280
 ```
 
 **Python**

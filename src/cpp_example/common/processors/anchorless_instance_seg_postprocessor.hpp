@@ -91,7 +91,7 @@ class YOLOv8SegPostProcess {
     std::vector<YOLOv8SegResult> decoding_cpu_outputs(const dxrt::TensorPtrs& outputs) const;
     std::vector<YOLOv8SegResult> decoding_post_nms_outputs(const dxrt::TensorPtrs& outputs) const;
     std::vector<YOLOv8SegResult> decoding_npu_outputs(const dxrt::TensorPtrs& outputs) const;
-    std::vector<YOLOv8SegResult> apply_nms(const std::vector<YOLOv8SegResult>& detections) const;
+    std::vector<YOLOv8SegResult> apply_nms(const std::vector<YOLOv8SegResult>& detections, bool stable_ties = false) const;
     void decoding_mask_cpu_outputs(const dxrt::TensorPtrs& outputs,
                                    std::vector<YOLOv8SegResult>& detections);
 
@@ -164,7 +164,7 @@ class YOLOv8SegPostProcess {
      * @note Used by the ROI-mask postprocessor path to avoid allocating a
      *       full-frame float mask per instance (peak-memory hotspot).
      */
-    std::vector<YOLOv8SegResult> decode_detections(const dxrt::TensorPtrs& aligned_outputs) const;
+    std::vector<YOLOv8SegResult> decode_detections(const dxrt::TensorPtrs& aligned_outputs, bool stable_ties = false) const;
 
     /**
      * @brief Align tensor data for processing
@@ -273,7 +273,7 @@ inline YOLOv8SegPostProcess::YOLOv8SegPostProcess() {
 
 // Decode detections only (no mask materialisation)
 inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decode_detections(
-    const dxrt::TensorPtrs& aligned_outputs) const {
+    const dxrt::TensorPtrs& aligned_outputs, bool stable_ties) const {
     if (aligned_outputs.empty()) {
         std::ostringstream msg;
         msg << "[DXAPP] [ERROR] YOLOv8SegPostProcess::decode_detections - Aligned outputs are empty.\n"
@@ -296,7 +296,7 @@ inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decode_detections(
         detections = decoding_post_nms_outputs(aligned_outputs);
     } else {
         detections = decoding_cpu_outputs(aligned_outputs);
-        detections = apply_nms(detections);
+        detections = apply_nms(detections, stable_ties);
     }
     return detections;
 }
@@ -386,7 +386,7 @@ inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decoding_cpu_outputs(
         YOLOv8SegResult result;
         result.confidence = max_scores[i];
         result.class_id = best_classes[i];
-        result.class_name = (num_classes_ == 1)
+        result.class_name = (num_classes_ == 1 && class_names_.empty())
             ? "object"
             : dxapp::common::resolve_class_name(result.class_id, class_names_);
         result.box.resize(4);
@@ -410,8 +410,8 @@ inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decoding_cpu_outputs(
 
 // Apply Non-Maximum Suppression - delegates to shared utility
 inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::apply_nms(
-    const std::vector<YOLOv8SegResult>& detections) const {
-    return postprocess_utils::apply_nms(detections, nms_threshold_);
+    const std::vector<YOLOv8SegResult>& detections, bool stable_ties) const {
+    return postprocess_utils::apply_nms(detections, nms_threshold_, stable_ties);
 }
 
 /**
@@ -439,7 +439,7 @@ inline std::vector<YOLOv8SegResult> YOLOv8SegPostProcess::decoding_post_nms_outp
         YOLOv8SegResult result;
         result.confidence = score;
         result.class_id = class_id;
-        result.class_name = (num_classes_ == 1)
+        result.class_name = (num_classes_ == 1 && class_names_.empty())
             ? "object"
             : dxapp::common::resolve_class_name(class_id, class_names_);
         result.box = {x1, y1, x2, y2};

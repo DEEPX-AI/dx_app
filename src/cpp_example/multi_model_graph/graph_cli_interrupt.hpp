@@ -10,8 +10,8 @@
  * rule as run_dir.hpp's signalHandler. See
  * common/utility/signal_escalation.hpp.
  *
- * Header-only and dependency-free so common_unit_test can exercise the
- * very handler the CLI installs without linking the CLI.
+ * Header-only and dependency-free, so the handler the CLI installs can be
+ * used without linking the CLI.
  */
 #ifndef DXAPP_MULTI_MODEL_GRAPH_GRAPH_CLI_INTERRUPT_HPP
 #define DXAPP_MULTI_MODEL_GRAPH_GRAPH_CLI_INTERRUPT_HPP

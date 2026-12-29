@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models yolov6n_0.2.1_nms_core
+./setup_sample_models.sh --models yolov6-n_640x640_nmscore
 ```
 
 **C++**

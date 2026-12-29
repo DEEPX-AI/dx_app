@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models SSDMV1
+./setup_sample_models.sh --models ssd-mobilenetv1_300x300
 ```
 
 **Python**
@@ -92,3 +92,5 @@ Compile it yourself: DX-COM in dx-compiler, or DX AI Studio → Compiler.
 ---
 
 <sub>Generated from the DX Model Zoo publish table (as of 2026-10-13). Open this model in DX AI Studio → Model Zoo for live inference and the model graph.</sub>
+
+> **WARNING — COCO output labels:** SSD output labels are mapped from VOC-20 to COCO-80 contiguous IDs (0-79), not COCO category IDs. The model still detects only the 20 VOC classes. The reference dataset remains VOC2007; boxes, scores and model weights are unchanged.

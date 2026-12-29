@@ -62,7 +62,8 @@ public:
         }
         // Apply default sample image if no input specified
         if (args.imageFilePath.empty() && args.videoFile.empty() && args.cameraIndex < 0 && args.rtspUrl.empty()) {
-            args.imageFilePath = dxapp::getDefaultSampleImage(factory_->getTaskType());
+            args.imageFilePath = dxapp::getDefaultSampleImage(factory_->getTaskType(),
+                                                              factory_->getModelName());
             std::cout << "[DXAPP] [INFO] No input specified. Using default sample: " << args.imageFilePath << std::endl;
         }
         dxapp::resolveAndValidateModel(args.modelPath, argv[0]);
@@ -80,6 +81,7 @@ public:
         }
 
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -166,7 +168,7 @@ public:
             }
             std::cout << std::endl;
 
-            if (args.saveMode) {
+            if (args.saveMode || args.dumpTensors) {  // --dump-tensors needs the run directory too
                 std::string run_name;
                 if (args.cameraIndex >= 0) run_name = "camera" + std::to_string(args.cameraIndex);
                 else if (!args.rtspUrl.empty()) run_name = "rtsp";
@@ -178,11 +180,11 @@ public:
                 fs::create_directories(run_dir);
                 writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
 
-                writer = initVideoWriter(
+                if (args.saveMode) writer = initVideoWriter(
                     run_dir, fps > 0 ? fps : 30.0,
                     cv::Size(SHOW_WINDOW_SIZE_W, SHOW_WINDOW_SIZE_H),
                     video_save_path);
-                if (!writer.isOpened()) {
+                if (args.saveMode && !writer.isOpened()) {
                     std::cerr << "[DXAPP] [ERROR] Failed to open video writer." << std::endl;
                     return -1;
                 }
@@ -197,7 +199,7 @@ public:
         cv::Mat display_image;
 
         // Image mode: create run_dir when saving
-        if (is_image && args.saveMode) {
+        if (is_image && (args.saveMode || args.dumpTensors)) {
             std::string run_kind = fs::is_directory(args.imageFilePath) ? "image-dir" : "image";
             std::string run_name = fs::path(args.imageFilePath).filename().string();
             std::string input_src = buildInputSourceString(
@@ -312,6 +314,8 @@ private:
              cxxopts::value<std::string>(args.configPath))
             ("show-log", "Enable verbose log output (default: quiet)",
              cxxopts::value<bool>(args.verbose)->default_value("false"))
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
 
         auto cmd = options.parse(argc, argv);
@@ -534,7 +538,7 @@ private:
         for (int i = 0; i < loopTest; ++i) {
             std::string currentImagePath = imageFiles[i % imageFiles.size()];
             std::string saveImagePath;
-            if (!runDir.empty() && (saveMode || dumpEnabled)) {
+            if (!runDir.empty() && saveMode) {
                 saveImagePath = dxapp::buildPerImageSavePath(runDir, factory_->getModelName() + "_sync", currentImagePath, i);
             }
             auto tr0 = std::chrono::high_resolution_clock::now();

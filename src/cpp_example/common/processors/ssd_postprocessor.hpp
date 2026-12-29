@@ -18,6 +18,8 @@
 #include <numeric>
 #include <vector>
 
+#include <iostream>
+
 namespace dxapp {
 
 class SSDPostprocessor : public IPostprocessor<DetectionResult> {
@@ -32,7 +34,11 @@ public:
         : input_width_(input_width), input_height_(input_height),
           conf_threshold_(conf_threshold), nms_threshold_(nms_threshold),
           num_classes_(num_classes), has_background_(has_background),
-          label_set_(label_set), class_names_(class_names) {}
+          label_set_(label_set), class_names_(class_names) {
+        if (label_set_ == "voc_to_coco" && class_names_.empty()) {
+            std::cerr << "[DXAPP] [WARNING] SSD output labels are mapped from VOC-20 to COCO-80 contiguous IDs (0-79), not COCO category IDs. The model still detects only the 20 VOC classes.\n";
+        }
+    }
 
     std::vector<DetectionResult> process(const dxrt::TensorPtrs& outputs,
                                          const PreprocessContext& ctx) override {
@@ -158,7 +164,7 @@ public:
             float y2 = decoded[idx][3];
 
             // Scale to original image (SSD uses simple resize, no letterbox)
-            if (ctx.pad_x == 0 && ctx.pad_y == 0) {
+            if (ctx.pad_x == 0 && ctx.pad_y == 0 && !ctx.pad_edge) {
                 float sx = static_cast<float>(ctx.original_width) / input_width_;
                 float sy = static_cast<float>(ctx.original_height) / input_height_;
                 x1 = std::max(0.0f, std::min(x1 * sx, static_cast<float>(ctx.original_width)));
@@ -180,7 +186,15 @@ public:
             if (!class_names_.empty()) {
                 det.class_name = dxapp::common::resolve_class_name(det.class_id, class_names_);
             } else if (inferred_num_classes == 20) {
-                det.class_name = dxapp::common::get_voc_class_name(det.class_id);
+                if (label_set_ == "voc_to_coco") {
+                    static const int voc_to_coco[] = {
+                        4, 1, 14, 8, 39, 5, 2, 15, 56, 19,
+                        60, 16, 17, 3, 0, 58, 18, 57, 6, 62};
+                    det.class_id = voc_to_coco[det.class_id];
+                    det.class_name = dxapp::common::get_coco_class_name(det.class_id);
+                } else {
+                    det.class_name = dxapp::common::get_voc_class_name(det.class_id);
+                }
             } else {
                 det.class_name = dxapp::common::get_coco_class_name(det.class_id);
             }

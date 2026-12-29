@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models RepGhost_2_0x-1
+./setup_sample_models.sh --models repghost-2.0x_224x224
 ```
 
 **Python**

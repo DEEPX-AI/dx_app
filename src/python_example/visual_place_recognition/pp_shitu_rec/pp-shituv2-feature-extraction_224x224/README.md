@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models pp_shituv2_feature_extraction_224x224
+./setup_sample_models.sh --models pp-shituv2-feature-extraction_224x224
 ```
 
 **Python**

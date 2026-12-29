@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models pphgnetv2_b5_224x224
+./setup_sample_models.sh --models pphgnetv2-b5_224x224
 ```
 
 **Python**

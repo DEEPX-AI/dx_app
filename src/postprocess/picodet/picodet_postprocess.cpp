@@ -33,19 +33,11 @@ const float* float_data(const dxrt::TensorPtr& tensor, const dxrt::TensorPtrs& a
     return static_cast<const float*>(tensor->data());
 }
 
-// IoU of the two boxes clipped to the input frame: the Python postprocessor
-// runs its NMS on boxes already clipped to the image, and the input frame is
-// the closest stand-in for it that needs no preprocessing context.
-float clipped_iou(const PicoDetResult& a, const PicoDetResult& b, float max_x, float max_y) {
-    auto clip = [&](const std::vector<float>& box, float* out) {
-        out[0] = std::min(std::max(box[0], 0.0f), max_x);
-        out[1] = std::min(std::max(box[1], 0.0f), max_y);
-        out[2] = std::min(std::max(box[2], 0.0f), max_x);
-        out[3] = std::min(std::max(box[3], 0.0f), max_y);
-    };
-    float p[4], q[4];
-    clip(a.box, p);
-    clip(b.box, q);
+// Use raw model-coordinate boxes, matching the Python and C++ host paths.
+// Clipping here would change IoU and could suppress distinct border detections.
+float model_iou(const PicoDetResult& a, const PicoDetResult& b) {
+    const auto& p = a.box;
+    const auto& q = b.box;
     const float area_a = std::max(p[2] - p[0], 0.0f) * std::max(p[3] - p[1], 0.0f);
     const float area_b = std::max(q[2] - q[0], 0.0f) * std::max(q[3] - q[1], 0.0f);
     const float inter = std::max(std::min(p[2], q[2]) - std::max(p[0], q[0]), 0.0f) *
@@ -146,13 +138,11 @@ std::vector<PicoDetResult> PicoDetPostProcess::postprocess(const dxrt::TensorPtr
                      });
     if (nms_threshold_ >= 1.0f) return all;
 
-    const float max_x = static_cast<float>(input_width_ - 1);
-    const float max_y = static_cast<float>(input_height_ - 1);
     std::vector<PicoDetResult> kept;
     for (auto& r : all) {
         bool suppressed = false;
         for (const auto& k : kept) {
-            if (clipped_iou(r, k, max_x, max_y) >= nms_threshold_) {
+            if (model_iou(r, k) >= nms_threshold_) {
                 suppressed = true;
                 break;
             }

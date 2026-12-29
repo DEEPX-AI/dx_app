@@ -58,7 +58,13 @@ class CLIPZeroShotPostprocessor(IPostprocessor):
                 f"    python scripts/build_clip_prompt_bank.py --variant <dxnn-stem>"
             )
         raw = json.loads(path.read_text(encoding="utf-8"))
-        vectors = np.asarray(raw["embeddings"], dtype=np.float32)
+        if "embeddings_f16" in raw:
+            # Compact bank (build_clip_prompt_bank.py --compact): base64 float16.
+            import base64
+            vectors = np.frombuffer(base64.b64decode(raw["embeddings_f16"]), dtype="<f2")
+            vectors = vectors.reshape([int(n) for n in raw["shape"]]).astype(np.float32)
+        else:
+            vectors = np.asarray(raw["embeddings"], dtype=np.float32)
         if vectors.ndim != 2:
             raise ValueError(
                 f"[DXAPP] [ERROR] prompt bank {path} has embeddings of shape "
@@ -95,7 +101,9 @@ class CLIPZeroShotPostprocessor(IPostprocessor):
                 "  Rebuild the bank for THIS model: "
                 "python scripts/build_clip_prompt_bank.py --variant <dxnn-stem>"
             )
-        embedding /= max(float(np.linalg.norm(embedding)), 1e-12)
+        # Not in place: `embedding` is a view of the engine's output buffer, and
+        # --dump-tensors (and anything else after this) must see the raw tensor.
+        embedding = embedding / max(float(np.linalg.norm(embedding)), 1e-12)
 
         logits = self.logit_scale * (vectors @ embedding)
         probs = np.exp(logits - logits.max())

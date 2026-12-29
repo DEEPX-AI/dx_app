@@ -346,26 +346,6 @@ struct ResourceInfo {
         : kind(resource_kind), value(resource_value) {}
 };
 
-/**
- * @brief A second name for a model (R6). The model key is the variant;
- *        find() resolves an alias to the variant's ModelInfo.
- *
- *  - kLegacyName: a registry row's own model_name where it differs from its
- *    variant ("yolov8n" is the old name of "yolov8-n_640x640").
- *  - kAliasOf: a registry row that names another row with alias_of
- *    ("deit_base384_distilled" is an alias of "deit-b_384x384_distilled").
- *    --list-models prints these as rows of their own.
- */
-struct ModelAlias {
-    enum Kind { kLegacyName, kAliasOf };
-    std::string name;
-    std::string variant;
-    Kind kind;
-    ModelAlias() : kind(kLegacyName) {}
-    ModelAlias(const std::string& alias_name, const std::string& alias_variant, Kind alias_kind)
-        : name(alias_name), variant(alias_variant), kind(alias_kind) {}
-};
-
 /// One config key a model reads as text (U-62). Every key a model does not
 /// declare here is read as a number.
 struct ParamInfo {
@@ -399,22 +379,12 @@ struct ModelInfo {
     bool produces_landmarks;
     bool ready;
     std::string not_ready_reason;
-    /// The model zoo's name for this model: what `scripts/download_models.py --models` accepts
-    /// (scripts/modelzoo_manifest.json, joined on the .dxnn filename at build
-    /// time by scripts/gen_model_registry.py). Empty when the manifest has no
-    /// entry for dxnn_file; callers then fall back to model_name.
-    ///
-    /// 119 of the 348 registry names differ from the manifest's own spelling
-    /// (`yolo26l_obb` is `yolo26l-obb` there, `fastsam_s` is `FastSAM-s`).
-    /// scripts/download_models.py matches case-insensitively on the manifest
-    /// name, the .dxnn file name, or a registry model_name - the last through
-    /// aliases it reads from the registry JSON under config/, best effort, so
-    /// only where that file is readable next to the script. The manifest
-    /// name is the one spelling that matches wherever the script runs, so it
-    /// is the one printed. The stable join between the two files is the
-    /// .dxnn filename, the basename of the manifest's own download URL. It is
-    /// compiled in rather than read at run time, so a binary deployed without
-    /// a source tree still prints the right name.
+    /// The name `scripts/download_models.py --models` accepts for this model:
+    /// its variant (scripts/modelzoo_manifest.json "name", joined on the
+    /// .dxnn filename at build time by scripts/gen_model_registry.py). Empty
+    /// when the manifest has no entry for dxnn_file; callers then fall back
+    /// to model_name. It is compiled in rather than read at run time, so a
+    /// binary deployed without a source tree still prints the right name.
     std::string download_name;
     std::vector<PortInfo> ports;   ///< extra outputs; the primary's name is ToString(output_shape)
     std::vector<ParamInfo> text_params;   ///< keys this model reads as text; every other key
@@ -441,9 +411,7 @@ class IModelRegistry {
     /**
      * @brief NULL when the name is not registered.
      *
-     * A name is registered when it is a model's key (its variant) or one of
-     * its aliases (R6); an alias returns the variant's ModelInfo, whose
-     * model_name is the variant, not the name asked for.
+     * A model has one name, its variant.
      *
      * POINTER LIFETIME (NORMATIVE, and the one obligation this interface
      * places on an implementation that is easy to miss and impossible to
@@ -478,10 +446,6 @@ class IModelRegistry {
     /// Every registered model, ready or not, for --list-models and docs.
     /// By value: the caller owns the copy, so no lifetime rule applies.
     virtual std::vector<ModelInfo> list() const = 0;
-
-    /// Every alias find() resolves, in registration order (R6). By value.
-    /// A registry without aliases keeps the default.
-    virtual std::vector<ModelAlias> aliases() const { return std::vector<ModelAlias>(); }
 
     /// Throws std::runtime_error when the model is unknown or not ready,
     /// and ModelContainerError, unchanged, when the .dxnn is a container

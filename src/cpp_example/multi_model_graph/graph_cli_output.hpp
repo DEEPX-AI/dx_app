@@ -3,8 +3,7 @@
  * @brief Where the multi-model-graph CLI sends a rendered frame: --output
  *        (one video, or one image per frame) and --display (a window).
  *
- * The decisions are pure functions so graph_engine_test can pin them; the
- * two sinks are RAII classes. Header-only, like graph_cli_interrupt.hpp.
+ * The decisions are pure functions; the two sinks are RAII classes. Header-only, like graph_cli_interrupt.hpp.
  *
  * Why each rule is what it is:
  *

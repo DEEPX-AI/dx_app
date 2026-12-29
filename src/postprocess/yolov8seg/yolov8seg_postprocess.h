@@ -69,7 +69,8 @@ class YOLOv8SegPostProcess {
     // Model configuration
     int num_classes_{80};  // Number of classes (default: COCO 80)
 
-    bool is_ort_configured_{false};  // Whether ORT inference is configured
+    bool is_ort_configured_{false};
+    bool fastsam_mask_refinement_{false};  // Opt-in, only used by original-mask path.  // Whether ORT inference is configured
 
     // Model-specific configuration parameters - using const where possible
     std::vector<std::string> cpu_output_names_;  // CPU output tensor names
@@ -80,7 +81,7 @@ class YOLOv8SegPostProcess {
     // Private helper methods - const correctness
     std::vector<YOLOv8SegResult> decoding_cpu_outputs(const dxrt::TensorPtrs& outputs) const;
     std::vector<YOLOv8SegResult> decoding_npu_outputs(const dxrt::TensorPtrs& outputs) const;
-    std::vector<YOLOv8SegResult> apply_nms(const std::vector<YOLOv8SegResult>& detections) const;
+    std::vector<YOLOv8SegResult> apply_nms(const std::vector<YOLOv8SegResult>& detections, bool stable_ties = false) const;
     void decoding_mask_cpu_outputs(const dxrt::TensorPtrs& outputs,
                                    std::vector<YOLOv8SegResult>& detections);
 
@@ -132,6 +133,16 @@ class YOLOv8SegPostProcess {
      * @return Vector of processed detection results
      */
     std::vector<YOLOv8SegResult> postprocess(const dxrt::TensorPtrs& outputs);
+    /// Decode directly to original-size binary masks. Boxes remain in model
+    /// input coordinates for the caller's existing once-only box mapping.
+    /// Context is per-call: no mutable frame geometry is shared by async jobs.
+    std::vector<YOLOv8SegResult> postprocess_original_masks(
+        const dxrt::TensorPtrs& outputs, int original_width, int original_height,
+        int pad_x, int pad_y, float scale);
+
+    /// Configure once before processing frames; legacy postprocess is unchanged.
+    void set_fastsam_mask_refinement(bool enabled) { fastsam_mask_refinement_ = enabled; }
+
 
     /**
      * @brief Align tensor data for processing

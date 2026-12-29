@@ -85,7 +85,7 @@ ul.dl .l a{border:1px solid var(--line);border-radius:999px;padding:4px 11px;fon
 <section class=panel><h2>Quick start</h2>
 <p class=sub>Run from the dx_app root after ./install.sh and ./build.sh.</p>
 <div class=cmd><div class=bar><span>Get the model</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre><span class=c># from the dx_app root</span>
-./setup_sample_models.sh --models yolov8-l-seg-1</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/instance_segmentation/yolov8_seg/yolov8-l-seg_640x640/yolov8-l-seg_640x640_sync.py \
+./setup_sample_models.sh --models yolov8-l-seg_640x640</pre></div><div class=cmd><div class=bar><span>Python</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>python src/python_example/instance_segmentation/yolov8_seg/yolov8-l-seg_640x640/yolov8-l-seg_640x640_sync.py \
   --model assets/models/yolov8-l-seg_640x640.dxnn \
   --image sample/img/sample_street.jpg</pre></div><div class=cmd><div class=bar><span>C++</span><button class=copy type=button data-copied="Copied">Copy</button></div><pre>./build.sh --target yolov8-l-seg_640x640_sync   # once
 ./bin/yolov8-l-seg_640x640_sync \

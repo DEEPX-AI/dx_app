@@ -10,7 +10,7 @@
                 "-m",
                 "assets/models/sfa3d_608x608.dxnn",
                 "-i",
-                "sample/kitti/velodyne/000049.bin",
+                "sample/zod/velodyne/018591.bin",
                 "-l",
                 "30"
             ],
@@ -115,7 +115,7 @@
                 "-m",
                 "assets/models/sfa3d_608x608.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -165,7 +165,7 @@
                 "-m",
                 "assets/models/sfa3d_608x608.dxnn",
                 "-i",
-                "sample/kitti/velodyne/000049.bin",
+                "sample/zod/velodyne/018591.bin",
                 "-l",
                 "30"
             ],
@@ -270,7 +270,7 @@
                 "-m",
                 "assets/models/sfa3d_608x608.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -425,7 +425,7 @@
                 "-m",
                 "assets/models/efficientad-m-autoencoder_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -580,7 +580,7 @@
                 "-m",
                 "assets/models/efficientad-m-autoencoder_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -735,7 +735,7 @@
                 "-m",
                 "assets/models/patchcore_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -890,7 +890,7 @@
                 "-m",
                 "assets/models/patchcore_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1045,7 +1045,7 @@
                 "-m",
                 "assets/models/depthanythingv2-vitb_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1200,7 +1200,7 @@
                 "-m",
                 "assets/models/depthanythingv2-vitb_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1355,7 +1355,7 @@
                 "-m",
                 "assets/models/fastdepth_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1510,7 +1510,7 @@
                 "-m",
                 "assets/models/fastdepth_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1665,7 +1665,7 @@
                 "-m",
                 "assets/models/scdepthv3_256x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1820,7 +1820,7 @@
                 "-m",
                 "assets/models/scdepthv3_256x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -1975,7 +1975,7 @@
                 "-m",
                 "assets/models/yolo26-depth-l_768x768.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2130,7 +2130,7 @@
                 "-m",
                 "assets/models/yolo26-depth-l_768x768.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2285,7 +2285,7 @@
                 "-m",
                 "assets/models/faceattr_resnetv1-18_218x178.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2440,7 +2440,7 @@
                 "-m",
                 "assets/models/faceattr_resnetv1-18_218x178.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2595,7 +2595,7 @@
                 "-m",
                 "assets/models/retinaface_mobilenet-0.25_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2750,7 +2750,7 @@
                 "-m",
                 "assets/models/retinaface_mobilenet-0.25_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -2905,7 +2905,7 @@
                 "-m",
                 "assets/models/scrfd-10g_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3060,7 +3060,7 @@
                 "-m",
                 "assets/models/scrfd-10g_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3215,7 +3215,7 @@
                 "-m",
                 "assets/models/ulfgfd-rfb_240x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3370,7 +3370,7 @@
                 "-m",
                 "assets/models/ulfgfd-rfb_240x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3525,7 +3525,7 @@
                 "-m",
                 "assets/models/yolov5-m-face_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3680,7 +3680,7 @@
                 "-m",
                 "assets/models/yolov5-m-face_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3835,7 +3835,7 @@
                 "-m",
                 "assets/models/yolov7-face_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -3990,7 +3990,7 @@
                 "-m",
                 "assets/models/yolov7-face_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4145,7 +4145,7 @@
                 "-m",
                 "assets/models/3ddfa-v2_mobilenet-0.5_120x120.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4300,7 +4300,7 @@
                 "-m",
                 "assets/models/3ddfa-v2_mobilenet-0.5_120x120.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4455,7 +4455,7 @@
                 "-m",
                 "assets/models/arcface_iresnet100_112x112_ms1m.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4610,7 +4610,7 @@
                 "-m",
                 "assets/models/arcface_iresnet100_112x112_ms1m.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4765,7 +4765,7 @@
                 "-m",
                 "assets/models/mediapipe-hand-detector_192x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -4920,7 +4920,7 @@
                 "-m",
                 "assets/models/mediapipe-hand-detector_192x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5075,7 +5075,7 @@
                 "-m",
                 "assets/models/mediapipe-hands-lite_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5230,7 +5230,7 @@
                 "-m",
                 "assets/models/mediapipe-hands-lite_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5385,7 +5385,7 @@
                 "-m",
                 "assets/models/alexnet_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5540,7 +5540,7 @@
                 "-m",
                 "assets/models/alexnet_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5695,7 +5695,7 @@
                 "-m",
                 "assets/models/beit-l-p16_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -5850,7 +5850,7 @@
                 "-m",
                 "assets/models/beit-l-p16_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6005,7 +6005,7 @@
                 "-m",
                 "assets/models/casvit-m_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6160,7 +6160,7 @@
                 "-m",
                 "assets/models/casvit-m_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6315,7 +6315,7 @@
                 "-m",
                 "assets/models/deit-b_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6470,7 +6470,7 @@
                 "-m",
                 "assets/models/deit-b_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6625,7 +6625,7 @@
                 "-m",
                 "assets/models/densenet121_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6780,7 +6780,7 @@
                 "-m",
                 "assets/models/densenet121_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -6935,7 +6935,7 @@
                 "-m",
                 "assets/models/efficientformer-l3_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7090,7 +7090,7 @@
                 "-m",
                 "assets/models/efficientformer-l3_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7245,7 +7245,7 @@
                 "-m",
                 "assets/models/efficientnet-b2_288x288.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7400,7 +7400,7 @@
                 "-m",
                 "assets/models/efficientnet-b2_288x288.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7555,7 +7555,7 @@
                 "-m",
                 "assets/models/fastvit-ma36_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7710,7 +7710,7 @@
                 "-m",
                 "assets/models/fastvit-ma36_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -7865,7 +7865,7 @@
                 "-m",
                 "assets/models/ghostnet_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8020,7 +8020,7 @@
                 "-m",
                 "assets/models/ghostnet_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8175,7 +8175,7 @@
                 "-m",
                 "assets/models/hardnet39ds_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8330,7 +8330,7 @@
                 "-m",
                 "assets/models/hardnet39ds_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8485,7 +8485,7 @@
                 "-m",
                 "assets/models/inceptionv1_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8640,7 +8640,7 @@
                 "-m",
                 "assets/models/inceptionv1_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8795,7 +8795,7 @@
                 "-m",
                 "assets/models/levit-128_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -8950,7 +8950,7 @@
                 "-m",
                 "assets/models/levit-128_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9105,7 +9105,7 @@
                 "-m",
                 "assets/models/mnasnet-0.5_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9260,7 +9260,7 @@
                 "-m",
                 "assets/models/mnasnet-0.5_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9415,7 +9415,7 @@
                 "-m",
                 "assets/models/mobilenetv1_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9570,7 +9570,7 @@
                 "-m",
                 "assets/models/mobilenetv1_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9725,7 +9725,7 @@
                 "-m",
                 "assets/models/pphgnet-base_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -9880,7 +9880,7 @@
                 "-m",
                 "assets/models/pphgnet-base_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10035,7 +10035,7 @@
                 "-m",
                 "assets/models/pphgnetv2-b0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10190,7 +10190,7 @@
                 "-m",
                 "assets/models/pphgnetv2-b0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10345,7 +10345,7 @@
                 "-m",
                 "assets/models/pplcnetv2-base_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10500,7 +10500,7 @@
                 "-m",
                 "assets/models/pplcnetv2-base_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10655,7 +10655,7 @@
                 "-m",
                 "assets/models/regnet-x1.6gf_224x224_v1.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10810,7 +10810,7 @@
                 "-m",
                 "assets/models/regnet-x1.6gf_224x224_v1.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -10965,7 +10965,7 @@
                 "-m",
                 "assets/models/repghost-2.0x_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11120,7 +11120,7 @@
                 "-m",
                 "assets/models/repghost-2.0x_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11275,7 +11275,7 @@
                 "-m",
                 "assets/models/repvgg-a0_320x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11430,7 +11430,7 @@
                 "-m",
                 "assets/models/repvgg-a0_320x320.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11585,7 +11585,7 @@
                 "-m",
                 "assets/models/resmlp24_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11740,7 +11740,7 @@
                 "-m",
                 "assets/models/resmlp24_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -11895,7 +11895,7 @@
                 "-m",
                 "assets/models/resnet101_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12050,7 +12050,7 @@
                 "-m",
                 "assets/models/resnet101_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12205,7 +12205,7 @@
                 "-m",
                 "assets/models/resnext101-32x8d_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12360,7 +12360,7 @@
                 "-m",
                 "assets/models/resnext101-32x8d_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12515,7 +12515,7 @@
                 "-m",
                 "assets/models/shufflenetv1-x1.0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12670,7 +12670,7 @@
                 "-m",
                 "assets/models/shufflenetv1-x1.0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12825,7 +12825,7 @@
                 "-m",
                 "assets/models/shufflenetv2-x0.5_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -12980,7 +12980,7 @@
                 "-m",
                 "assets/models/shufflenetv2-x0.5_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13135,7 +13135,7 @@
                 "-m",
                 "assets/models/squeezenet-1.0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13290,7 +13290,7 @@
                 "-m",
                 "assets/models/squeezenet-1.0_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13445,7 +13445,7 @@
                 "-m",
                 "assets/models/swin-b_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13600,7 +13600,7 @@
                 "-m",
                 "assets/models/swin-b_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13755,7 +13755,7 @@
                 "-m",
                 "assets/models/vgg11-bn_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -13910,7 +13910,7 @@
                 "-m",
                 "assets/models/vgg11-bn_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14065,7 +14065,7 @@
                 "-m",
                 "assets/models/vit-b-p16_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14220,7 +14220,7 @@
                 "-m",
                 "assets/models/vit-b-p16_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14375,7 +14375,7 @@
                 "-m",
                 "assets/models/wide-resnet101-2_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14530,7 +14530,7 @@
                 "-m",
                 "assets/models/wide-resnet101-2_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14685,7 +14685,7 @@
                 "-m",
                 "assets/models/yolo26-cls-l_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14840,7 +14840,7 @@
                 "-m",
                 "assets/models/yolo26-cls-l_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -14995,7 +14995,7 @@
                 "-m",
                 "assets/models/yolov12-cls-l_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15150,7 +15150,7 @@
                 "-m",
                 "assets/models/yolov12-cls-l_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15305,7 +15305,7 @@
                 "-m",
                 "assets/models/dncnn-15_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15460,7 +15460,7 @@
                 "-m",
                 "assets/models/dncnn-15_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15615,7 +15615,7 @@
                 "-m",
                 "assets/models/ppmatting-hrnet-w48-composition_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15770,7 +15770,7 @@
                 "-m",
                 "assets/models/ppmatting-hrnet-w48-composition_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -15925,7 +15925,7 @@
                 "-m",
                 "assets/models/clip-img_resnet50_224x224_openai.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16080,7 +16080,7 @@
                 "-m",
                 "assets/models/clip-img_resnet50_224x224_openai.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16235,7 +16235,7 @@
                 "-m",
                 "assets/models/mask-rtdetr-hgnetv2-h-6x_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16390,7 +16390,7 @@
                 "-m",
                 "assets/models/mask-rtdetr-hgnetv2-h-6x_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16545,7 +16545,7 @@
                 "-m",
                 "assets/models/yolact_regnet-x1.6gf_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16700,7 +16700,7 @@
                 "-m",
                 "assets/models/yolact_regnet-x1.6gf_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -16855,7 +16855,7 @@
                 "-m",
                 "assets/models/yolo11-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17010,7 +17010,7 @@
                 "-m",
                 "assets/models/yolo11-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17165,7 +17165,7 @@
                 "-m",
                 "assets/models/yolo26-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17320,7 +17320,7 @@
                 "-m",
                 "assets/models/yolo26-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17475,7 +17475,7 @@
                 "-m",
                 "assets/models/yolov12-seg-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17630,7 +17630,7 @@
                 "-m",
                 "assets/models/yolov12-seg-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17785,7 +17785,7 @@
                 "-m",
                 "assets/models/yolov5-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -17940,7 +17940,7 @@
                 "-m",
                 "assets/models/yolov5-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18095,7 +18095,7 @@
                 "-m",
                 "assets/models/yolov8-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18250,7 +18250,7 @@
                 "-m",
                 "assets/models/yolov8-l-seg_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18405,7 +18405,7 @@
                 "-m",
                 "assets/models/yolov9-seg-c_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18560,7 +18560,7 @@
                 "-m",
                 "assets/models/yolov9-seg-c_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18715,7 +18715,7 @@
                 "-m",
                 "assets/models/superpoint_480x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -18870,7 +18870,7 @@
                 "-m",
                 "assets/models/superpoint_480x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19025,7 +19025,7 @@
                 "-m",
                 "assets/models/zerodce-pp_400x600.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19180,7 +19180,7 @@
                 "-m",
                 "assets/models/zerodce-pp_400x600.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19335,7 +19335,7 @@
                 "-m",
                 "assets/models/damoyolo-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19490,7 +19490,7 @@
                 "-m",
                 "assets/models/damoyolo-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19645,7 +19645,7 @@
                 "-m",
                 "assets/models/efficientdet-d1_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19800,7 +19800,7 @@
                 "-m",
                 "assets/models/efficientdet-d1_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19844,11 +19844,11 @@
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (Image)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (Image)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-i",
                 "sample/img/sample_street.jpg",
                 "-l",
@@ -19866,16 +19866,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (Image Dir)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (Image Dir)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -19893,16 +19893,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (Video)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (Video)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-v",
                 "assets/videos/snowboard.mp4"
             ],
@@ -19918,16 +19918,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (Video + Save)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (Video + Save)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-v",
                 "assets/videos/snowboard.mp4",
                 "-s"
@@ -19944,18 +19944,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (RTSP)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (RTSP)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -19969,16 +19969,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Sync (Camera)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_sync",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Sync (Camera)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_sync",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-c",
                 "0"
             ],
@@ -19994,16 +19994,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_sync"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (Image)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (Image)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-i",
                 "sample/img/sample_street.jpg",
                 "-l",
@@ -20021,16 +20021,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (Image Dir)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (Image Dir)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -20048,16 +20048,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (Video)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (Video)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-v",
                 "assets/videos/snowboard.mp4"
             ],
@@ -20073,16 +20073,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (Video + Save)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (Video + Save)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-v",
                 "assets/videos/snowboard.mp4",
                 "-s"
@@ -20099,18 +20099,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (RTSP)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (RTSP)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -20124,16 +20124,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: nanodet-plus-1.5x_224x224 Async (Camera)",
-            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_224x224_async",
+            "name": "Demo: nanodet-plus-1.5x_416x416 Async (Camera)",
+            "program": "${workspaceFolder}/bin/nanodet-plus-1.5x_416x416_async",
             "args": [
                 "-m",
-                "assets/models/nanodet-plus-1.5x_224x224.dxnn",
+                "assets/models/nanodet-plus-1.5x_416x416.dxnn",
                 "-c",
                 "0"
             ],
@@ -20149,7 +20149,7 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: nanodet-plus-1.5x_224x224_async"
+            "preLaunchTask": "build: nanodet-plus-1.5x_416x416_async"
         },
         {
             "type": "cppdbg",
@@ -20265,7 +20265,7 @@
                 "-m",
                 "assets/models/pp-shituv1-mainbody-detection_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -20420,7 +20420,7 @@
                 "-m",
                 "assets/models/pp-shituv1-mainbody-detection_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -20575,7 +20575,7 @@
                 "-m",
                 "assets/models/rtdetr-hgnetv2-h-6x_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -20730,7 +20730,7 @@
                 "-m",
                 "assets/models/rtdetr-hgnetv2-h-6x_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -20885,7 +20885,7 @@
                 "-m",
                 "assets/models/ssd-mobilenetv1_300x300.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21040,7 +21040,7 @@
                 "-m",
                 "assets/models/ssd-mobilenetv1_300x300.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21195,7 +21195,7 @@
                 "-m",
                 "assets/models/yolo11-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21350,7 +21350,7 @@
                 "-m",
                 "assets/models/yolo11-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21505,7 +21505,7 @@
                 "-m",
                 "assets/models/yolo26-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21660,7 +21660,7 @@
                 "-m",
                 "assets/models/yolo26-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21815,7 +21815,7 @@
                 "-m",
                 "assets/models/yolo11-n_640x640_ppu.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -21970,7 +21970,7 @@
                 "-m",
                 "assets/models/yolo11-n_640x640_ppu.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22125,7 +22125,7 @@
                 "-m",
                 "assets/models/yolo26-l_640x640_pre-optimized.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22280,7 +22280,7 @@
                 "-m",
                 "assets/models/yolo26-l_640x640_pre-optimized.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22435,7 +22435,7 @@
                 "-m",
                 "assets/models/yolov10-b_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22590,7 +22590,7 @@
                 "-m",
                 "assets/models/yolov10-b_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22745,7 +22745,7 @@
                 "-m",
                 "assets/models/yolov12-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -22900,7 +22900,7 @@
                 "-m",
                 "assets/models/yolov12-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23055,7 +23055,7 @@
                 "-m",
                 "assets/models/yolov13-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23210,7 +23210,7 @@
                 "-m",
                 "assets/models/yolov13-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23365,7 +23365,7 @@
                 "-m",
                 "assets/models/yolov3-gluon_416x416.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23520,7 +23520,7 @@
                 "-m",
                 "assets/models/yolov3-gluon_416x416.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23675,7 +23675,7 @@
                 "-m",
                 "assets/models/yolov4-leaky_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23830,7 +23830,7 @@
                 "-m",
                 "assets/models/yolov4-leaky_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -23985,7 +23985,7 @@
                 "-m",
                 "assets/models/yolov5-l6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24140,7 +24140,7 @@
                 "-m",
                 "assets/models/yolov5-l6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24295,7 +24295,7 @@
                 "-m",
                 "assets/models/yolov6-l6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24450,7 +24450,7 @@
                 "-m",
                 "assets/models/yolov6-l6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24605,7 +24605,7 @@
                 "-m",
                 "assets/models/yolov7-d6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24760,7 +24760,7 @@
                 "-m",
                 "assets/models/yolov7-d6_1280x1280.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -24915,7 +24915,7 @@
                 "-m",
                 "assets/models/yolov8-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25070,7 +25070,7 @@
                 "-m",
                 "assets/models/yolov8-l_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25225,7 +25225,7 @@
                 "-m",
                 "assets/models/yolov9-c_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25380,7 +25380,7 @@
                 "-m",
                 "assets/models/yolov9-c_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25535,7 +25535,7 @@
                 "-m",
                 "assets/models/yolox-l-leaky_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25690,7 +25690,7 @@
                 "-m",
                 "assets/models/yolox-l-leaky_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -25845,7 +25845,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26000,7 +26000,7 @@
                 "-m",
                 "assets/models/dope-hope-ketchup_480x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26155,7 +26155,7 @@
                 "-m",
                 "assets/models/yolo26-l-obb_1024x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26310,7 +26310,7 @@
                 "-m",
                 "assets/models/yolo26-l-obb_1024x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26465,7 +26465,7 @@
                 "-m",
                 "assets/models/yolopv2_384x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26620,7 +26620,7 @@
                 "-m",
                 "assets/models/yolopv2_384x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26775,7 +26775,7 @@
                 "-m",
                 "assets/models/deepmar_resnet18_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -26930,7 +26930,7 @@
                 "-m",
                 "assets/models/deepmar_resnet18_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27085,7 +27085,7 @@
                 "-m",
                 "assets/models/repvgg-a0-reid_256x128.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27240,7 +27240,7 @@
                 "-m",
                 "assets/models/repvgg-a0-reid_256x128.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27395,7 +27395,7 @@
                 "-m",
                 "assets/models/centerpose-fpn_regnet-x1.6gf_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27550,7 +27550,7 @@
                 "-m",
                 "assets/models/centerpose-fpn_regnet-x1.6gf_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27594,11 +27594,11 @@
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (Image)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (Image)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-i",
                 "sample/img/sample_people.jpg",
                 "-l",
@@ -27616,16 +27616,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (Image Dir)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (Image Dir)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -27643,16 +27643,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (Video)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (Video)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-v",
                 "assets/videos/dance-solo.mov"
             ],
@@ -27668,16 +27668,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (Video + Save)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (Video + Save)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-v",
                 "assets/videos/dance-solo.mov",
                 "-s"
@@ -27694,18 +27694,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (RTSP)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (RTSP)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27719,16 +27719,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Sync (Camera)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_sync",
+            "name": "Demo: dark-hrnet-w32_192x256 Sync (Camera)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_sync",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-c",
                 "0"
             ],
@@ -27744,16 +27744,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_sync"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (Image)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (Image)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-i",
                 "sample/img/sample_people.jpg",
                 "-l",
@@ -27771,16 +27771,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (Image Dir)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (Image Dir)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -27798,16 +27798,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (Video)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (Video)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-v",
                 "assets/videos/dance-solo.mov"
             ],
@@ -27823,16 +27823,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (Video + Save)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (Video + Save)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-v",
                 "assets/videos/dance-solo.mov",
                 "-s"
@@ -27849,18 +27849,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (RTSP)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (RTSP)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -27874,16 +27874,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: dark-hrnet-w32_256x192 Async (Camera)",
-            "program": "${workspaceFolder}/bin/dark-hrnet-w32_256x192_async",
+            "name": "Demo: dark-hrnet-w32_192x256 Async (Camera)",
+            "program": "${workspaceFolder}/bin/dark-hrnet-w32_192x256_async",
             "args": [
                 "-m",
-                "assets/models/dark-hrnet-w32_256x192.dxnn",
+                "assets/models/dark-hrnet-w32_192x256.dxnn",
                 "-c",
                 "0"
             ],
@@ -27899,7 +27899,7 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: dark-hrnet-w32_256x192_async"
+            "preLaunchTask": "build: dark-hrnet-w32_192x256_async"
         },
         {
             "type": "cppdbg",
@@ -28015,7 +28015,7 @@
                 "-m",
                 "assets/models/vitpose-s_256x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28170,7 +28170,7 @@
                 "-m",
                 "assets/models/vitpose-s_256x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28325,7 +28325,7 @@
                 "-m",
                 "assets/models/yolo11-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28480,7 +28480,7 @@
                 "-m",
                 "assets/models/yolo11-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28635,7 +28635,7 @@
                 "-m",
                 "assets/models/yolo26-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28790,7 +28790,7 @@
                 "-m",
                 "assets/models/yolo26-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -28945,7 +28945,7 @@
                 "-m",
                 "assets/models/yolo26-l-pose_640x640_pre-optimized.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29100,7 +29100,7 @@
                 "-m",
                 "assets/models/yolo26-l-pose_640x640_pre-optimized.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29255,7 +29255,7 @@
                 "-m",
                 "assets/models/yolov5-s6-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29410,7 +29410,7 @@
                 "-m",
                 "assets/models/yolov5-s6-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29565,7 +29565,7 @@
                 "-m",
                 "assets/models/yolov8-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29720,7 +29720,7 @@
                 "-m",
                 "assets/models/yolov8-l-pose_640x640.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -29875,7 +29875,7 @@
                 "-m",
                 "assets/models/bisenetv1_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30030,7 +30030,7 @@
                 "-m",
                 "assets/models/bisenetv1_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30185,7 +30185,7 @@
                 "-m",
                 "assets/models/casvit-t-fpn-resnet50_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30340,7 +30340,7 @@
                 "-m",
                 "assets/models/casvit-t-fpn-resnet50_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30495,7 +30495,7 @@
                 "-m",
                 "assets/models/ddrnet23-slim_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30650,7 +30650,7 @@
                 "-m",
                 "assets/models/ddrnet23-slim_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30805,7 +30805,7 @@
                 "-m",
                 "assets/models/deeplabv3-resnet101_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -30960,7 +30960,7 @@
                 "-m",
                 "assets/models/deeplabv3-resnet101_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31115,7 +31115,7 @@
                 "-m",
                 "assets/models/fcn8_resnet18_1024x1920.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31270,7 +31270,7 @@
                 "-m",
                 "assets/models/fcn8_resnet18_1024x1920.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31425,7 +31425,7 @@
                 "-m",
                 "assets/models/pidnet-s_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31580,7 +31580,7 @@
                 "-m",
                 "assets/models/pidnet-s_1024x2048.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31624,11 +31624,11 @@
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (Image)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (Image)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-i",
                 "sample/img/sample_road.jpg",
                 "-l",
@@ -31646,16 +31646,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (Image Dir)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (Image Dir)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -31673,16 +31673,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (Video)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (Video)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-v",
                 "assets/videos/blackbox-city-road.mp4"
             ],
@@ -31698,16 +31698,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (Video + Save)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (Video + Save)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-v",
                 "assets/videos/blackbox-city-road.mp4",
                 "-s"
@@ -31724,18 +31724,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (RTSP)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (RTSP)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31749,16 +31749,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Sync (Camera)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_sync",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Sync (Camera)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_sync",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-c",
                 "0"
             ],
@@ -31774,16 +31774,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_sync"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_sync"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (Image)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (Image)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-i",
                 "sample/img/sample_road.jpg",
                 "-l",
@@ -31801,16 +31801,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (Image Dir)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (Image Dir)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-i",
                 "sample/img",
                 "-l",
@@ -31828,16 +31828,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (Video)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (Video)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-v",
                 "assets/videos/blackbox-city-road.mp4"
             ],
@@ -31853,16 +31853,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (Video + Save)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (Video + Save)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-v",
                 "assets/videos/blackbox-city-road.mp4",
                 "-s"
@@ -31879,18 +31879,18 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (RTSP)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (RTSP)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -31904,16 +31904,16 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
             "request": "launch",
-            "name": "Demo: pp-liteseg-stdc1-camvid-10k_960x720 Async (Camera)",
-            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_960x720_async",
+            "name": "Demo: pp-liteseg-stdc1-camvid-10k_720x960 Async (Camera)",
+            "program": "${workspaceFolder}/bin/pp-liteseg-stdc1-camvid-10k_720x960_async",
             "args": [
                 "-m",
-                "assets/models/pp-liteseg-stdc1-camvid-10k_960x720.dxnn",
+                "assets/models/pp-liteseg-stdc1-camvid-10k_720x960.dxnn",
                 "-c",
                 "0"
             ],
@@ -31929,7 +31929,7 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_960x720_async"
+            "preLaunchTask": "build: pp-liteseg-stdc1-camvid-10k_720x960_async"
         },
         {
             "type": "cppdbg",
@@ -32045,7 +32045,7 @@
                 "-m",
                 "assets/models/segformer_mit-b0_512x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32200,7 +32200,7 @@
                 "-m",
                 "assets/models/segformer_mit-b0_512x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32355,7 +32355,7 @@
                 "-m",
                 "assets/models/stdc1-seg50_512x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32510,7 +32510,7 @@
                 "-m",
                 "assets/models/stdc1-seg50_512x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32665,7 +32665,7 @@
                 "-m",
                 "assets/models/unet_mobilenetv2_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32820,7 +32820,7 @@
                 "-m",
                 "assets/models/unet_mobilenetv2_256x256.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -32975,7 +32975,7 @@
                 "-m",
                 "assets/models/espcn-x2_17x17.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33130,7 +33130,7 @@
                 "-m",
                 "assets/models/espcn-x2_17x17.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33285,7 +33285,7 @@
                 "-m",
                 "assets/models/realesrgan-x2_192x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33440,7 +33440,7 @@
                 "-m",
                 "assets/models/realesrgan-x2_192x192.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33595,7 +33595,7 @@
                 "-m",
                 "assets/models/eigenplaces-resnet18_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33750,7 +33750,7 @@
                 "-m",
                 "assets/models/eigenplaces-resnet18_512x512.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -33905,7 +33905,7 @@
                 "-m",
                 "assets/models/pp-shituv2-feature-extraction_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -34060,7 +34060,7 @@
                 "-m",
                 "assets/models/pp-shituv2-feature-extraction_224x224.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -34215,7 +34215,7 @@
                 "-m",
                 "assets/models/clip-img_resnet50x16_384x384_openai-wit.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -34370,7 +34370,7 @@
                 "-m",
                 "assets/models/clip-img_resnet50x16_384x384_openai-wit.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -34525,7 +34525,7 @@
                 "-m",
                 "assets/models/fastsam-s_1024x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
@@ -34680,7 +34680,7 @@
                 "-m",
                 "assets/models/fastsam-s_1024x1024.dxnn",
                 "-r",
-                "rtsp://192.168.30.100:8554/stream6"
+                "${env:DXAPP_RTSP_BASE_URL}/stream6"
             ],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,

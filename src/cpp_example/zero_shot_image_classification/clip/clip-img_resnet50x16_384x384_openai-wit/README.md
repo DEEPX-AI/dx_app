@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models RN50x16-openai-1
+./setup_sample_models.sh --models clip-img_resnet50x16_384x384_openai-wit
 ```
 
 **C++**

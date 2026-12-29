@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models DeiTSmall-1
+./setup_sample_models.sh --models deit-s_224x224
 ```
 
 **C++**

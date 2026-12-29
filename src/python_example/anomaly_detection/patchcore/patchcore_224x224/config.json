@@ -7,11 +7,13 @@
   "input_height": 224,
   "image_only": false,
   "registry_image_only": false,
-  "default_image": "sample/img/sample_road.jpg",
+  "default_image": "sample/patchcore/burnt_01.jpg",
   "default_video": "assets/videos/blackbox-city-road.mp4",
   "zoo_canonical": false,
   "published": true,
-  "config": {},
+  "config": {
+    "memory_bank": "sample/patchcore/patchcore_224x224.bin"
+  },
   "registry_config": {},
   "cli": {
     "include_kitti_paths": false,
@@ -28,11 +30,18 @@
         "token": "input_height"
       }
     ],
-    "kwargs": {},
+    "kwargs": {
+      "crop_resize": {
+        "width": 256,
+        "height": 256,
+        "interpolation": "bilinear",
+        "resampler": "opencv"
+      }
+    },
     "config_overrides": {}
   },
   "postprocessor": {
-    "class": "AnomalyFeaturePostprocessor",
+    "class": "PatchCorePostprocessor",
     "args": [
       {
         "token": "input_width"
@@ -44,7 +53,9 @@
         "token": "config"
       }
     ],
-    "kwargs": {},
+    "kwargs": {
+      "model_name": "patchcore_224x224"
+    },
     "config_overrides": {}
   },
   "visualizer": {
@@ -52,5 +63,6 @@
     "args": [],
     "kwargs": {},
     "config_overrides": {}
-  }
+  },
+  "memory_bank": "sample/patchcore/patchcore_224x224.bin"
 }

@@ -10,9 +10,8 @@
  * THE BYTES ARE TODAY'S. nlohmann::json objects are std::map-ordered, so
  * the old writer's {"graph":..,"frames":[..]}.dump(2) put "frames" first,
  * and dump(2) indents additively: a frame inside the "frames" array is its
- * own dump(2) with four spaces in front of every line. The sync/async
- * parity tests and every consumer compare these files byte for byte, and
- * graph_engine_test pins the equality for 0, 1 and 2 frames.
+ * own dump(2) with four spaces in front of every line. Every consumer
+ * compares these files byte for byte, so the bytes must stay as they are.
  *
  * KILL SAFETY. The FILE is unbuffered and each frame is ONE fwrite, so a
  * frame reaches the kernel in one write(). A SIGKILL between frames leaves

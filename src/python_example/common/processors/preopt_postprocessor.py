@@ -46,6 +46,7 @@ import numpy as np
 
 from ..base import (InstanceSegResult, IPostprocessor, DetectionResult, Keypoint,
                     PoseResult, PreprocessContext)
+from ..utility.labels import name_for
 
 X1, Y1, X2, Y2, SCORE, CLASS, EXTRA = 0, 1, 2, 3, 4, 5, 6
 
@@ -128,10 +129,10 @@ def _scale_box(row: np.ndarray, ctx: PreprocessContext) -> List[float]:
     """Undo the letterbox, clipping to the original image as every runner expects."""
     gain = max(ctx.scale, 1e-6)
     return [
-        float(np.clip((row[X1] - ctx.pad_x) / gain, 0, ctx.original_width - 1)),
-        float(np.clip((row[Y1] - ctx.pad_y) / gain, 0, ctx.original_height - 1)),
-        float(np.clip((row[X2] - ctx.pad_x) / gain, 0, ctx.original_width - 1)),
-        float(np.clip((row[Y2] - ctx.pad_y) / gain, 0, ctx.original_height - 1)),
+        float(np.clip((row[X1] - ctx.pad_x) / gain, 0, ctx.original_width)),
+        float(np.clip((row[Y1] - ctx.pad_y) / gain, 0, ctx.original_height)),
+        float(np.clip((row[X2] - ctx.pad_x) / gain, 0, ctx.original_width)),
+        float(np.clip((row[Y2] - ctx.pad_y) / gain, 0, ctx.original_height)),
     ]
 
 
@@ -171,7 +172,7 @@ class PreoptDetectionPostprocessor(_PreoptBase):
             results.append(DetectionResult(
                 box=_scale_box(row, ctx),
                 confidence=float(row[SCORE]),
-                class_id=int(row[CLASS]),
+                class_id=int(row[CLASS]), class_name=name_for(self, int(row[CLASS])),
             ))
         return results
 
@@ -197,9 +198,9 @@ class PreoptPosePostprocessor(_PreoptBase):
             keypoints = [
                 Keypoint(
                     x=float(np.clip((kp[0] - ctx.pad_x) / gain,
-                                    0, ctx.original_width - 1)),
+                                    0, ctx.original_width)),
                     y=float(np.clip((kp[1] - ctx.pad_y) / gain,
-                                    0, ctx.original_height - 1)),
+                                    0, ctx.original_height)),
                     confidence=float(kp[2]),
                 )
                 for kp in triplets
@@ -272,7 +273,7 @@ class PreoptSegPostprocessor(_PreoptBase):
             results.append(InstanceSegResult(
                 box=_scale_box(row, ctx),
                 confidence=float(row[SCORE]),
-                class_id=int(row[CLASS]),
+                class_id=int(row[CLASS]), class_name=name_for(self, int(row[CLASS])),
                 mask=(mask > self.mask_threshold).astype(np.uint8),
             ))
         return results

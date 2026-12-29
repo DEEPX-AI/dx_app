@@ -7,7 +7,7 @@ below and the family factory delegates to them, which preserves behaviour by
 construction rather than by a re-derivation that could drift.
 """
 
-# ---- carried over verbatim from src/python_example/ppu/yolov3tiny_1_ppu/factory/yolov3tiny_1_ppu_factory.py ----
+# ---- carried over verbatim from the yolov3-tiny_416x416_ppu factory of the per-model layout ----
 """
 YOLOv3Tiny PPU Factory
 """
@@ -42,7 +42,7 @@ class Yolov3tiny_1_ppuFactory(IDetectionFactory):
         return DetectionVisualizer()
     
     def get_model_name(self) -> str:
-        return "yolov3tiny_1_ppu"
+        return "yolov3-tiny_416x416_ppu"
     
     def get_task_type(self) -> str:
         return "object_detection"

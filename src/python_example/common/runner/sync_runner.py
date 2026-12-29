@@ -148,6 +148,33 @@ def _add_sync_metrics(dst: Dict[str, float], src: Dict[str, float]) -> None:
         dst[k] += src.get(k, 0.0)
 
 
+def _sr_image_result(t_start, t0, t1, t2, t3, t4, t5):
+    """One reconstructed image counts as one frame, irrespective of tile count."""
+    metrics = _create_sync_metrics()
+    metrics.update(sum_read=t0-t_start, sum_preprocess=t1-t0,
+                   sum_inference=t2-t1, sum_postprocess=t3-t2,
+                   sum_render=t4-t3, sum_display=0.0 if t5 is None else t5-t4)
+    return {"metrics": metrics, "count": 1,
+            "elapsed": (t4 if t5 is None else t5)-t_start}
+
+
+def _run_sr_image_loops(runner, run_once, display):
+    """Repeat the complete tiled image path; save only the first iteration."""
+    metrics = _create_sync_metrics()
+    count = 0
+    elapsed = 0.0
+    for index in range(runner._loop):
+        result = run_once(index == 0)
+        if result is None:
+            break
+        _add_sync_metrics(metrics, result["metrics"])
+        count += result["count"]
+        elapsed += result["elapsed"]
+    if runner._loop > 1 and count:
+        print_sync_performance_summary(metrics, count, elapsed,
+                                       display or runner._save)
+
+
 # ======================================================================
 # DX-RT version check
 # ======================================================================
@@ -282,7 +309,7 @@ _DEFAULT_SAMPLE_IMAGE = {
     "keypoint_detection":     _IMG_STREET,
     "object_pose_estimation": "sample/dope/000000.png",
     "panoptic_driving_perception": _IMG_ROAD,
-    "3d_object_detection":    "sample/kitti/velodyne/000049.bin",
+    "3d_object_detection":    "sample/zod/velodyne/018591.bin",
     # No industrial-defect sample ships with dx_app, and these models produce a
     # feature response for any input, so a structured scene is the honest default
     # rather than a stand-in that implies a defect dataset is bundled.
@@ -292,10 +319,13 @@ _DEFAULT_SAMPLE_IMAGE = {
 # Per-model sample image overrides, applied ahead of the task default.
 # Keys are matched as prefixes against the factory's model name normalised to
 # lowercase alphanumerics — factories report names in inconsistent casing
-# ("espcn_x4", "Espcn_x3", "Realesrgan X4"), so an exact-match table is brittle.
+# ("espcn-x4_17x17", "Espcn_x3", "Realesrgan X4"), so an exact-match table is brittle.
 _MODEL_SAMPLE_IMAGE_OVERRIDE = {
     "realesrgan": _IMG_LOWRES_165x90,
     "espcn":      _IMG_LOWRES_275x150,
+    # scored against a memory bank of good images: a picture of what the shipped
+    # bank was built from (also the variant's default_image in config.json)
+    "patchcore":  "sample/patchcore/burnt_01.jpg",
 }
 
 # ======================================================================
@@ -516,9 +546,9 @@ def example_key(name: str) -> str:
 
     Entry scripts are named ``<example>_sync.py`` / ``<example>_async.py``
     (optionally ``_cpp_postprocess``). For a per-model script ``<example>``
-    is the registry ``variant``; ``model_name`` is accepted too. The family's
-    ORT-off debug scripts (``yolov8n_sync_ort_off.py``) carry a trailing
-    ``_ort_off``, which is dropped first.
+    is the registry ``variant``. The family's ORT-off debug scripts
+    (``yolov8-n_640x640_sync_ort_off.py``) carry a trailing ``_ort_off``,
+    which is dropped first.
     """
     if name.endswith("_ort_off"):
         name = name[: -len("_ort_off")]
@@ -554,15 +584,9 @@ def _resolve_default_model_path() -> Optional[str]:
             entries = json.load(f)
     except Exception:
         return None
-    rows = [e for e in entries if isinstance(e, dict) and e.get("dxnn_file")]
-    # Per-model scripts are named after the registry variant; a model_name
-    # still resolves. An alias_of row shares its target's variant, so the
-    # canonical row wins.
-    for field in ("variant", "model_name"):
-        matches = [e for e in rows if e.get(field) == key]
-        if matches:
-            canonical = [e for e in matches if not e.get("alias_of")]
-            return f"assets/models/{(canonical or matches)[0]['dxnn_file']}"
+    for row in entries:
+        if isinstance(row, dict) and row.get("dxnn_file") and row.get("variant") == key:
+            return f"assets/models/{row['dxnn_file']}"
     return None
 
 
@@ -589,7 +613,7 @@ def _validate_model(args) -> None:
         if not default:
             logger.error(
                 "Model path is required. Use --model (-m) option.\n"
-                "        → Download:  ./setup.sh --models <model_name>\n"
+                "        → Download:  ./setup.sh --models <variant>\n"
                 "        → Or use:    ./run_demo.sh  (auto-downloads demo models)")
             sys.exit(1)
         args.model = default
@@ -702,6 +726,7 @@ class SyncRunner:
         self._use_ort = use_ort
         self._cpp_postprocessor = cpp_postprocessor
         self._cpp_convert_fn = cpp_convert_fn
+        self._cpp_original_masks = False
         self._cpp_visualize_fn = cpp_visualize_fn
         self._on_engine_init = on_engine_init
         self._display_size = display_size or _DEFAULT_DISPLAY_SIZE
@@ -791,25 +816,26 @@ class SyncRunner:
     # ------------------------------------------------------------------
 
     def _init_engine(self, model_path: str, config_path: Optional[str] = None) -> None:
-        from dx_engine import InferenceEngine, InferenceOption  # type: ignore[import-not-found]
+        from dx_engine import InferenceOption  # type: ignore[import-not-found]
+        from .device_select import open_engine
 
         option = InferenceOption()
         if self._use_ort is None:
             if not option.get_use_ort():
                 logger.error("USE_ORT=OFF is not supported in this example.")
                 sys.exit(1)
-            self.ie = InferenceEngine(model_path)
+            self.ie = open_engine(model_path)
         elif self._use_ort is False:
             option.set_use_ort(False)
-            self.ie = InferenceEngine(model_path, option)
+            self.ie = open_engine(model_path, option)
         else:
-            self.ie = InferenceEngine(model_path)
+            self.ie = open_engine(model_path)
 
         _check_model_version(self.ie)
 
         self._companion_engines = []
         for role, path in resolve_companion_models(self.factory, model_path):
-            engine = InferenceEngine(path)
+            engine = open_engine(path)
             _check_model_version(engine)
             self._companion_engines.append((role, engine))
             logger.info(f"Companion model ({role}): {path}")
@@ -909,7 +935,14 @@ class SyncRunner:
                 if o.dtype not in (np.float32, np.float64, np.int32, np.int64, np.uint8)
                 else o for o in outputs
             ]
-            cpp_result = self._cpp_postprocessor.postprocess(converted)
+            if getattr(self, "_cpp_original_masks", False):
+                if ctx is None:
+                    raise ValueError("original-mask postprocessing requires this frame's context")
+                cpp_result = self._cpp_postprocessor.postprocess_original_masks(
+                    converted, ctx.original_width, ctx.original_height,
+                    int(ctx.pad_x), int(ctx.pad_y), float(ctx.scale))
+            else:
+                cpp_result = self._cpp_postprocessor.postprocess(converted)
             if self._cpp_convert_fn is not None:
                 try:
                     results = self._cpp_convert_fn(cpp_result, ctx)
@@ -1103,7 +1136,7 @@ class SyncRunner:
         dump_verify_json(
             results, image_path, self._model_path,
             task, (img.shape[0], img.shape[1]),
-            verbose=self._verbose)
+            verbose=self._verbose, ctx=getattr(self, "_preprocess_ctx", None))
 
     def _save_image_output(self, output_img: np.ndarray, image_path: str,
                            save_enabled: bool,
@@ -1696,6 +1729,12 @@ class SyncRunner:
 
     def _run_image_sr_tiled(self, img: np.ndarray, display: bool,
                              image_path: str = "") -> None:
+        _run_sr_image_loops(
+            self, lambda first: self._run_image_sr_tiled_once(
+                img, display, image_path, first), display)
+
+    def _run_image_sr_tiled_once(self, img: np.ndarray, display: bool,
+                                 image_path: str, first: bool) -> dict:
         t_start = time.perf_counter()
         tile_w, tile_h = self.input_width, self.input_height
         orig_h, orig_w = img.shape[:2]
@@ -1734,7 +1773,7 @@ class SyncRunner:
             f"(halo={self._resolve_sr_halo()} px), "
             f"LR {orig_w}x{orig_h} -> SR {out_w}x{out_h} (x{scale_x})")
         env_save = os.environ.get("DXAPP_SAVE_IMAGE")
-        if env_save:
+        if env_save and first:
             cv2.imwrite(env_save, canvas)
             # Also save the upscaled output on its own (no Bicubic panel / labels),
             # alongside the side-by-side image, so the raw x{scale} result at full
@@ -1743,7 +1782,7 @@ class SyncRunner:
             _stem, _ext = os.path.splitext(env_save)
             cv2.imwrite(f"{_stem}_output_only{_ext}", sr_bgr)
 
-        if self._save:
+        if self._save and first:
             run_dir = create_run_dir(
                 "image", os.path.basename(image_path) if image_path else "sr_output",
                 self._save_dir)
@@ -1761,12 +1800,15 @@ class SyncRunner:
             elif self._verbose:
                 logger.info(_MSG_HEADLESS_SKIP)
 
-        print_image_processing_summary(t_start, t0, t_i0, t_i1, t3, t4, t5)
+        result = _sr_image_result(t_start, t0, t_i0, t_i1, t3, t4, t5)
+        if self._loop <= 1:
+            print_image_processing_summary(t_start, t0, t_i0, t_i1, t3, t4, t5)
 
         if display and _has_display():
             while not _window_should_close("Output"):
                 time.sleep(0.01)
             cv2.destroyAllWindows()
+        return result
 
     def _is_sr_tiled(self) -> bool:
         task_type = self.factory.get_task_type() \

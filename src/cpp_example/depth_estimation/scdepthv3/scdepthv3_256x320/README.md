@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models scdepthv3
+./setup_sample_models.sh --models scdepthv3_256x320
 ```
 
 **C++**

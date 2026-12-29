@@ -7,6 +7,7 @@
 #define LEVIT_128_224X224_FACTORY_HPP
 
 #include "common/base/i_factory.hpp"
+#include "common/processors/simple_resize_preprocessor.hpp"
 #include "common/processors/letterbox_preprocessor.hpp"
 #include "common/processors/classification_postprocessor.hpp"
 #include "common/visualizers/classification_visualizer.hpp"
@@ -25,7 +26,11 @@ public:
         : num_classes_(num_classes), top_k_(top_k) {}
 
     PreprocessorPtr createPreprocessor(int input_width, int input_height) override {
-        return std::make_unique<DetectionPreprocessor>(input_width, input_height);
+        // Measured (the compile JSON gives no crop), ImageNetV2 10k top-1:
+        // 58.68 stretch -> 61.86 with pillow bicubic resize (short side 256) + CenterCrop(224).
+        auto pre = std::make_unique<SimpleResizePreprocessor>(input_width, input_height);
+        pre->setCenterCrop(256, 0, 0, cv::INTER_CUBIC, /*pillow=*/true);
+        return pre;
     }
 
     PostprocessorPtr<ClassificationResult> createPostprocessor(

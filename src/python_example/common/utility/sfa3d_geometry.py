@@ -76,19 +76,16 @@ def world_xy_to_bev_px(
     height: int = 608,
     display: bool = True,
 ) -> Tuple[float, float]:
-    """Map velodyne XY (metres) to BEV pixel coordinates.
+    """Map metres to the model raster, optionally applying its 180-degree flip.
 
-    Preprocessor grid uses col = (y - y_min) for model input. For display on a
-    horizontally mirrored BEV (KITTI +y = left aligned with camera), set
-    display=True to map lateral axis as col = (y_max - y).
+    Pixel indices flip around width/height minus one, matching cv2.flip(-1).
     """
-    y_span = max(_Y_MAX - _Y_MIN, 1e-3)
+    col = (y - _Y_MIN) / max(_Y_MAX - _Y_MIN, 1e-3) * width
+    row = (x - _X_MIN) / max(_X_MAX - _X_MIN, 1e-3) * height
     if display:
-        col = (_Y_MAX - y) / y_span * width
-    else:
-        col = (y - _Y_MIN) / y_span * width
-    row = (_X_MAX - x) / max(_X_MAX - _X_MIN, 1e-3) * height
+        return width - 1 - col, height - 1 - row
     return col, row
+
 
 
 def bev_box_corners(

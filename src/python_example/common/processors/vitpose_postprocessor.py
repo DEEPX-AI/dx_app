@@ -1,7 +1,7 @@
 """
 VitPose Heatmap-based Pose Postprocessor
 
-Model: vit_pose_small_bn
+Model: vitpose-s_256x192
 Input:  FLOAT [1, 3, 256, 192] CHW normalized
 Output: FLOAT [1, 17, 64, 48] — heatmap for 17 COCO keypoints
 
@@ -41,4 +41,4 @@ class VitPosePostprocessor(IPostprocessor):
         return [PoseResult(keypoints=keypoints, confidence=1.0)]
 
     def get_model_name(self) -> str:
-        return "vit_pose_small_bn"
+        return "vitpose"

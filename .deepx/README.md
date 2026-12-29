@@ -139,13 +139,13 @@ This directory works independently — no parent repository access required.
 
 ```bash
 # Static analysis
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/
 
 # With smoke tests
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --smoke-test
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --smoke-test
 
 # Strict mode (warnings → errors) + JSON output
-python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8n/ --strict --json
+python .deepx/scripts/validate_app.py src/python_example/object_detection/yolov8/yolov8-n_640x640/ --strict --json
 ```
 
 ### validate_framework.py

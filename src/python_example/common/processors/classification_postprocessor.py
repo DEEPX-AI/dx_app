@@ -18,12 +18,14 @@ from ..utility.labels import IMAGENET_1000
 
 # Same tolerances as the C++ detail::IsAlreadyDistribution().
 _DIST_MIN_VALUE = -1e-4
-_DIST_SUM_TOLERANCE = 1e-3
+# 1e-2, not 1e-3: a quantized softmax head sums to 0.993-1.004 (18 ModelZoo classifiers measured
+# 2026-11-09), which 1e-3 missed and softmaxed again to ~1/1000 per class.
+_DIST_SUM_TOLERANCE = 1e-2
 
 
 def _is_already_distribution(values: np.ndarray) -> bool:
     """True when *values* already are probabilities (network ends in softmax):
-    every value >= -1e-4 and the sum within 1e-3 of 1."""
+    every value >= -1e-4 and the sum within 1e-2 of 1."""
     if values.size == 0:
         return False
     if np.any(values < _DIST_MIN_VALUE):
@@ -53,6 +55,10 @@ class ClassificationPostprocessor(IPostprocessor):
         self.config = config or {}
         self.num_classes = self.config.get('num_classes', 1000)
         self.top_k = self.config.get('top_k', 5)
+        # A leading background row (TF-slim exports: 1001 outputs, row 0 =
+        # background): softmaxed with the rest, then dropped, so class ids are
+        # the dataset's. Without it the ids were one off (inceptionv1_224x224).
+        self.background_class = bool(self.config.get('background_class', False))
     
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[ClassificationResult]:
         """
@@ -81,6 +87,8 @@ class ClassificationPostprocessor(IPostprocessor):
             probabilities = values.astype(np.float64)
         else:
             probabilities = self._softmax(values)
+        if self.background_class and probabilities.size > 2:
+            probabilities = probabilities[1:]
         
         # Get top-k (softmax is monotonic: same ranking as the logits)
         k = min(int(self.top_k), probabilities.size)

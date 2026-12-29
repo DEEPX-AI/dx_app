@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models repvgg_a0_reid_256x128
+./setup_sample_models.sh --models repvgg-a0-reid_256x128
 ```
 
 **Python**

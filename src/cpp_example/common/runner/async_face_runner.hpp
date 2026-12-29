@@ -99,6 +99,7 @@ public:
         }
 
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -169,7 +170,7 @@ public:
             }
             std::cout << std::endl;
 
-            if (args.saveMode) {
+            if (args.saveMode || args.dumpTensors) {
                 std::string run_name;
                 if (args.cameraIndex >= 0) run_name = "camera" + std::to_string(args.cameraIndex);
                 else if (!args.rtspUrl.empty()) run_name = "rtsp";
@@ -180,12 +181,13 @@ public:
                                      "stream", run_name);
                 fs::create_directories(run_dir);
                 writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
+                if (args.dumpTensors) dump_run_dir_ = run_dir;
 
-                writer = initVideoWriter(
+                if (args.saveMode) writer = initVideoWriter(
                     run_dir, fps > 0 ? fps : 30.0,
                     cv::Size(SHOW_WINDOW_SIZE_W, SHOW_WINDOW_SIZE_H),
                     video_save_path);
-                if (!writer.isOpened()) {
+                if (args.saveMode && !writer.isOpened()) {
                     std::cerr << "[DXAPP] [ERROR] Failed to open video writer." << std::endl;
                     return -1;
                 }
@@ -219,7 +221,7 @@ public:
         // after DisplayPump removed the blocking back-pressure.
         auto pipeline = [&]() {
             if (is_image) {
-                if (args.saveMode) {
+                if (args.saveMode || args.dumpTensors) {
                     std::string run_kind = fs::is_directory(args.imageFilePath) ? "image-dir" : "image";
                     std::string run_name = fs::path(args.imageFilePath).filename().string();
                     std::string input_src = buildInputSourceString(
@@ -228,6 +230,7 @@ public:
                                          run_kind, run_name);
                     fs::create_directories(run_dir);
                     writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
+                    if (args.dumpTensors) dump_run_dir_ = run_dir;
                 }
 
                 for (int i = 0; i < loopTest && running_ && !g_interrupted(); ++i) {
@@ -253,10 +256,11 @@ public:
                     auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
                     fillModelInputBuffer(ie, buf, preprocessed);
                     std::string save_path;
-                    if (!run_dir.empty()) {
+                    if (!run_dir.empty() && args.saveMode) {
                         save_path = dxapp::buildPerImageSavePath(run_dir, factory_->getModelName() + "_async", currentImagePath, i);
                     }
                     auto ud = std::make_unique<AsyncUserData>(AsyncUserData{display_image.clone(), ctx, std::move(save_path), {}});
+                    armAsyncDump(*ud, dump_run_dir_, preprocessed, currentImagePath, buffer_index);
                     metrics_.waitForSlot();
                     updateInflightMetrics();
                     ud->submit_ts = std::chrono::high_resolution_clock::now();
@@ -407,6 +411,7 @@ public:
     }
 
 private:
+    std::string dump_run_dir_;  // the run dir when --dump-tensors, else empty
     std::unique_ptr<FactoryT> factory_;
     std::string model_path_;
     std::atomic<bool> running_{true};
@@ -460,6 +465,7 @@ private:
         display_args.frame_index = ud_ptr->frame_index;
 
         display_queue_.push(std::move(display_args));
+        writeAsyncDump(*ud_ptr, outputs);
         delete ud_ptr;
         return 0;
     }
@@ -516,6 +522,7 @@ private:
         auto& buf = input_buffers[buffer_index % ASYNC_BUFFER_SIZE];
         fillModelInputBuffer(ie, buf, preprocessed);
         auto user_data_ptr = std::make_unique<AsyncUserData>(AsyncUserData{display_image.clone(), ctx, std::string(), {}});
+        armAsyncDump(*user_data_ptr, dump_run_dir_, preprocessed, std::string(), buffer_index);
         void* user_data = user_data_ptr.release();
         metrics_.waitForSlot();
         updateInflightMetrics();
@@ -562,6 +569,8 @@ private:
              cxxopts::value<std::string>(args.configPath))
             ("show-log", "Enable verbose log output (default: quiet)",
              cxxopts::value<bool>(args.verbose)->default_value("false"))
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
         auto cmd = options.parse(argc, argv);
         if (cmd.count("help")) { std::cout << options.help() << std::endl; exit(0); }

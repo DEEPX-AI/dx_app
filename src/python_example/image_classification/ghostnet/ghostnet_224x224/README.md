@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models GhostNet-1
+./setup_sample_models.sh --models ghostnet_224x224
 ```
 
 **Python**

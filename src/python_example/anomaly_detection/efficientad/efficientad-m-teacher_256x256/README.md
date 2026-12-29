@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models efficientad_m_teacher_256x256
+./setup_sample_models.sh --models efficientad-m-teacher_256x256
 ```
 
 **Python**

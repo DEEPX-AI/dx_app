@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models EfficientDetD2
+./setup_sample_models.sh --models efficientdet-d2_768x768
 ```
 
 **C++**

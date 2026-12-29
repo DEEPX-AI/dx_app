@@ -6,7 +6,7 @@
 # existing variant of the same postprocessor family and renaming what names the
 # variant (the C++ factory is scoped in dxapp::v_<variant>, config.json names the
 # variant, the registry gains a row). The generation itself is
-# scripts/add_model_variant.py; this wrapper adds --verify, --git-push and --auto-add.
+# scripts/add_model_variant.py; this wrapper adds --verify and --auto-add.
 #
 # Usage:
 #   ./add_model.sh <variant> <task> [options]
@@ -15,8 +15,7 @@
 #   <task>     the task directory: object_detection, image_classification,
 #              semantic_segmentation, instance_segmentation, pose_estimation,
 #              face_detection, oriented_object_detection, depth_estimation, ...
-#              Legacy names (detection, classification, pose, obb, ppu, embedding,
-#              image_enhancement, attribute_recognition, reid) are mapped.
+#              (the task directories config/model_registry.json names)
 #
 # Options:
 #   --family <name>         Family directory (default: the registry row's, else the
@@ -34,10 +33,7 @@
 #   --video <path>          Video file for --verify
 #   --image <path>          Image file for --verify (default: sample/img/sample_kitchen.jpg)
 #   --no-video              Skip video verification when used with --verify (image only)
-#   --git-push              After successful --verify, git add/commit/push (asks confirmation)
-#   --yes                   Skip confirmation prompt for --git-push (auto-yes)
 #   --auto-add              Generate the example of every registry row that has none
-#   --category <name>       Ignored (kept for older callers; the task names the directory)
 #
 # Examples:
 #   ./add_model.sh yolov8-n_320x320 object_detection --postprocessor yolov8
@@ -91,8 +87,6 @@ VERIFY_MODEL=""
 VERIFY_VIDEO=""
 VERIFY_IMAGE=""
 NO_VIDEO=false
-GIT_PUSH=false
-AUTO_YES=false
 AUTO_ADD=false
 
 if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
@@ -119,7 +113,6 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --lang)           LANG_MODE="$2";      shift 2 ;;
         --family)         FAMILY="$2";         shift 2 ;;
-        --category)       print_warn "--category is ignored: the task names the directory"; shift 2 ;;
         --sync-only)      SYNC_ONLY=true;      shift ;;
         --postprocessor)  POSTPROCESSOR="$2";  shift 2 ;;
         --base-model)     BASE_MODEL="$2";     shift 2 ;;
@@ -131,8 +124,6 @@ while [ $# -gt 0 ]; do
         --video)          VERIFY_VIDEO="$2";   shift 2 ;;
         --image)          VERIFY_IMAGE="$2";   shift 2 ;;
         --no-video)       NO_VIDEO=true;       shift ;;
-        --git-push)       GIT_PUSH=true;       shift ;;
-        --yes)            AUTO_YES=true;       shift ;;
         --auto-add)       AUTO_ADD=true;       shift ;;
         *)                print_error "Unknown option: $1"; usage 1 ;;
     esac
@@ -187,20 +178,17 @@ generate_variant() {
 }
 
 # locate_existing <name>: fill the *_MODEL_DIR globals for a variant already in the
-# tree. <name> may be the registry model_name (validate_models.sh passes it).
+# tree. <name> may be a variant or a previous registry name.
 locate_existing() {
     local name="$1" variant d
     variant=$("$PYTHON_BIN" - "$DX_APP_ROOT" "$name" <<'PYEOF'
-import json, sys
+import sys
 from pathlib import Path
 root, name = Path(sys.argv[1]), sys.argv[2]
-reg = root / "config" / "model_registry.json"
-rows = json.loads(reg.read_text(encoding="utf-8")) if reg.is_file() else []
-for r in rows:
-    if not r.get("alias_of") and name in (r.get("variant"), r.get("model_name")):
-        print(r["variant"]); break
-else:
-    print(name)
+sys.path.insert(0, str(root / "scripts"))
+from add_model_variant import Tree
+row = Tree(root).row_for(name)
+print(row["variant"] if row is not None else name)
 PYEOF
     )
     VARIANT="$variant"
@@ -230,7 +218,7 @@ root, lang = Path(sys.argv[1]), sys.argv[2]
 langs = {"cpp": ["cpp"], "py": ["py"], "both": ["cpp", "py"]}[lang]
 rows = json.loads((root / "config" / "model_registry.json").read_text(encoding="utf-8"))
 for r in rows:
-    if r.get("alias_of") or not r.get("variant"):
+    if not r.get("variant"):
         continue
     missing = []
     for l in langs:
@@ -306,7 +294,7 @@ else
             py)  [ -n "$PY_MODEL_DIR" ]  && echo -e "  ${CYAN}→ ${PY_MODEL_DIR#"$DX_APP_ROOT/"}${NC}" ;;
         esac
     done
-    # The per-variant namespace rule, checked right away rather than at the next CI run.
+    # The per-variant namespace rule, checked right away.
     if [ -n "$CPP_MODEL_DIR" ] && [ -f "$SCRIPT_DIR/generate_cpp_family_layout.py" ]; then
         if "$PYTHON_BIN" "$SCRIPT_DIR/generate_cpp_family_layout.py" --variant-scope "$CPP_SRC_DIR" --check > /dev/null 2>&1; then
             print_info "variant-scope --check: OK"
@@ -491,71 +479,7 @@ echo "  Finished: $(date)"
 echo "========================================"
 
 if [ $FAIL -gt 0 ]; then
-    [ "$GIT_PUSH" = true ] && print_warn "Verification failed — skipping git push."
     exit 1
-fi
-
-# ============================================================================
-# --git-push: Auto commit & push after successful verification
-# ============================================================================
-if [ "$GIT_PUSH" = true ]; then
-    echo ""
-    echo -e "${BLUE}━━━ Git Push ━━━${NC}"
-
-    GIT_ROOT=$(git -C "$DX_APP_ROOT" rev-parse --show-toplevel 2>/dev/null)
-    if [ -z "$GIT_ROOT" ]; then
-        print_error "Not a git repository"
-        exit 1
-    fi
-    cd "$GIT_ROOT"
-
-    GIT_REMOTE="origin"
-    if git remote | grep -q '^personal$'; then
-        GIT_REMOTE="personal"
-    fi
-    GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-    if [ "$GIT_BRANCH" = "HEAD" ]; then
-        print_error "Detached HEAD state. Please checkout a branch first."
-        exit 1
-    fi
-
-    COMMIT_MSG="feat: add model ${VARIANT} (${TASK_DIR}/${FAMILY_DIR}, ${LANG_MODE}) - verified"
-
-    echo ""
-    print_info "Remote : ${GIT_REMOTE}"
-    print_info "Branch : ${GIT_BRANCH}"
-    print_info "Commit : ${COMMIT_MSG}"
-    echo ""
-
-    [ -n "$CPP_MODEL_DIR" ] && git add "$CPP_MODEL_DIR"
-    [ -n "$PY_MODEL_DIR" ]  && git add "$PY_MODEL_DIR"
-    [ "$NO_REGISTER" = true ] || git add "$DX_APP_ROOT/config/model_registry.json" "$DX_APP_ROOT/config/test_models.conf"
-
-    echo -e "${CYAN}Files to be committed:${NC}"
-    git diff --cached --name-only | while IFS= read -r f; do
-        echo -e "  ${CYAN}→ $f${NC}"
-    done
-    echo ""
-
-    if [ "$AUTO_YES" = true ]; then
-        REPLY="y"
-    else
-        echo -ne "${YELLOW}Push to ${GIT_REMOTE}/${GIT_BRANCH}? [y/N]:${NC} "
-        read -r REPLY
-    fi
-
-    if [[ "$REPLY" =~ ^[Yy]$ ]]; then
-        git commit -m "$COMMIT_MSG"
-        if git push "$GIT_REMOTE" "$GIT_BRANCH" 2>&1; then
-            print_success "Pushed to ${GIT_REMOTE}/${GIT_BRANCH}"
-        else
-            print_error "Push failed"
-            exit 1
-        fi
-    else
-        print_warn "Git push cancelled (changes are staged but not committed)"
-        git reset HEAD > /dev/null 2>&1
-    fi
 fi
 
 exit 0

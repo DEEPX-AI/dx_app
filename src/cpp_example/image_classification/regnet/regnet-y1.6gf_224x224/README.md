@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models RegNetY1_6GF
+./setup_sample_models.sh --models regnet-y1.6gf_224x224
 ```
 
 **C++**

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models RegNetX8GF
+./setup_sample_models.sh --models regnet-x8gf_224x224
 ```
 
 **Python**

@@ -20,7 +20,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models YoloV8X
+./setup_sample_models.sh --models yolov8-x_640x640
 ```
 
 **Python**

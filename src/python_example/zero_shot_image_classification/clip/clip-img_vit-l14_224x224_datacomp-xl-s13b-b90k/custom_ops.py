@@ -1,4 +1,5 @@
-"""Family-specific processor construction that a variant config cannot express.
+"""Family-specific processor construction that a variant config cannot express,
+and the zero-shot head every variant shares (``_PromptBankHead``).
 
 These variants pass COMPUTED arguments -- an ``imagenet_mean`` constant, a
 ``[m * 255.0 for m in mean]`` comprehension, a PPU anchor table -- so they cannot be
@@ -12,7 +13,62 @@ from pathlib import Path
 from common.processors import CLIPZeroShotPostprocessor
 from common.visualizers import ClassificationVisualizer
 
-# ---- carried over verbatim from src/python_example/embedding/vit_b_32_256_datacomp_s34b_b86k/factory/vit_b_32_256_datacomp_s34b_b86k_factory.py ----
+_HERE = Path(__file__).resolve().parent
+
+
+class _PromptBankHead:
+    """The zero-shot head every variant shares.
+
+    The image embedding is ranked against ``prompt_bank.json``: the text side,
+    encoded once at build time by ``scripts/build_clip_prompt_bank.py`` with THIS
+    variant's own text tower (ImageNet-1000 labels, in ImageNet order). It cannot
+    be computed on device: the zoo's only text tower .dxnn emits the transformer's
+    [1,77,512] hidden states, not a joint embedding, and is an OpenAI RN50 -- a
+    different space from every image tower here. A bank in the variant directory
+    (where this file is loaded from) overrides the family one.
+    """
+    _BANK = next(
+        (bank for bank in (_HERE / "prompt_bank.json", _HERE.parent / "prompt_bank.json")
+         if bank.is_file()),
+        _HERE.parent / "prompt_bank.json")
+
+    def _bank_labels(self):
+        import json
+        return json.loads(self._BANK.read_text(encoding="utf-8"))["labels"]
+
+    def create_postprocessor(self, input_width: int, input_height: int):
+        return CLIPZeroShotPostprocessor(
+            input_width, input_height,
+            {**self.config, "prompt_bank": str(self._BANK),
+             "top_k": int(self.config.get("top_k", 5))},
+        )
+
+    def create_visualizer(self):
+        # ClassificationVisualizer indexes ITS OWN list by class_id, so it has to be
+        # given the bank's labels in the bank's order.
+        return ClassificationVisualizer(custom_labels=self._bank_labels())
+
+    def get_task_type(self) -> str:
+        return "classification"
+
+
+class _ConfigPreprocessor:
+    """The variant's config.json preprocessor, for variants without computed arguments."""
+    _VARIANT = ""
+
+    def __init__(self, config: dict = None):
+        self.config = config or {}
+
+    def create_preprocessor(self, input_width: int, input_height: int):
+        from common.variant_config import build_processor, load_variant_config
+        spec = load_variant_config(str(_HERE.parent), self._VARIANT)
+        return build_processor(spec["preprocessor"], input_width=input_width,
+                               input_height=input_height, config=self.config)
+
+    def get_model_name(self) -> str:
+        return self._VARIANT
+
+# ---- carried over verbatim from the clip-img_vit-b32_256x256_datacomp-s34b-b86k factory of the per-model layout ----
 """
 Vit_b_32_256_datacomp_s34b_b86k Factory
 """
@@ -56,7 +112,7 @@ def _check_zero_one_units(values, name: str) -> list:
     return values
 
 
-class Vit_b_32_256_datacomp_s34b_b86kFactory(IEmbeddingFactory):
+class Vit_b_32_256_datacomp_s34b_b86kFactory(_PromptBankHead, IEmbeddingFactory):
     """Factory for creating Vit_b_32_256_datacomp_s34b_b86k components."""
 
     def __init__(self, config: dict = None):
@@ -75,48 +131,10 @@ class Vit_b_32_256_datacomp_s34b_b86kFactory(IEmbeddingFactory):
             std=[s * 255.0 for s in std],
         )
 
-    # ---- zero-shot head (diverges from the carried-over factory ON PURPOSE) ----
-    # The carried-over factory returned an image EMBEDDING and compared two images.
-    # That is not what `zero_shot_image_classification` means, and the task cannot be
-    # completed on device: the zoo's only text tower is an OpenAI RN50 whose .dxnn
-    # emits the transformer's [1,77,512] hidden states, not a joint embedding -- a
-    # different checkpoint AND an incomplete graph. So the text side is frozen at
-    # build time into prompt_bank.json (scripts/build_clip_prompt_bank.py) and the
-    # runtime does one numpy dot product against it. Every OTHER clip variant keeps
-    # the embedding-comparison behaviour.
-    # scripts/build_clip_prompt_bank.py writes the bank once per FAMILY directory,
-    # where it is tracked; this file sits in a variant directory, so a bank there
-    # overrides the family one.
-    _BANK = next(
-        (bank for bank in (Path(__file__).resolve().parent / "prompt_bank.json",
-                           Path(__file__).resolve().parent.parent / "prompt_bank.json")
-         if bank.is_file()),
-        Path(__file__).resolve().parent.parent / "prompt_bank.json")
-
-    def _bank_labels(self):
-        import json
-        return json.loads(self._BANK.read_text(encoding="utf-8"))["labels"]
-
-    def create_postprocessor(self, input_width: int, input_height: int):
-        return CLIPZeroShotPostprocessor(
-            input_width, input_height,
-            {**self.config, "prompt_bank": str(self._BANK),
-             "top_k": int(self.config.get("top_k", 5))},
-        )
-
-    def create_visualizer(self):
-        # ClassificationVisualizer indexes ITS OWN list by class_id, so it has to be
-        # given the bank's labels in the bank's order -- an imagenet1000 default would
-        # print a confident, entirely unrelated word.
-        return ClassificationVisualizer(custom_labels=self._bank_labels())
-
     def get_model_name(self) -> str:
-        return "vit_b_32_256_datacomp_s34b_b86k"
+        return "clip-img_vit-b32_256x256_datacomp-s34b-b86k"
 
-    def get_task_type(self) -> str:
-        return "classification"
-
-# ---- carried over verbatim from src/python_example/embedding/vit_l_14_datacomp_xl_s13b_b90k/factory/vit_l_14_datacomp_xl_s13b_b90k_factory.py ----
+# ---- carried over verbatim from the clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k factory of the per-model layout ----
 """
 Vit_l_14_datacomp_xl_s13b_b90k Factory
 """
@@ -164,7 +182,7 @@ def _check_zero_one_units(values, name: str) -> list:
     return values
 
 
-class Vit_l_14_datacomp_xl_s13b_b90kFactory(IEmbeddingFactory):
+class Vit_l_14_datacomp_xl_s13b_b90kFactory(_PromptBankHead, IEmbeddingFactory):
     """Factory for creating Vit_l_14_datacomp_xl_s13b_b90k components."""
 
     def __init__(self, config: dict = None):
@@ -183,20 +201,12 @@ class Vit_l_14_datacomp_xl_s13b_b90kFactory(IEmbeddingFactory):
             std=[s * 255.0 for s in std],
         )
 
-    def create_postprocessor(self, input_width: int, input_height: int):
-        return CLIPImagePostprocessor(input_width, input_height, self.config)
-
-    def create_visualizer(self):
-        return EmbeddingVisualizer()
-
     def get_model_name(self) -> str:
-        return "vit_l_14_datacomp_xl_s13b_b90k"
-
-    def get_task_type(self) -> str:
-        return "embedding"
+        return "clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k"
 
 
-# ---- carried over verbatim from src/python_example/embedding/vit_l_14_quickgelu_dfn2b/factory/vit_l_14_quickgelu_dfn2b_factory.py ----
+
+# ---- carried over verbatim from the clip-img_vit-l14-quickgelu_224x224_dfn2b factory of the per-model layout ----
 """
 Vit_l_14_quickgelu_dfn2b Factory
 """
@@ -245,7 +255,7 @@ def _check_zero_one_units(values, name: str) -> list:
     return values
 
 
-class Vit_l_14_quickgelu_dfn2bFactory(IEmbeddingFactory):
+class Vit_l_14_quickgelu_dfn2bFactory(_PromptBankHead, IEmbeddingFactory):
     """Factory for creating Vit_l_14_quickgelu_dfn2b components."""
 
     def __init__(self, config: dict = None):
@@ -264,22 +274,25 @@ class Vit_l_14_quickgelu_dfn2bFactory(IEmbeddingFactory):
             std=[s * 255.0 for s in std],
         )
 
-    def create_postprocessor(self, input_width: int, input_height: int):
-        return CLIPImagePostprocessor(input_width, input_height, self.config)
-
-    def create_visualizer(self):
-        return EmbeddingVisualizer()
-
     def get_model_name(self) -> str:
-        return "vit_l_14_quickgelu_dfn2b"
+        return "clip-img_vit-l14-quickgelu_224x224_dfn2b"
 
-    def get_task_type(self) -> str:
-        return "embedding"
 
 
 # variant -> the factory class that builds it
+# ---- config-preprocessed variants: their config.json preprocessor, the zero-shot head ----
+class Resnet50x16_openai_witFactory(_PromptBankHead, _ConfigPreprocessor, IEmbeddingFactory):
+    _VARIANT = "clip-img_resnet50x16_384x384_openai-wit"
+
+
+class Vit_b_16_quickgelu_metaclip_fullccFactory(_PromptBankHead, _ConfigPreprocessor, IEmbeddingFactory):
+    _VARIANT = "clip-img_vit-b16-quickgelu_224x224_metaclip-fullcc"
+
+
 FACTORIES = {
     "clip-img_vit-b32_256x256_datacomp-s34b-b86k": Vit_b_32_256_datacomp_s34b_b86kFactory,
     "clip-img_vit-l14_224x224_datacomp-xl-s13b-b90k": Vit_l_14_datacomp_xl_s13b_b90kFactory,
     "clip-img_vit-l14-quickgelu_224x224_dfn2b": Vit_l_14_quickgelu_dfn2bFactory,
+    "clip-img_resnet50x16_384x384_openai-wit": Resnet50x16_openai_witFactory,
+    "clip-img_vit-b16-quickgelu_224x224_metaclip-fullcc": Vit_b_16_quickgelu_metaclip_fullccFactory,
 }

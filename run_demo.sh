@@ -234,7 +234,7 @@ DEMO_VIDEO=(
     ""
     ""
     ""
-    "assets/videos/person-pair-hallway.mp4"
+    ""
 )
 
 DEMO_IMAGE=(
@@ -258,7 +258,7 @@ DEMO_IMAGE=(
     "sample/img/sample_street.jpg"
     "sample/dope/000000.png"
     "sample/img/sample_road.jpg"
-    "sample/kitti/velodyne/000049.bin"
+    "sample/zod/velodyne/018591.bin"
     "sample/img/sample_hand.jpg"
     "sample/img/sample_person_a2.jpg"
     "sample/vpr/queries/q1.jpg"

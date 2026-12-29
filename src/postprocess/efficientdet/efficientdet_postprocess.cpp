@@ -8,10 +8,11 @@ EfficientDetPostProcess::EfficientDetPostProcess(int input_w, int input_h,
                                                    float score_threshold,
                                                    float nms_threshold,
                                                    int num_classes,
-                                                   bool has_background)
+                                                   bool has_background,
+                                                   bool boxes_xyxy)
     : input_width_(input_w), input_height_(input_h),
       score_threshold_(score_threshold), nms_threshold_(nms_threshold),
-      num_classes_(num_classes), has_background_(has_background) {}
+      num_classes_(num_classes), has_background_(has_background), boxes_xyxy_(boxes_xyxy) {}
 
 EfficientDetPostProcess::EfficientDetPostProcess()
     : input_width_(512), input_height_(512),
@@ -52,6 +53,26 @@ static std::vector<int> nms(const std::vector<EfficientDetResult>& dets, float t
     }
     return kept;
 }
+
+namespace {
+// EfficientDet (automl) scores have 90 columns: column c is COCO category id
+// c + 1, and the ids 1..90 have ten gaps (12, 26, 29, 30, 45, 66, 68, 69, 71,
+// 83). Read as an index into the 80-class COCO list, every class after the
+// first gap came out one or more places off -- a dog (id 18) was reported as
+// "horse" (2026-11-09). Column -> COCO-80 index, -1 for an id with no class.
+int coco90ColumnToCoco80(int column) {
+    static const int kTable[90] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, -1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, -1, 24, 25, -1, -1, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, -1, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, -1, 60, -1, -1, 61, -1, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, -1, 73, 74, 75, 76, 77, 78, 79};
+    return (column >= 0 && column < 90) ? kTable[column] : -1;
+}
+
+// Product of every dimension: the element count of a tensor shape.
+template <typename Shape>
+int64_t element_count(const Shape& shape) {
+    int64_t n = 1;
+    for (auto d : shape) n *= static_cast<int64_t>(d);
+    return n;
+}
+}  // namespace
 
 std::vector<EfficientDetResult> EfficientDetPostProcess::postprocess(
     const dxrt::TensorPtrs& outputs) {
@@ -140,7 +161,11 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::processMultiOutputAncho
 
     const int n = std::min(num_anchors, static_cast<int>(anchors_.size()));
     // Foreground classes start at index 1 when a background class is present.
-    const int cls_start = (has_background_ && score_cols > 1) ? 1 : 0;
+    // 90 columns are the automl COCO ids 1..90 themselves: no background
+    // column, whatever has_background says (with it, every class came out one
+    // id low), and each column maps to a COCO-80 index.
+    const bool coco90 = (score_cols == 90);
+    const int cls_start = (!coco90 && has_background_ && score_cols > 1) ? 1 : 0;
 
     // Collect candidates above the score threshold (mirrors the golden order:
     // score-extract -> threshold -> top-K limit -> decode -> NMS).
@@ -159,6 +184,10 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::processMultiOutputAncho
                 best = sc[c];
                 best_cls = c - cls_start;
             }
+        }
+        if (coco90) {
+            best_cls = coco90ColumnToCoco80(best_cls);
+            if (best_cls < 0) continue;  // a COCO id with no category
         }
         if (best >= score_threshold_) {
             cands.push_back({i, best, best_cls});
@@ -230,7 +259,9 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::processTFFormat(
 
     const float* boxes = static_cast<const float*>((*boxes_t)->data());
     auto boxes_shape = (*boxes_t)->shape();
-    int N = static_cast<int>(boxes_shape.size() >= 2 ? boxes_shape[boxes_shape.size() - 2] : boxes_shape[0]);
+    // Box count = elements / 4: a [1,N,1,4] head (yolov4 exports) puts a 1
+    // at shape[size-2], which read as N gave one box.
+    int N = static_cast<int>(element_count(boxes_shape) / 4);
 
     int num_det = N;
     if (num_det_t) {
@@ -246,7 +277,7 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::processTFFormat(
     for (auto* ptr : others) {
         const float* data = static_cast<const float*>((*ptr)->data());
         auto shape = (*ptr)->shape();
-        int len = static_cast<int>(shape.size() >= 2 ? shape[shape.size() - 2] : shape[0]);
+        int len = static_cast<int>(element_count(shape));
         // Check if values exceed 1.0 (class IDs) or stay in [0,1] (scores)
         float max_val = 0.0f;
         for (int i = 0; i < std::min(len, num_det); ++i) {
@@ -264,11 +295,11 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::processTFFormat(
         float score = scores[i];
         if (score < score_threshold_) continue;
 
-        // TF format: [ymin, xmin, ymax, xmax] normalized
-        float ymin = boxes[i * 4 + 0];
-        float xmin = boxes[i * 4 + 1];
-        float ymax = boxes[i * 4 + 2];
-        float xmax = boxes[i * 4 + 3];
+        // TF format: [ymin, xmin, ymax, xmax] normalized (boxes_xyxy_: [x1,y1,x2,y2])
+        float ymin = boxes[i * 4 + (boxes_xyxy_ ? 1 : 0)];
+        float xmin = boxes[i * 4 + (boxes_xyxy_ ? 0 : 1)];
+        float ymax = boxes[i * 4 + (boxes_xyxy_ ? 3 : 2)];
+        float xmax = boxes[i * 4 + (boxes_xyxy_ ? 2 : 3)];
 
         float x1 = xmin * input_width_;
         float y1 = ymin * input_height_;
@@ -312,7 +343,8 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::process2Tensor(
     auto boxes_shape = (*boxes_t)->shape();
     auto scores_shape = (*scores_t)->shape();
 
-    int N = static_cast<int>(boxes_shape.size() >= 2 ? boxes_shape[boxes_shape.size() - 2] : boxes_shape[0]);
+    // Box count = elements / 4, as above: yolov4-t_416x416 boxes=[1,2535,1,4].
+    int N = static_cast<int>(element_count(boxes_shape) / 4);
     const float* boxes = static_cast<const float*>((*boxes_t)->data());
     const float* scores_data = static_cast<const float*>((*scores_t)->data());
 
@@ -326,13 +358,18 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::process2Tensor(
         int best_cls = 0;
 
         if (num_score_cols > 1) {
-            int start = has_background_ ? 1 : 0;
+            const bool coco90 = (num_score_cols == 90);  // see processMultiOutputAnchors
+            int start = (!coco90 && has_background_) ? 1 : 0;
             for (int c = start; c < num_score_cols; ++c) {
                 float s = scores_data[i * num_score_cols + c];
                 if (s > best_score) {
                     best_score = s;
-                    best_cls = c - (has_background_ ? 1 : 0);
+                    best_cls = c - start;
                 }
+            }
+            if (coco90) {
+                best_cls = coco90ColumnToCoco80(best_cls);
+                if (best_cls < 0) continue;
             }
         } else {
             best_score = scores_data[i];
@@ -347,9 +384,16 @@ std::vector<EfficientDetResult> EfficientDetPostProcess::process2Tensor(
         float b3 = boxes[i * 4 + 3];
 
         float x1, y1, x2, y2;
-        // If all values are in [0,1], assume normalized [ymin,xmin,ymax,xmax]
-        if (b0 <= 1.0f && b1 <= 1.0f && b2 <= 1.0f && b3 <= 1.0f &&
-            b0 >= 0.0f && b1 >= 0.0f) {
+        // If all values are in [0,1], the box is normalized: [ymin,xmin,ymax,xmax]
+        // (TF EfficientDet) or, with boxes_xyxy_, [x1,y1,x2,y2] (yolov4 exports).
+        const bool normalized = b0 <= 1.0f && b1 <= 1.0f && b2 <= 1.0f && b3 <= 1.0f &&
+                                b0 >= 0.0f && b1 >= 0.0f;
+        if (normalized && boxes_xyxy_) {
+            x1 = b0 * input_width_;
+            y1 = b1 * input_height_;
+            x2 = b2 * input_width_;
+            y2 = b3 * input_height_;
+        } else if (normalized) {
             x1 = b1 * input_width_;
             y1 = b0 * input_height_;
             x2 = b3 * input_width_;

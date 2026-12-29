@@ -7,11 +7,9 @@
 #   ./validate_models.sh                        # C++ + Python (all models)
 #   ./validate_models.sh --lang cpp             # C++ only
 #   ./validate_models.sh --lang py              # Python only
-#   ./validate_models.sh classification         # Filter by task
+#   ./validate_models.sh image_classification   # Filter by task directory
 #   ./validate_models.sh --list                 # Print commands only
 #   ./validate_models.sh --list --lang py       # Print Python commands only
-#   ./validate_models.sh --clean                # Remove all generated packages
-#   ./validate_models.sh --clean --lang py      # Remove Python packages only
 #   ./validate_models.sh --no-video             # Image-only (no video input)
 #   ./validate_models.sh --skip-verify          # Code generation only (no NPU inference)
 # ============================================================================
@@ -35,7 +33,6 @@ SYM_WARN="⚠"
 FILTER="all"
 LANG_MODE="both"
 LIST_ONLY=false
-CLEAN_MODE=false
 NO_VIDEO=false
 SKIP_VERIFY=false
 START_FROM=""
@@ -45,9 +42,7 @@ while [ $# -gt 0 ]; do
         --lang)         LANG_MODE="$2"; shift 2 ;;
         --start-from)   START_FROM="$2"; shift 2 ;;
         --list)         LIST_ONLY=true; shift ;;
-        --clean)        CLEAN_MODE=true; shift ;;
         --no-video)     NO_VIDEO=true; shift ;;
-        --image-only)   NO_VIDEO=true; shift ;;
         --skip-verify)  SKIP_VERIFY=true; shift ;;
         --help|-h)
             cat << 'HELPEOF'
@@ -57,20 +52,16 @@ Usage:
   ./scripts/validate_models.sh                        # C++ + Python (all models)
   ./scripts/validate_models.sh --lang cpp             # C++ only
   ./scripts/validate_models.sh --lang py              # Python only
-  ./scripts/validate_models.sh classification         # Filter by task
+  ./scripts/validate_models.sh image_classification   # Filter by task directory
   ./scripts/validate_models.sh --list                 # Print commands only
   ./scripts/validate_models.sh --list --lang py       # Print Python commands only
-  ./scripts/validate_models.sh --clean                # Remove all generated packages
-  ./scripts/validate_models.sh --clean --lang py      # Remove Python packages only
   ./scripts/validate_models.sh --no-video             # Image-only (no video input)
   ./scripts/validate_models.sh --skip-verify          # Code generation only (no NPU inference)
   ./scripts/validate_models.sh --start-from MODEL     # Resume from a specific model
   -h, --help                                          # Show this help
 
-Valid task filters:
-  all classification detection face_detection instance_segmentation
-  semantic_segmentation pose depth image_denoising super_resolution
-  image_enhancement obb embedding ppu hand_landmark attribute_recognition reid
+Task filter: all, or a task directory as config/model_registry.json names it
+  (object_detection, image_classification, pose_estimation, ...)
 HELPEOF
             exit 0
             ;;
@@ -102,10 +93,6 @@ FAILED_MODELS=()
 RMAP_FAILED_MODELS=()
 CONFIG_WARNINGS=()
 
-# For cleanup
-TEST_PACKAGES=()
-declare -A PKG_CATEGORIES
-
 # Current language context
 CURRENT_LANG=""
 CURRENT_SRC_DIR=""
@@ -117,69 +104,16 @@ VERIFY_TAG=$( [ "$SKIP_VERIFY" = true ] && echo "_noverify" || echo "" )
 LOG_DIR="$DX_APP_ROOT/logs/validate_${LANG_TAG}${VERIFY_TAG}_${TIMESTAMP}"
 SUMMARY_LOG="$LOG_DIR/summary.log"
 LIVE_LOG="$LOG_DIR/live_progress.log"
-if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ]; then
+if [ "$LIST_ONLY" = false ]; then
     mkdir -p "$LOG_DIR"
     : > "$LIVE_LOG"
 fi
 
 log_live() {
     local msg="$1"
-    if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ] && [ -n "$LIVE_LOG" ]; then
+    if [ "$LIST_ONLY" = false ] && [ -n "$LIVE_LOG" ]; then
         printf '%b\n' "$msg" >> "$LIVE_LOG"
     fi
-}
-
-# ============================================================================
-# task_to_category - add_model_task → src directory name
-# ============================================================================
-task_to_category() {
-    case "$1" in
-        classification)          echo "classification" ;;
-        detection)               echo "object_detection" ;;
-        face_detection)          echo "face_detection" ;;
-        pose)                    echo "pose_estimation" ;;
-        obb)                     echo "obb_detection" ;;
-        semantic_segmentation)   echo "semantic_segmentation" ;;
-        instance_segmentation)   echo "instance_segmentation" ;;
-        depth_estimation)        echo "depth_estimation" ;;
-        image_denoising)         echo "image_denoising" ;;
-        super_resolution)        echo "super_resolution" ;;
-        image_enhancement)       echo "image_enhancement" ;;
-        embedding)               echo "embedding" ;;
-        ppu)                     echo "ppu" ;;
-        hand_landmark)           echo "hand_landmark" ;;
-        attribute_recognition)   echo "attribute_recognition" ;;
-        reid)                    echo "reid" ;;
-        *)                       echo "$1" ;;
-    esac
-}
-
-# ============================================================================
-# filter_to_task - CLI filter name → registry add_model_task
-# ============================================================================
-filter_to_task() {
-    case "$1" in
-        classification)         echo "classification" ;;
-        detection|object_detection) echo "object_detection" ;;
-        face_detection)         echo "face_detection" ;;
-        pose|pose_estimation)   echo "pose_estimation" ;;
-        obb|obb_detection)      echo "obb_detection" ;;
-        semantic_segmentation)  echo "semantic_segmentation" ;;
-        instance_segmentation)  echo "instance_segmentation" ;;
-        depth|depth_estimation) echo "depth_estimation" ;;
-        image_denoising)        echo "image_denoising" ;;
-        super_resolution)       echo "super_resolution" ;;
-        image_enhancement)      echo "image_enhancement" ;;
-        embedding)              echo "embedding" ;;
-        ppu)                    echo "ppu" ;;
-        hand_landmark|hand)     echo "hand_landmark" ;;
-        attribute_recognition|attr) echo "attribute_recognition" ;;
-        reid|re_id)              echo "reid" ;;
-        all)                    echo "" ;;
-        *)  echo -e "${RED}Unknown filter: $1${NC}" >&2
-            echo "Valid: all|classification|detection|face_detection|instance_segmentation|semantic_segmentation|pose|depth|image_denoising|super_resolution|image_enhancement|obb|embedding|ppu|hand_landmark|attribute_recognition|reid" >&2
-            exit 1 ;;
-    esac
 }
 
 # ============================================================================
@@ -266,14 +200,9 @@ for i in issues:
 # run_add_model - validate a single model
 # ============================================================================
 run_add_model() {
-    local name="$1" task="$2" pp="$3" model_path="$4"
-    TEST_PACKAGES+=("$name")
-
-    local category
-    category=$(task_to_category "$task")
-    PKG_CATEGORIES["$name"]="$category"
-
-    if [ "$CLEAN_MODE" = true ]; then return; fi
+    local name="$1" task="$2" family="$3" pp="$4" model_path="$5"
+    # The example directory: <task>/<family>/<variant>
+    local category="$task/$family"
 
     TOTAL=$((TOTAL + 1))
 
@@ -305,7 +234,7 @@ run_add_model() {
 
     # Reset NPU rmap before each model (only when verify is enabled)
     if [ "$SKIP_VERIFY" = false ] && command -v dxrt-cli &>/dev/null; then
-        if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ] && [ -n "$LIVE_LOG" ]; then
+        if [ "$LIST_ONLY" = false ] && [ -n "$LIVE_LOG" ]; then
             dxrt-cli -r 1 2>/dev/null | tee -a "$LIVE_LOG" || true
         else
             dxrt-cli -r 1 2>/dev/null || true
@@ -356,13 +285,13 @@ run_add_model() {
         if [ "$SKIP_VERIFY" = false ] && command -v dxrt-cli &>/dev/null; then
             echo -e "  ${YELLOW}[NPU]${NC} Extra reset after failure..."
             log_live "  [NPU] Extra reset after failure..."
-            if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ] && [ -n "$LIVE_LOG" ]; then
+            if [ "$LIST_ONLY" = false ] && [ -n "$LIVE_LOG" ]; then
                 dxrt-cli -r 1 2>/dev/null | tee -a "$LIVE_LOG" || true
             else
                 dxrt-cli -r 1 2>/dev/null || true
             fi
             sleep 1
-            if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ] && [ -n "$LIVE_LOG" ]; then
+            if [ "$LIST_ONLY" = false ] && [ -n "$LIVE_LOG" ]; then
                 dxrt-cli -r 1 2>/dev/null | tee -a "$LIVE_LOG" || true
             else
                 dxrt-cli -r 1 2>/dev/null || true
@@ -394,7 +323,7 @@ with open('$REGISTRY') as f:
     models = json.load(f)
 ft = '$filter_task'
 if ft:
-    models = [m for m in models if m['add_model_task'] == ft]
+    models = [m for m in models if m['task'] == ft]
 models = [m for m in models if m.get('supported', True)]
 print(len(models))
 ")
@@ -403,7 +332,7 @@ print(len(models))
 
     # Read registry and dispatch to run_add_model
     local _skip_until="$START_FROM"
-    while IFS=$'\t' read -r MODEL_NAME ADD_TASK PP DXNN_FILE; do
+    while IFS=$'\t' read -r MODEL_NAME TASK FAMILY PP DXNN_FILE; do
         # --start-from: skip models until the specified model is reached
         if [ -n "$_skip_until" ]; then
             if [ "$MODEL_NAME" = "$_skip_until" ]; then
@@ -414,182 +343,34 @@ print(len(models))
             fi
         fi
         local model_path="$ASSET_DIR/$DXNN_FILE"
-        run_add_model "$MODEL_NAME" "$ADD_TASK" "$PP" "$model_path"
+        run_add_model "$MODEL_NAME" "$TASK" "$FAMILY" "$PP" "$model_path"
     done < <(python3 -c "
 import json
 with open('$REGISTRY') as f:
     models = json.load(f)
 ft = '$filter_task'
 for m in models:
-    if ft and m['add_model_task'] != ft:
+    if ft and m['task'] != ft:
         continue
     if not m.get('supported', True):
         continue
-    print(f\"{m['model_name']}\t{m['add_model_task']}\t{m['postprocessor']}\t{m['dxnn_file']}\")
+    print(f\"{m['variant']}\t{m['task']}\t{m['family']}\t{m['postprocessor']}\t{m['dxnn_file']}\")
 ")
-}
-
-# ============================================================================
-# Clean mode: remove generated packages (preserves reference models)
-# ============================================================================
-
-# Reference directories that must NOT be deleted during clean
-REFERENCE_DIRS=(
-    "object_detection/yolov5n"
-    "object_detection/yolov7"
-    "object_detection/yoloxs"
-    "object_detection/yolov8n"
-    "object_detection/yolov9t"
-    "object_detection/yolov10n"
-    "object_detection/yolov11n"
-    "object_detection/yolov12n"
-    "object_detection/yolo26n"
-    "object_detection/ssdmv1"
-    "object_detection/nanodet_repvgg"
-    "object_detection/damoyolot"
-    "object_detection/centernet_resnet18"
-    "face_detection/scrfd500m"
-    "face_detection/yolov5s_face"
-    "face_detection/retinaface_mobilenet0_25_640"
-    "pose_estimation/yolov5pose"
-    "pose_estimation/yolov8s_pose"
-    "obb_detection/yolo26n_obb"
-    "classification/efficientnet_lite0"
-    "semantic_segmentation/deeplabv3plusmobilenet"
-    "semantic_segmentation/bisenetv1"
-    "semantic_segmentation/segformer_b0_512x1024"
-    "instance_segmentation/yolov8n_seg"
-    "instance_segmentation/yolov5n_seg"
-    "instance_segmentation/yolact_regnetx_800mf"
-    "depth_estimation/fastdepth_1"
-    "image_denoising/dncnn_15"
-    "super_resolution/espcn_x4"
-    "image_enhancement/zero_dce"
-    "embedding/clip_resnet50_image_encoder_224x224"
-    "embedding/clip_resnet50_text_encoder_77x512"
-    "embedding/arcface_mobilefacenet"
-    "ppu/yolov5s_ppu"
-    "ppu/yolov7_ppu"
-    "hand_landmark/handlandmarklite_1"
-    "attribute_recognition/deepmar_resnet50"
-)
-
-is_reference() {
-    local cat_pkg="$1"
-    for ref in "${REFERENCE_DIRS[@]}"; do
-        if [ "$cat_pkg" = "$ref" ]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-do_clean() {
-    TEST_PACKAGES=()
-    local filter_task
-    filter_task=$(filter_to_task "$FILTER")
-
-    # Collect all model names from registry
-    while IFS=$'\t' read -r MODEL_NAME ADD_TASK PP DXNN_FILE; do
-        run_add_model "$MODEL_NAME" "$ADD_TASK" "$PP" "$ASSET_DIR/$DXNN_FILE"
-    done < <(python3 -c "
-import json
-with open('$REGISTRY') as f:
-    models = json.load(f)
-ft = '$filter_task'
-for m in models:
-    if ft and m['add_model_task'] != ft:
-        continue
-    if not m.get('supported', True):
-        continue
-    print(f\"{m['model_name']}\t{m['add_model_task']}\t{m['postprocessor']}\t{m['dxnn_file']}\")
-")
-
-    echo ""
-    echo "Cleaning ${#TEST_PACKAGES[@]} test packages ($CURRENT_LANG)..."
-    echo "  (Reference models are preserved)"
-    cd "$CURRENT_SRC_DIR"
-
-    local removed=0 skipped=0
-    if [ "$CURRENT_LANG" = "cpp" ]; then
-        CMAKE="$CURRENT_SRC_DIR/CMakeLists.txt"
-        REMOVER="$CURRENT_SRC_DIR/cmake_remove_model.py"
-        for pkg in "${TEST_PACKAGES[@]}"; do
-            dir=$(find . -maxdepth 2 -type d -name "$pkg" 2>/dev/null | head -1)
-            if [ -n "$dir" ]; then
-                local rel_path="${dir#./}"
-                if is_reference "$rel_path"; then
-                    skipped=$((skipped + 1))
-                    continue
-                fi
-                python3 -c "import shutil; shutil.rmtree('$dir', ignore_errors=True)"
-                echo "  Removed: $dir"
-                removed=$((removed + 1))
-            fi
-            python3 "$REMOVER" "$CMAKE" "$pkg" 2>/dev/null || true
-        done
-        echo "Done. Removed: $removed, Preserved references: $skipped"
-        echo "Run 'cd build && cmake ..' to reconfigure."
-    else
-        for pkg in "${TEST_PACKAGES[@]}"; do
-            cat="${PKG_CATEGORIES[$pkg]}"
-            dir="$CURRENT_SRC_DIR/$cat/$pkg"
-            if is_reference "$cat/$pkg"; then
-                skipped=$((skipped + 1))
-                continue
-            fi
-            if [ -d "$dir" ]; then
-                python3 -c "import shutil; shutil.rmtree('$dir', ignore_errors=True)"
-                echo "  Removed: $cat/$pkg"
-                removed=$((removed + 1))
-            fi
-        done
-        echo "Done. Removed: $removed, Preserved references: $skipped"
-    fi
-
-    # Remove orphan directories (not in registry and not reference)
-    local orphan_removed=0
-    declare -A known_names
-    for pkg in "${TEST_PACKAGES[@]}"; do
-        known_names["$pkg"]=1
-    done
-    for ref in "${REFERENCE_DIRS[@]}"; do
-        local ref_name="${ref##*/}"
-        known_names["$ref_name"]=1
-    done
-
-    for cat_dir in "$CURRENT_SRC_DIR"/*/; do
-        [ -d "$cat_dir" ] || continue
-        local cat_name
-        cat_name=$(basename "$cat_dir")
-        [[ "$cat_name" == "common" ]] && continue
-        for model_dir in "$cat_dir"*/; do
-            [ -d "$model_dir" ] || continue
-            local model_name
-            model_name=$(basename "$model_dir")
-            [[ "$model_name" == "__pycache__" ]] && { rm -rf "$model_dir"; orphan_removed=$((orphan_removed + 1)); continue; }
-            if [ -z "${known_names[$model_name]+x}" ]; then
-                rm -rf "$model_dir"
-                echo "  Orphan removed: $cat_name/$model_name"
-                orphan_removed=$((orphan_removed + 1))
-            fi
-        done
-        # Remove empty category dirs
-        if [ -d "$cat_dir" ] && [ -z "$(ls -A "$cat_dir")" ]; then
-            rmdir "$cat_dir"
-            echo "  Empty category removed: $cat_name"
-        fi
-    done
-    if [ "$orphan_removed" -gt 0 ]; then
-        echo "  Orphan cleanup: $orphan_removed removed"
-    fi
 }
 
 # ============================================================================
 # Main
 # ============================================================================
-# Validate filter before starting
-filter_to_task "$FILTER" > /dev/null
+# The filter is a task directory, as config/model_registry.json names it.
+FILTER_TASK=""
+if [ -n "$FILTER" ] && [ "$FILTER" != "all" ]; then
+    if ! python3 -c "import json, sys; sys.exit(sys.argv[1] not in {m['task'] for m in json.load(open(sys.argv[2]))})" "$FILTER" "$REGISTRY"; then
+        echo -e "${RED}Unknown task: $FILTER${NC}" >&2
+        echo "Valid: all $(python3 -c "import json, sys; print(' '.join(sorted({m['task'] for m in json.load(open(sys.argv[1]))})))" "$REGISTRY")" >&2
+        exit 1
+    fi
+    FILTER_TASK="$FILTER"
+fi
 
 REGISTRY_TOTAL=$(python3 -c "import json; print(len(json.load(open('$REGISTRY'))))")
 
@@ -608,15 +389,10 @@ for CURRENT_LANG in "${LANGS[@]}"; do
     echo -e "${CYAN}║  Started: $(date '+%Y-%m-%d %H:%M:%S')                         ║${NC}"
     echo -e "${CYAN}╚══════════════════════════════════════════════════════════╝${NC}"
 
-    if [ "$CLEAN_MODE" = true ]; then
-        do_clean
-    else
-        FILTER_TASK=$(filter_to_task "$FILTER")
-        run_from_registry "$FILTER_TASK"
-    fi
+    run_from_registry "$FILTER_TASK"
 done
 
-if [ "$LIST_ONLY" = false ] && [ "$CLEAN_MODE" = false ]; then
+if [ "$LIST_ONLY" = false ]; then
     echo ""
     echo -e "${CYAN}═══════════════════════════════════════════════════════════${NC}"
     echo -e "${CYAN}  Validation Summary${NC}"

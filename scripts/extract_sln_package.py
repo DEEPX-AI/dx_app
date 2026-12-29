@@ -8,6 +8,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,8 +51,10 @@ class ModelRef:
     category: str
     model: str
     path: Path
-    # Set when the caller named one <family>/<variant> folder.
-    only_variant: str | None = None
+    # Set when the caller named one <family>/<variant> folder. Optional, not
+    # `str | None`: Python 3.8/3.9 evaluate a dataclass field's annotation when
+    # the class is made, and the floor is 3.8.
+    only_variant: Optional[str] = None
 
 
 def resolve_model(raw, cpp_example_dir=CPP_EXAMPLE_DIR):
@@ -238,9 +241,6 @@ def generate_cmake(model, has_async, output_file):
     if has_async:
         async_block = f"""
 add_dxapp_executable({model}_async src/{model}_async.cpp)
-if(NOT MSVC)
-    target_link_libraries({model}_async PRIVATE pthread)
-endif()
 """
 
     content = f"""cmake_minimum_required(VERSION 3.16)
@@ -294,6 +294,9 @@ if(NOT DXRT_INSTALLED_DIR)
 endif()
 
 find_package(OpenCV REQUIRED HINTS "${{OpenCV_DIR}}")
+# Sync and async runners both start std::threads. Threads::Threads is the
+# Win32 thread library on MSVC (no flag) and libpthread where glibc < 2.34.
+find_package(Threads REQUIRED)
 
 if(MSVC)
     find_library(DXRT_LIB dxrt HINTS "${{DXRT_INSTALLED_DIR}}/lib" "${{DXRT_INSTALLED_DIR}}/lib/x64" REQUIRED)
@@ -314,7 +317,7 @@ set(DXAPP_INCLUDE_DIRS
     ${{DXRT_INCLUDE_DIR}}
 )
 
-set(DXAPP_LIBS ${{OpenCV_LIBS}} ${{DXRT_LIB}})
+set(DXAPP_LIBS ${{OpenCV_LIBS}} ${{DXRT_LIB}} Threads::Threads)
 
 if(MSVC)
     set(DXAPP_COMPILE_OPTIONS /W3 /MP)

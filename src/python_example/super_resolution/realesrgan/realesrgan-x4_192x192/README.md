@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models RealESRGAN_x4-1
+./setup_sample_models.sh --models realesrgan-x4_192x192
 ```
 
 **Python**

@@ -26,7 +26,6 @@ stderr as "ERROR [<key>] <text>", and with --json {"ok": false, "error", "error_
 2 a usage error.
 A dry run's model row has "bytes": null for a file that is not installed (the manifest has no sizes);
 "model_bytes" sums the known ones and "model_bytes_unknown" counts the others.
-Contract: tests/scripts/test_export_graph_project.py, tests/cpp_example/test_graph_export.py
 """
 from __future__ import annotations
 
@@ -207,20 +206,18 @@ def load_registry():
         raise ExportError("registry_broken", "the model registry cannot be read: {}".format(exc))
 
 
-def resolve_models(graph: dict, rows: list, aliases: list) -> list:
+def resolve_models(graph: dict, rows: list) -> list:
     """The registry rows of the models the graph names, in first-use order."""
     by_variant = {row["variant"]: row for row in rows}
-    alias_to = {name: variant for name, variant, _kind in aliases}
     used = []
     for node in nodes_of(graph):
         if not is_model_node(node):
             continue
         name = node.get("model")
-        variant = name if name in by_variant else alias_to.get(name)
-        if variant is None:
+        row = by_variant.get(name)
+        if row is None:
             raise ExportError("model_unknown", "node {!r}: model {!r} is not in config/model_registry.json"
                               .format(node.get("id"), name))
-        row = by_variant[variant]
         if not row["ready"]:
             raise ExportError("model_not_ready", "node {!r}: model {!r} cannot run in a graph ({})"
                               .format(node.get("id"), name, row["reason"]))
@@ -848,8 +845,8 @@ def export(graph_path, out=None, name=None, include_models=True, model_dir=None,
         out = Path(out).absolute()
         if out.exists() and (not out.is_dir() or any(out.iterdir())):
             raise ExportError("out_exists", "{} exists and is not an empty folder".format(out))
-    rows, aliases = load_registry()
-    used = resolve_models(graph, rows, aliases)
+    rows = load_registry()
+    used = resolve_models(graph, rows)
     users = user_nodes(graph)
     models = model_files(used, model_dir)
     if include_models and not dry_run:
@@ -857,7 +854,7 @@ def export(graph_path, out=None, name=None, include_models=True, model_dir=None,
         if absent:
             raise ExportError("model_file_missing", "not in {}: {}; download it, or export without the "
                               "model files".format(model_dir, ", ".join(absent)))
-    sub_rows, sub_aliases = registry_gen.subset_entries(rows, aliases, [r["variant"] for r in used])
+    sub_rows = registry_gen.subset_entries(rows, [r["variant"] for r in used])
     stubs = stub_files(users)
     summary = {"ok": True, "schema": SCHEMA, "name": name, "binary": binary, "graph": graph.get("name") or "",
                "dry_run": dry_run, "out": str(out) if out else None, "include_models": include_models,
@@ -872,7 +869,7 @@ def export(graph_path, out=None, name=None, include_models=True, model_dir=None,
             created = not out.exists()
             out.mkdir(parents=True, exist_ok=True)
         try:
-            generated = registry_gen.emit_sources(sub_rows, sub_aliases, target / "src" / "generated")
+            generated = registry_gen.emit_sources(sub_rows, target / "src" / "generated")
             copied, compiled = source_set(generated)
             data_files = copied + config_files(used) + resource_files(used)
             inputs, copies, warnings = localize_files(graph, target, write=not dry_run)

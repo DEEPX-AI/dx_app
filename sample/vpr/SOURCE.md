@@ -1,6 +1,6 @@
 # sample/vpr -- Visual Place Recognition toy dataset
 
-Fetched by `scripts/fetch_vpr_toy_dataset.py` from
+Fetched from
 <https://github.com/gmberton/VPR-methods-evaluation/tree/master/toy_dataset>.
 
 * `database/` -- 17 images, the places to be recognised.
@@ -15,6 +15,8 @@ retrieval is demonstrable but Recall@k is not computable. For a geo-referenced s
 `datasets/<name>/images/test/database`.
 
 ## Upstream licence (gmberton/VPR-methods-evaluation)
+
+The upstream repository publishes the MIT notice reproduced below.
 
 ```
 MIT License

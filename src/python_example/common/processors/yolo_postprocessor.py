@@ -14,6 +14,7 @@ from typing import List, Any
 from ..base import IPostprocessor, PreprocessContext, DetectionResult
 from .nms_utils import cxcywh_to_x1y1x2y2 as _cxcywh_to_x1y1x2y2
 from .nms_utils import nms as _nms_impl
+from ..utility.labels import name_for
 
 
 def _nms(boxes, scores, class_ids, conf_threshold, nms_threshold):
@@ -55,7 +56,8 @@ class YOLOv5Postprocessor(IPostprocessor):
         self.config = config or {}
         
         self.obj_threshold = self.config.get('obj_threshold', 0.25)
-        self.conf_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.conf_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         self.num_classes = self.config.get('num_classes', 80)
         self.max_nms_candidates = int(self.config.get('max_nms_candidates', 1000))
@@ -63,11 +65,29 @@ class YOLOv5Postprocessor(IPostprocessor):
         # Allow per-model anchor/stride override via config
         custom_anchors = self.config.get('anchors', None)
         if custom_anchors is not None:
-            self.ANCHORS = custom_anchors
+            # int(): a config.json can only give the strides as STRING keys; a
+            # string never matches the integer stride below and the scale was
+            # skipped silently (as PPUPostprocessor already guards).
+            self.ANCHORS = {int(k): v for k, v in custom_anchors.items()}
         custom_strides = self.config.get('strides', None)
         if custom_strides is not None:
             self.STRIDES = custom_strides
-    
+        # How a raw cell becomes a box: "yolov5" (Ultralytics, the default) or
+        # "yolov3", the original head GluonCV keeps -- centre (sig(t) + grid) *
+        # stride, size exp(t) * anchor. yolov3-gluon decoded as yolov5 scored
+        # 30.2 mAP on 200 COCO val2017 images, as yolov3 40.9.
+        self.box_coding = self.config.get('box_coding', 'yolov5')
+        if self.box_coding not in ('yolov5', 'yolov3'):
+            raise ValueError(f"box_coding must be 'yolov5' or 'yolov3', not {self.box_coding!r}")
+
+    def _yolov3_box(self, data, gx, gy, stride, anchor_w, anchor_h):
+        """The original YOLOv3 coding on [A, C, H, W] logits (see box_coding)."""
+        cx = (self._sigmoid(data[:, 0:1, :, :]) + gx) * stride
+        cy = (self._sigmoid(data[:, 1:2, :, :]) + gy) * stride
+        w = np.exp(np.minimum(data[:, 2:3, :, :], 10.0)) * anchor_w
+        h = np.exp(np.minimum(data[:, 3:4, :, :], 10.0)) * anchor_h
+        return cx, cy, w, h
+
     @staticmethod
     def _sigmoid(x: np.ndarray) -> np.ndarray:
         return 1.0 / (1.0 + np.exp(-np.clip(x, -50, 50)))
@@ -139,6 +159,8 @@ class YOLOv5Postprocessor(IPostprocessor):
             anchor_h = np.array([a[1] for a in anchors], dtype=np.float32).reshape(num_anchors, 1, 1, 1)
             w = (tw * 2.0) ** 2 * anchor_w
             h = (th * 2.0) ** 2 * anchor_h
+            if self.box_coding == 'yolov3':
+                cx, cy, w, h = self._yolov3_box(data, gx, gy, stride, anchor_w, anchor_h)
             
             # Objectness and class scores
             obj = self._sigmoid(data[:, 4:5, :, :])               # [A, 1, H, W]
@@ -197,6 +219,8 @@ class YOLOv5Postprocessor(IPostprocessor):
             anchor_h = np.array([a[1] for a in anchors], dtype=np.float32).reshape(num_anchors, 1, 1, 1)
             w = (tw * 2.0) ** 2 * anchor_w
             h = (th * 2.0) ** 2 * anchor_h
+            if self.box_coding == 'yolov3':
+                cx, cy, w, h = self._yolov3_box(data, gx, gy, stride, anchor_w, anchor_h)
 
             obj = self._sigmoid(data[:, 4:5, :, :])
             cls = self._sigmoid(data[:, 5:5+self.num_classes, :, :])
@@ -283,16 +307,16 @@ class YOLOv5Postprocessor(IPostprocessor):
         for idx in indices:
             box = boxes[idx].copy()
             # Restore to original coordinates
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
             
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(confidences[idx]),
                 class_id=int(cls_ids[idx])
-            ))
+            , class_name=name_for(self, int(cls_ids[idx]))))
         
         return results
     
@@ -382,14 +406,14 @@ class YOLOv5Postprocessor(IPostprocessor):
         results = []
         for idx in indices:
             box = boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / scale_x, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / scale_y, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / scale_x, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / scale_y, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / scale_x, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / scale_y, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / scale_x, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / scale_y, 0, ctx.original_height)
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(filtered_scores[idx]),
-                class_id=int(filtered_cls_ids[idx]),
+                class_id=int(filtered_cls_ids[idx]), class_name=name_for(self, int(filtered_cls_ids[idx])),
             ))
         return results
 
@@ -408,7 +432,8 @@ class YOLOv8Postprocessor(IPostprocessor):
         self.input_height = input_height
         self.config = config or {}
         
-        self.conf_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.conf_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         self.num_classes = self.config.get('num_classes', 80)
         self.max_nms_candidates = int(self.config.get('max_nms_candidates', 1000))
@@ -534,16 +559,16 @@ class YOLOv8Postprocessor(IPostprocessor):
         
         for idx in indices:
             box = boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
             
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(cls_max_scores[idx]),
                 class_id=int(cls_ids[idx])
-            ))
+            , class_name=name_for(self, int(cls_ids[idx]))))
         
         return results
     
@@ -581,16 +606,16 @@ class YOLOv8Postprocessor(IPostprocessor):
         
         for idx in indices:
             box = boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
             
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores_f[idx]),
                 class_id=int(class_ids[idx])
-            ))
+            , class_name=name_for(self, int(class_ids[idx]))))
         
         return results
     
@@ -622,7 +647,8 @@ class YOLOXPostprocessor(IPostprocessor):
         self.config = config or {}
 
         self.obj_threshold = self.config.get('obj_threshold', 0.25)
-        self.conf_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.conf_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         self.num_classes = self.config.get('num_classes', 80)
 
@@ -721,16 +747,16 @@ class YOLOXPostprocessor(IPostprocessor):
 
         for idx in indices:
             box = boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(confidences[idx]),
                 class_id=int(cls_ids[idx])
-            ))
+            , class_name=name_for(self, int(cls_ids[idx]))))
 
         return results
 
@@ -797,15 +823,15 @@ class YOLOXPostprocessor(IPostprocessor):
         pad_x, pad_y = ctx.pad_x, ctx.pad_y
         for idx in indices:
             box = boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(confidences[idx]),
                 class_id=int(cls_ids[idx])
-            ))
+            , class_name=name_for(self, int(cls_ids[idx]))))
         return results
 
     def get_model_name(self) -> str:

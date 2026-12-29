@@ -24,13 +24,16 @@ namespace v_efficientdet_d1_640x640 {
 class EfficientdetFactory : public IDetectionFactory {
 public:
 
-    EfficientdetFactory(float score_threshold = 0.3f,
+    EfficientdetFactory(float score_threshold = 0.4f,
                   float nms_threshold = 0.45f)
         : score_threshold_(score_threshold),
           nms_threshold_(nms_threshold) {}
 
     PreprocessorPtr createPreprocessor(int input_width, int input_height) override {
-        return std::make_unique<SimpleResizePreprocessor>(input_width, input_height);
+        // Letterbox with the image at the top-left (padding right/bottom), as automl
+        // evaluates. COCO val2017, all 5000 images: 36.61 mAP; centred 36.45, stretch 35.49.
+        return std::make_unique<DetectionPreprocessor>(input_width, input_height, cv::COLOR_BGR2RGB,
+                                                       114, /*pad_edge=*/true);
     }
 
     PostprocessorPtr<DetectionResult> createPostprocessor(

@@ -9,6 +9,7 @@ endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Python COMPONENTS Interpreter Development REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc calib3d)
 if(MSVC)
     # Resolve DXRT install location from environment (set by build_env.bat)
     set(DXRT_INSTALLED_DIR "$ENV{DXRT_INSTALLED_DIR}")
@@ -113,8 +114,9 @@ set(SOURCES
 )
 
 pybind11_add_module(dx_postprocess ${SOURCES})
-target_include_directories(dx_postprocess PRIVATE ${INCLUDE_DIRS})
-target_link_libraries(dx_postprocess PRIVATE ${DXRT_LIB})
+target_include_directories(dx_postprocess PRIVATE ${INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS} "${PROJECT_ROOT}/src/cpp_example")
+target_link_libraries(dx_postprocess PRIVATE ${DXRT_LIB} ${OpenCV_LIBS})
 # C++14 conformance, as in the main build (U-39).
 dxapp_cxx14_conformance_flags(DX_POSTPROCESS_CXX14_FLAGS)
 target_compile_options(dx_postprocess PRIVATE ${DX_POSTPROCESS_CXX14_FLAGS})

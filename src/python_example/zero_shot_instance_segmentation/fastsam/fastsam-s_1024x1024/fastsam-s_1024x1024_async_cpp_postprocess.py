@@ -26,7 +26,7 @@ from common.runner.entry import install_import_paths, run_entry
 
 install_import_paths(_script)
 
-from common.utility.visualization import yolov8seg_cpp_visualize
+from common.runner.binding_config import convert_original_instance_masks
 from factory import FastsamFactory
 from common.runner import AsyncRunner
 
@@ -46,11 +46,15 @@ def on_engine_init(runner):
     input_w = runner.input_width
     input_h = runner.input_height
     use_ort = InferenceOption().get_use_ort()
-    config = runner.factory.config
-    score_thr = config.get("score_threshold", 0.3)
-    nms_thr = config.get("nms_threshold", 0.45)
-    runner._cpp_postprocessor = YOLOv8SegPostProcess(input_w, input_h, score_thr, nms_thr, use_ort, 1)
-    runner._cpp_visualize_fn = yolov8seg_cpp_visualize
+    reference = runner.postprocessor
+    score_thr = reference.score_threshold
+    nms_thr = reference.nms_threshold
+    post = YOLOv8SegPostProcess(input_w, input_h, score_thr, nms_thr, use_ort, 1)
+    post.set_fastsam_mask_refinement(reference.fastsam_mask_refinement)
+    runner._cpp_postprocessor = post
+    runner._cpp_original_masks = True
+    runner._cpp_convert_fn = convert_original_instance_masks
+    runner._cpp_visualize_fn = None
 
 
 def main():

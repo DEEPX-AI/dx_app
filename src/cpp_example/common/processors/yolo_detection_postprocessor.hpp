@@ -77,6 +77,33 @@ public:
                 max_nms_candidates),
           preset_(preset) {}
 
+    /**
+     * @brief As above, with the anchors per stride given instead of the
+     *        preset's: for P6 models whose raw output has a stride-64 head
+     *        (yolov7-w6), which the preset's three P5 strides would drop.
+     */
+    AnchorYOLOPostprocessor(Preset preset,
+                            const std::map<int, std::vector<std::pair<int,int>>>& anchors,
+                            int input_width, int input_height,
+                            float obj_threshold,
+                            float score_threshold,
+                            float nms_threshold,
+                            bool is_ort_configured,
+                            int num_classes = 80,
+                            const std::vector<std::string>& class_names = {},
+                            int max_nms_candidates = 0)
+        : impl_(input_width, input_height,
+                obj_threshold, score_threshold, nms_threshold,
+                is_ort_configured,
+                cpu_names_for(preset),
+                npu_names_for(preset),
+                anchors,
+                npu_supported_for(preset),
+                num_classes,
+                class_names,
+                max_nms_candidates),
+          preset_(preset) {}
+
     std::vector<DetectionResult> process(const dxrt::TensorPtrs& outputs,
                                          const PreprocessContext& ctx) override {
         auto legacy_results = impl_.postprocess(outputs);
@@ -94,6 +121,14 @@ public:
     }
 
     Preset getPreset() const { return preset_; }
+
+    /// Replace the preset's anchors (see AnchorYOLOPostProcess::set_anchors).
+    void setAnchors(const std::map<int, std::vector<std::pair<int,int>>>& anchors) {
+        impl_.set_anchors(anchors);
+    }
+
+    /// The original YOLOv3 box coding (AnchorYOLOPostProcess::set_yolov3_box_coding).
+    void setYolov3BoxCoding(bool on) { impl_.set_yolov3_box_coding(on); }
 
 private:
     AnchorYOLOPostProcess impl_;
@@ -197,6 +232,14 @@ public:
                         bool ort = false, int num_classes = 80,
                         const std::vector<std::string>& class_names = {})
         : AnchorYOLOPostprocessor(Preset::YOLOV7, w, h, obj, score, nms, ort, num_classes, class_names) {}
+
+    /// With explicit anchors per stride (P6 models; see AnchorYOLOPostprocessor).
+    YOLOv7Postprocessor(const std::map<int, std::vector<std::pair<int,int>>>& anchors,
+                        int w, int h, float obj, float score, float nms,
+                        bool ort = false, int num_classes = 80,
+                        const std::vector<std::string>& class_names = {})
+        : AnchorYOLOPostprocessor(Preset::YOLOV7, anchors, w, h, obj, score, nms, ort,
+                                  num_classes, class_names) {}
 };
 
 class YOLOXPostprocessor : public AnchorYOLOPostprocessor {

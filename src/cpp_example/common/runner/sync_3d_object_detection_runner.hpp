@@ -86,6 +86,7 @@ public:
 
         // Initialize inference engine (Legacy API)
         dxrt::InferenceOption io;
+        dxapp::ApplyDeviceSelection(io);
         dxrt::InferenceEngine ie(args.modelPath, io);
         model_path_ = args.modelPath;
 
@@ -154,7 +155,7 @@ public:
             }
             std::cout << std::endl;
 
-            if (args.saveMode) {
+            if (args.saveMode || args.dumpTensors) {  // --dump-tensors needs the run directory too
                 std::string run_name;
                 if (args.cameraIndex >= 0) run_name = "camera" + std::to_string(args.cameraIndex);
                 else if (!args.rtspUrl.empty()) run_name = "rtsp";
@@ -166,11 +167,11 @@ public:
                 fs::create_directories(run_dir);
                 writeRunInfo(run_dir, argv[0], args.modelPath, input_src);
 
-                writer = initVideoWriter(
+                if (args.saveMode) writer = initVideoWriter(
                     run_dir, fps > 0 ? fps : 30.0,
                     cv::Size(SHOW_WINDOW_SIZE_W, SHOW_WINDOW_SIZE_H),
                     video_save_path);
-                if (!writer.isOpened()) {
+                if (args.saveMode && !writer.isOpened()) {
                     std::cerr << "[DXAPP] [ERROR] Failed to open video writer." << std::endl;
                     return -1;
                 }
@@ -185,7 +186,7 @@ public:
         cv::Mat display_image;
 
         // Image mode: create run_dir when saving
-        if (is_image && args.saveMode) {
+        if (is_image && (args.saveMode || args.dumpTensors)) {
             std::string run_kind = fs::is_directory(args.imageFilePath) ? "image-dir" : "image";
             std::string run_name = fs::path(args.imageFilePath).filename().string();
             std::string input_src = buildInputSourceString(
@@ -286,6 +287,8 @@ private:
              cxxopts::value<std::string>())
             ("image2-dir", "Directory of {frame_id}.png/.jpg camera images paired with -i stems",
              cxxopts::value<std::string>())
+            ("d, device", "NPU device id(s) to run on, e.g. 0 or 0,1, or all; see dxcli -s (default: all, or DXAPP_DEVICE)",
+             cxxopts::value<std::string>(dxapp::DeviceSpec()))
             ("h, help", "print usage");
 
         auto cmd = options.parse(argc, argv);

@@ -77,12 +77,11 @@ inline std::array<cv::Point3d, 8> boxCornersVelo(const Detection3DResult& det) {
 }
 
 inline cv::Point2d worldXyToBevPx(double x, double y, int width, int height, bool display = true) {
-    const double ySpan = std::max(kYMax - kYMin, 1e-3);
-    const double col = display
-        ? (kYMax - y) / ySpan * width
-        : (y - kYMin) / ySpan * width;
-    const double row = (kXMax - x) / std::max(kXMax - kXMin, 1e-3) * height;
-    return cv::Point2d(col, row);
+    // Model raster coordinates; a 180-degree display flip mirrors pixel indices.
+    const double col = (y - kYMin) / std::max(kYMax - kYMin, 1e-3) * width;
+    const double row = (x - kXMin) / std::max(kXMax - kXMin, 1e-3) * height;
+    return display ? cv::Point2d(width - 1 - col, height - 1 - row)
+                   : cv::Point2d(col, row);
 }
 
 inline std::array<cv::Point2d, 4> bevBoxCorners(const Detection3DResult& det, int width, int height) {

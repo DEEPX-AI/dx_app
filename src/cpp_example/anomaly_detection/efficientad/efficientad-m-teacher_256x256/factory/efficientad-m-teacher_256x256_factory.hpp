@@ -43,7 +43,8 @@ public:
     PostprocessorPtr<AnomalyResult> createPostprocessor(
         int input_width, int input_height) override {
         return std::make_unique<EfficientADPostprocessor>(
-            input_width, input_height, outputRoles());
+            input_width, input_height, outputRoles(), calibration_, threshold_,
+            threshold_margin_);
     }
 
     VisualizerPtr<AnomalyResult> createVisualizer() override {
@@ -82,7 +83,25 @@ public:
     }
     std::string getTaskType() const override { return "anomaly_detection"; }
 
+    /// ModelConfig is a FLAT parser -- it skips nested objects -- so these keys are
+    /// mirrored at the top level of config.json next to the nested `config` block the
+    /// Python tree reads.
+    void loadConfig(const dxapp::ModelConfig& config) override {
+        calibration_ = config.get<std::string>("calibration", calibration_);
+        threshold_ = config.get<float>("threshold", threshold_);
+        threshold_margin_ = config.get<float>("threshold_margin", threshold_margin_);
+    }
+
 private:
+    // The quantiles and normal_max of known-good images, measured on the NPU by
+    // scripts/calibrate_efficientad.py. One file, read by both trees. The default is
+    // here because config.json is read only when --config names it. Set to "" there to
+    // run uncalibrated (frame-relative map, no verdict).
+    std::string calibration_{"sample/efficientad/efficientad-m_256x256.json"};
+    // 0: the calibration's own threshold (its normal_max times threshold_margin_).
+    float threshold_{0.0f};
+    float threshold_margin_{EfficientADPostprocessor::kDefaultThresholdMargin};
+
     /// The three networks, in the canonical order. A function-local static rather
     /// than a `static constexpr` member: this tree is C++14, where such a member still
     /// needs an out-of-line definition and the link fails without one.

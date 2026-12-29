@@ -28,7 +28,9 @@ namespace detail {
 // A model whose network already ends in softmax hands us a distribution,
 // not raw logits. Re-applying softmax to that would flatten it towards
 // uniform (double softmax) - detect it (non-negative, sums to ~1 over the
-// full class count) and pass it through unchanged instead.
+// full class count) and pass it through unchanged instead. Sum tolerance 1e-2:
+// a quantized softmax head sums to 0.993-1.004 (18 ModelZoo classifiers measured
+// 2026-11-09), which 1e-3 missed and softmaxed again to ~1/1000 per class.
 inline bool IsAlreadyDistribution(const float* data, int size) {
     if (size <= 0) return false;
     double sum = 0.0;
@@ -36,7 +38,7 @@ inline bool IsAlreadyDistribution(const float* data, int size) {
         if (data[i] < -1e-4f) return false;
         sum += data[i];
     }
-    return std::fabs(sum - 1.0) <= 1e-3;
+    return std::fabs(sum - 1.0) <= 1e-2;
 }
 
 /// Elements in `tensor`, from its shape (0 for an empty or non-positive
@@ -86,8 +88,12 @@ inline bool ReadIntegerElement0(const dxrt::Tensor& tensor, int* value) {
 // ============================================================================
 class EfficientNetPostprocessor : public IPostprocessor<ClassificationResult> {
 public:
-    EfficientNetPostprocessor(int num_classes = 1000, int top_k = 5)
-        : num_classes_(num_classes), top_k_(top_k) {}
+    /// background_class: the head has a leading background row (TF-slim, 1001
+    /// outputs for 1000 classes): it is softmaxed with the rest and dropped,
+    /// and class ids are the dataset's. Without it this read the first
+    /// num_classes rows -- background included, the last class cut off.
+    EfficientNetPostprocessor(int num_classes = 1000, int top_k = 5, bool background_class = false)
+        : num_classes_(num_classes), top_k_(top_k), background_class_(background_class) {}
 
     std::vector<ClassificationResult> process(const dxrt::TensorPtrs& outputs,
                                               const PreprocessContext& /*ctx*/) override {
@@ -101,8 +107,9 @@ public:
         // postprocessor ranks the array it is given.
         const int64_t elements = detail::TensorElementCount(*output_tensor);
         if (elements <= 0) return results;
+        const int offset = background_class_ ? 1 : 0;
         const int classes =
-            static_cast<int>(std::min<int64_t>(num_classes_, elements));
+            static_cast<int>(std::min<int64_t>(num_classes_, elements - offset));
         if (classes <= 0) return results;
 
         if (output_tensor->type() == dxrt::DataType::FLOAT) {
@@ -112,11 +119,13 @@ public:
             // already produced is returned unchanged (guards against double
             // softmax); raw logits are converted with dxapp::softmax.
             std::vector<float> probabilities;
-            if (detail::IsAlreadyDistribution(data, classes)) {
-                probabilities.assign(data, data + classes);
+            const int rows = classes + offset;
+            if (detail::IsAlreadyDistribution(data, rows)) {
+                probabilities.assign(data, data + rows);
             } else {
-                probabilities = dxapp::softmax(std::vector<float>(data, data + classes));
+                probabilities = dxapp::softmax(std::vector<float>(data, data + rows));
             }
+            probabilities.erase(probabilities.begin(), probabilities.begin() + offset);
 
             // Create index array and sort by probability (descending). This
             // is the same order as sorting the raw logits - softmax is
@@ -124,9 +133,15 @@ public:
             std::vector<int> indices(classes);
             std::iota(indices.begin(), indices.end(), 0);
             const int k = std::max(0, std::min(top_k_, classes));
+            // Ties go to the lower class id, like the library and the Python
+            // postprocessor's stable sort: a quantized head ties often
+            // (squeezenet-1.1 on sample_dog: classes 260 and 267 at 0.1572).
             std::partial_sort(indices.begin(), indices.begin() + k, indices.end(),
                               [&probabilities](int a, int b) {
-                                  return probabilities[a] > probabilities[b];
+                                  if (probabilities[a] != probabilities[b]) {
+                                      return probabilities[a] > probabilities[b];
+                                  }
+                                  return a < b;
                               });
 
             std::vector<std::pair<int, float>> top_k_list;
@@ -169,6 +184,7 @@ private:
 
     int num_classes_;
     int top_k_;
+    bool background_class_{false};
 };
 
 }  // namespace dxapp

@@ -30,6 +30,7 @@ from typing import List
 
 from ..base import IPostprocessor, PreprocessContext, DetectionResult, Keypoint, PoseResult
 from .face_postprocessor import FaceResult
+from ..utility.labels import name_for
 
 
 def _reinterpret(tensor: np.ndarray, lo: int, hi: int, dtype) -> np.ndarray:
@@ -74,14 +75,18 @@ class PPUPostprocessor(IPostprocessor):
         self.config = config or {}
         self._model_type = model_type
 
-        self.score_threshold = self.config.get('conf_threshold', 0.25)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.score_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.25))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
 
         # Allow caller to override per-model anchors and strides via config
         custom_anchors = self.config.get('anchors', None)
         if custom_anchors is not None:
+            # int(): a config.json can only give the strides as STRING keys, and a
+            # string never equals the float stride array below -- every box got a
+            # zero-size anchor, silently.
             self.ANCHORS = {
-                k: np.array(v, dtype=np.float32)
+                int(k): np.array(v, dtype=np.float32)
                 for k, v in custom_anchors.items()
             }
         custom_strides = self.config.get('strides', None)
@@ -166,16 +171,16 @@ class PPUPostprocessor(IPostprocessor):
 
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
                 class_id=int(labels[idx])
-            ))
+            , class_name=name_for(self, int(labels[idx]))))
 
         return results
 
@@ -226,8 +231,8 @@ class YOLOv8PPUPostprocessor(IPostprocessor):
         self.input_width = input_width
         self.input_height = input_height
         self.config = config or {}
-        self.score_threshold = self.config.get('conf_threshold',
-                                               self.config.get('score_threshold', 0.4))
+        self.score_threshold = self.config.get('score_threshold',
+                                               self.config.get('conf_threshold', 0.4))
         self.nms_threshold = self.config.get('nms_threshold', 0.5)
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[DetectionResult]:
@@ -299,16 +304,16 @@ class YOLOv8PPUPostprocessor(IPostprocessor):
         results = []
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
                 class_id=int(labels[idx])
-            ))
+            , class_name=name_for(self, int(labels[idx]))))
 
         return results
 
@@ -341,7 +346,8 @@ class SCRFDPPUPostprocessor(IPostprocessor):
         self.input_width = input_width
         self.input_height = input_height
         self.config = config or {}
-        self.score_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.score_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.4)
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[FaceResult]:
@@ -411,15 +417,15 @@ class SCRFDPPUPostprocessor(IPostprocessor):
         results = []
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             keypoints = []
             for k in range(5):
-                kp_x = np.clip((lx[idx, k] - pad_x) / gain, 0, ctx.original_width - 1)
-                kp_y = np.clip((ly[idx, k] - pad_y) / gain, 0, ctx.original_height - 1)
+                kp_x = np.clip((lx[idx, k] - pad_x) / gain, 0, ctx.original_width)
+                kp_y = np.clip((ly[idx, k] - pad_y) / gain, 0, ctx.original_height)
                 keypoints.append(Keypoint(x=float(kp_x), y=float(kp_y), confidence=1.0))
 
             results.append(FaceResult(
@@ -472,7 +478,8 @@ class YOLOv5PosePPUPostprocessor(IPostprocessor):
         self.input_width = input_width
         self.input_height = input_height
         self.config = config or {}
-        self.score_threshold = self.config.get('conf_threshold', 0.25)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.score_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.25))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[PoseResult]:
@@ -566,15 +573,15 @@ class YOLOv5PosePPUPostprocessor(IPostprocessor):
         results = []
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             keypoints = []
             for k in range(17):
-                kp_x = np.clip((lx[idx, k] - pad_x) / gain, 0, ctx.original_width - 1)
-                kp_y = np.clip((ly[idx, k] - pad_y) / gain, 0, ctx.original_height - 1)
+                kp_x = np.clip((lx[idx, k] - pad_x) / gain, 0, ctx.original_width)
+                kp_y = np.clip((ly[idx, k] - pad_y) / gain, 0, ctx.original_height)
                 keypoints.append(Keypoint(
                     x=float(kp_x), y=float(kp_y), confidence=float(ls[idx, k])
                 ))
@@ -612,8 +619,8 @@ class YOLOv10PPUPostprocessor(IPostprocessor):
         self.input_width = input_width
         self.input_height = input_height
         self.config = config or {}
-        self.score_threshold = self.config.get('conf_threshold',
-                                               self.config.get('score_threshold', 0.4))
+        self.score_threshold = self.config.get('score_threshold',
+                                               self.config.get('conf_threshold', 0.4))
         self.nms_threshold = self.config.get('nms_threshold', 0.5)
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[DetectionResult]:
@@ -670,16 +677,16 @@ class YOLOv10PPUPostprocessor(IPostprocessor):
         results = []
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
                 class_id=int(labels[idx])
-            ))
+            , class_name=name_for(self, int(labels[idx]))))
 
         return results
 
@@ -712,8 +719,8 @@ class YOLOXPPUPostprocessor(IPostprocessor):
         self.input_width = input_width
         self.input_height = input_height
         self.config = config or {}
-        self.score_threshold = self.config.get('conf_threshold',
-                                               self.config.get('score_threshold', 0.25))
+        self.score_threshold = self.config.get('score_threshold',
+                                               self.config.get('conf_threshold', 0.25))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
 
     def process(self, outputs: List[np.ndarray], ctx: PreprocessContext) -> List[DetectionResult]:
@@ -795,16 +802,16 @@ class YOLOXPPUPostprocessor(IPostprocessor):
         results = []
         for idx in keep:
             box = boxes_x1y1x2y2[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(scores[idx]),
                 class_id=int(labels[idx])
-            ))
+            , class_name=name_for(self, int(labels[idx]))))
 
         return results
 

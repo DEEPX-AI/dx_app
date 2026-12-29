@@ -8,10 +8,11 @@
 
 ## Anti-Fabrication Warning
 
-**NEVER guess or fabricate model names.** The registry uses lowercase `model_name`
-values (e.g., `yolov8n`, `scrfd_10g`), NOT PascalCase class names. If you are unsure
-whether a model exists, query the registry. Fabricating names causes silent failures
-because the framework looks up `.dxnn` files by exact `model_name`.
+**NEVER guess or fabricate model names.** A model is named by its `variant`, the
+lowercase `.dxnn` stem (e.g., `yolov8-n_640x640`, `scrfd-10g_640x640`), NOT a
+PascalCase class name or a short name; `model_name` always equals the variant. If you
+are unsure whether a model exists, query the registry. Any other name is an unknown
+model: the framework looks up `.dxnn` files by exact `variant`.
 
 **NEVER guess postprocessor values.** The `postprocessor` field in the registry is a
 lowercase string key (e.g., `yolov8`, `scrfd`), NOT a Python or C++ class name.
@@ -29,9 +30,10 @@ This is a **JSON array** of model entries (not an object). Each entry has:
 
 | Field | Required | Description |
 |---|---|---|
-| `model_name` | yes | Unique lowercase identifier (e.g., `yolov8n`) |
-| `dxnn_file` | yes | Compiled model filename (e.g., `yolov8n.dxnn`) |
-| `add_model_task` | yes | Task type (see Task Overview below) |
+| `variant` | yes | The model's one name: the `.dxnn` stem (e.g., `yolov8-n_640x640`) |
+| `model_name` | yes | Always equal to `variant` |
+| `dxnn_file` | yes | Compiled model filename (e.g., `yolov8-n_640x640.dxnn`) |
+| `task` | yes | Task directory, the model's one task name (see Task Overview below) |
 | `postprocessor` | yes | Registry key for postprocessor (see mapping below) |
 | `supported` | yes | `true` if model is available for use |
 | `original_name` | no | Upstream model name |
@@ -52,12 +54,12 @@ jq '[.[] | select(.supported == true)] | length' config/model_registry.json
 
 List models for a specific task:
 ```bash
-jq '[.[] | select(.add_model_task == "object_detection" and .supported == true)] | .[].model_name' config/model_registry.json
+jq '[.[] | select(.task == "object_detection" and .supported == true)] | .[].variant' config/model_registry.json
 ```
 
 Get a model's postprocessor and input size:
 ```bash
-jq '.[] | select(.model_name == "yolov8n") | {postprocessor, input_width, input_height}' config/model_registry.json
+jq '.[] | select(.variant == "yolov8-n_640x640") | {postprocessor, input_width, input_height}' config/model_registry.json
 ```
 
 List all distinct postprocessor keys:
@@ -67,7 +69,7 @@ jq '[.[].postprocessor] | unique' config/model_registry.json
 
 List all distinct task types:
 ```bash
-jq '[.[].add_model_task] | unique' config/model_registry.json
+jq '[.[].task] | unique' config/model_registry.json
 ```
 
 ---
@@ -122,22 +124,22 @@ The following task types are known (query `config/model_registry.json` for the c
 
 | Task | Postprocessor Keys Used | Example Models (query registry for full list) |
 |---|---|---|
-| `object_detection` | `yolov5`, `yolov8`, `yolov10`, `yolov26`, `yolox`, `damoyolo`, `nanodet`, `ssd` | yolov8n, yolov5s, ssd_mobilenetv2 |
-| `classification` | `efficientnet` | efficientnet_b0, resnet50 |
-| `pose_estimation` | `yolov8pose` | yolov8n_pose, yolov8s_pose |
-| `instance_segmentation` | `yolov5seg`, `yolov8seg`, `yolact` | yolov8n_seg, yolov5s_seg |
-| `semantic_segmentation` | `bisenetv1`, `bisenetv2`, `deeplabv3`, `segformer` | bisenetv1, deeplabv3plus |
-| `face_detection` | `scrfd`, `yolov5face`, `yolov7face`, `retinaface` | scrfd_10g, retinaface |
-| `depth_estimation` | `fastdepth` | fastdepth |
-| `image_denoising` | `dncnn` | dncnn_15, dncnn_25, dncnn_50 |
-| `super_resolution` | `espcn` | espcn_x2, espcn_x3, espcn_x4 |
-| `image_enhancement` | `zero_dce` | zero_dce |
-| `embedding` | `arcface` | arcface_mobilefacenet |
-| `obb_detection` | `obb` | yolo26n_obb |
-| `ppu` | `yolov5_ppu`, `yolov7_ppu` | yolov5s_ppu, yolov7_ppu |
-| `hand_landmark` | `hand_landmark` | hand_landmark_lite |
-| `attribute_recognition` | — | Query registry for models |
-| `reid` | — | Query registry for models |
+| `object_detection` | `yolov5`, `yolov8`, `yolov10`, `yolov26`, `yolox`, `damoyolo`, `nanodet`, `ssd` | yolov8-n_640x640, yolov5-s_640x640 |
+| `image_classification` | `efficientnet` | efficientnet-lite0_224x224, resnet50_224x224 |
+| `pose_estimation` | `yolov8pose` | yolov8-n-pose_640x640, yolov8-s-pose_640x640 |
+| `instance_segmentation` | `yolov5seg`, `yolov8seg`, `yolact` | yolov8-n-seg_640x640, yolov5-s-seg_640x640 |
+| `semantic_segmentation` | `bisenetv1`, `bisenetv2`, `deeplabv3`, `segformer` | bisenetv1_1024x2048, deeplabv3plus_mobilenetv1_512x512 |
+| `face_detection` | `scrfd`, `yolov5face`, `yolov7face`, `retinaface` | scrfd-10g_640x640 |
+| `depth_estimation` | `fastdepth` | fastdepth_224x224 |
+| `image_denoising` | `dncnn` | dncnn-15_512x512, dncnn-25_512x512, dncnn-50_512x512 |
+| `super_resolution` | `espcn` | espcn-x2_17x17, espcn-x3_17x17, espcn-x4_17x17 |
+| `low_light_enhancement` | `zero_dce` | zerodce_400x600 |
+| `face_recognition` | `arcface` | arcface_mobilefacenet_112x112 |
+| `oriented_object_detection` | `obb` | yolo26-n-obb_1024x1024 |
+| `object_detection` (family `yolo_ppu`) | `yolov5_ppu`, `yolov7_ppu` | yolov5-s_640x640_ppu, yolov7_640x640_ppu |
+| `hand_landmark` | `hand_landmark` | mediapipe-hands-lite_224x224 |
+| `person_attribute`, `face_attribute` | — | Query registry for models |
+| `person_reid` | — | Query registry for models |
 
 **Do NOT hardcode model names from this table.** These are examples only. Always
 query `config/model_registry.json` for the current list.
@@ -146,14 +148,14 @@ query `config/model_registry.json` for the current list.
 
 ## Common Mistakes
 
-1. **Fabricating model names** — e.g., `yolov11n` or `efficientdet_d0` may not exist
-   in the registry. Always verify with `jq`.
+1. **Fabricating model names** — a short or old name, or a model such as
+   `efficientdet_d0`, is not a registered variant. Always verify with `jq`.
 
 2. **Using PascalCase for postprocessor** — the registry field is a lowercase string
    like `yolov8`, not `YoloV8PostProcess`. The mapping to classes is internal.
 
 3. **Wrong postprocessor family** — `segformer` models use `segformer` postprocessor,
-   not `efficientnet`. Classification postprocessor is only for `classification` task.
+   not `efficientnet`. Classification postprocessor is only for `image_classification` task.
 
 4. **Ignoring `supported` field** — some models have `"supported": false`. Always
    filter by `supported == true` when listing available models.
@@ -176,29 +178,20 @@ mapping, joined from a committed snapshot of the dx-modelzoo CV tree.
 |---|---|
 | `variant` | Identity for `--variant` and `assets/models/<variant>.dxnn`. Equals the dxnn stem except for the 3 documented exceptions. |
 | `family` | dx-modelzoo family, snake_cased (`wide-resnet` → `wide_resnet`). 89 families. |
-| `task` | dx-modelzoo task name. 23 values. |
-| `task_legacy` | Pre-alignment `add_model_task`, preserved for migration. |
+| `task` | dx-modelzoo task name and example directory, the model's one task name. 29 values. |
 | `image_only` | Per-variant replacement for the task-keyed `_IMAGE_ONLY_TASKS`. 17 variants. |
 | `zoo_canonical` | `false` for the entries absent from DX Model Zoo q-lite `2_4_0`. |
-| `alias_of` | Set when an entry shares another entry's variant. Alias entries are **retained, never deleted**. |
+| `alias_of` | Always `null`: a model has one name, its variant, and no alias. |
 
-- Snapshot: `tests/data/modelzoo_cv_tree.json` — refresh with
-  `python scripts/harvest_modelzoo_tree.py`.
 - Family assignment is **data, not an algorithm**: dx-modelzoo folds depth/width
-  into the family (`resnet50` → `resnet`, `vgg16-bn` → `vgg`). Never derive it —
+  into the family (`resnet50_224x224` → `resnet`, `vgg16-bn` → `vgg`). Never derive it —
   a best-effort heuristic yields 211 families against the authoritative 89.
-- **`variant` follows the `.dxnn`, never the legacy example-dir name.**
-  `deit_base384_distilled` owns variant `deit-b_384x384_distilled` and is the
-  only row for `deit-b_384x384_distilled.dxnn`. The legacy duplicate row
-  `deit_base_distilled_2` was dropped, so that old name no longer resolves in
-  `GRAPH_MODELS.md` — use the variant or `deit_base384_distilled`. The
-  non-distilled file belongs only to `deitbase384`.
+- **`variant` follows the `.dxnn`, and it is the only name.** Every `.dxnn` belongs
+  to exactly one row, named by its variant (e.g. `deit-b_384x384_distilled`). The
+  old registry and example-dir names were removed and resolve nowhere: a graph, the
+  downloader and the examples answer them as an unknown model and suggest the variant.
 - **RETENTION POLICY — conflicting EXAMPLES are kept, never deleted.** The
-  alignment renames and regroups; it does not remove examples. That is about the
-  example tree, not the registry: a duplicate REGISTRY row may be dropped once its
-  name is resolvable elsewhere. `deit-b_384x384_distilled.dxnn` was the only such
-  conflict (2 rows) and the legacy `deit_base_distilled_2` row is now gone, so
-  every row owns exactly one variant and conflict scope is 0. Differing `config` within a family (14 of 89)
-  is NOT a conflict — each variant keeps its own `<family>/<variant>/config.json`.
-- Guarded by `tests/python_example/unit/test_registry_modelzoo_conformance.py`
-  and `test_registry_image_only.py`.
+  alignment renames and regroups; it does not remove examples. Every row owns
+  exactly one variant, so conflict scope is 0. Differing `config` within a family
+  (14 of 89) is NOT a conflict — each variant keeps its own
+  `<family>/<variant>/config.json`.

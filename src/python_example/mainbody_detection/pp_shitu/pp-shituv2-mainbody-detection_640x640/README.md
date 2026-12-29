@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models pp_shituv2_mainbody_detection_640x640
+./setup_sample_models.sh --models pp-shituv2-mainbody-detection_640x640
 ```
 
 **Python**

@@ -16,10 +16,14 @@ class AnomalyVisualizer(IVisualizer):
     The severity is labelled "relative" on the frame itself, and that wording is
     deliberate in both cases it serves. EfficientAD now runs as the ensemble it is --
     teacher, student and autoencoder together -- but its published score divides by
-    q_st/q_ae quantiles fitted on the training set, which no .dxnn carries. PatchCore
-    is still a single network here, because its metric needs a memory bank of training
-    features. So the number ranks frames against each other for one model set, and
-    printing a bare "score" would invite exactly the comparison it cannot support.
+    q_st/q_ae quantiles fitted on the training set, which no .dxnn carries, and a
+    single network's feature magnitude has no reference at all. So the number ranks
+    frames against each other for one model set, and printing a bare "score" would
+    invite exactly the comparison it cannot support.
+
+    PatchCore does carry a reference -- its memory bank of good images and the
+    threshold that came with it -- so a result with a `threshold` is labelled with
+    the score, the threshold and the verdict instead.
     """
 
     def __init__(self, alpha: float = 0.5, colormap: int = cv2.COLORMAP_JET):
@@ -45,9 +49,17 @@ class AnomalyVisualizer(IVisualizer):
             np.clip(heatmap * 255.0, 0, 255).astype(np.uint8), self.colormap)
         output = cv2.addWeighted(output, 1.0 - self.alpha, coloured, self.alpha, 0.0)
 
-        label = f"relative severity {result.score:.4f}"
-        if result.channels:
-            label += f"  ({result.channels} ch)"
+        threshold = float(getattr(result, "threshold", 0.0) or 0.0)
+        if threshold > 0.0:
+            # A score with a reference behind it (PatchCore's memory bank): say
+            # which side of it the frame is on and what it is measured against.
+            # The verdict comes first, so a narrow frame cuts the numbers, not it.
+            verdict = "DEFECT" if result.score > threshold else "OK"
+            label = f"{verdict}  score {result.score:.2f} / threshold {threshold:.2f}"
+        else:
+            label = f"relative severity {result.score:.4f}"
+            if result.channels:
+                label += f"  ({result.channels} ch)"
 
         # A dark plate behind one stroke, not an outline pass plus a fill pass:
         # cv2.getTextSize's width depends on THICKNESS (312 px at 1, 332 px at 3 for

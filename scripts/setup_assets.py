@@ -99,6 +99,7 @@ def setup_models(args: argparse.Namespace) -> int:
     if args.demo_models:    cmd.append("--demo-models")
     if args.manifest:       cmd.extend(["--manifest", args.manifest])
     if args.accept_license: cmd.append("--accept-license")
+    if args.efficientad_trained: cmd.append("--efficientad-trained")
     if args.models:         cmd.extend(["--models"] + args.models)
 
     if args.verbose:
@@ -294,8 +295,11 @@ examples:
                     help="list available models without downloading")
     dl.add_argument("--force",    action="store_true",
                     help="force overwrite if files already exist")
-    dl.add_argument("--accept-license", action="store_true",
-                    help="acknowledge the third-party license notice without the y/n question")
+    dl.add_argument("--accept-license", action="store_true", help=argparse.SUPPRESS)
+    dl.add_argument("--efficientad-trained", action="store_true",
+                    help="download the EfficientAD-M files DEEPX trained on the sample "
+                         "capsules in place of the Model Zoo's untrained ones, after "
+                         "agreeing to their license notice")
     dl.add_argument("--force-remove-models", action="store_true",
                     help="force remove and re-download models")
     dl.add_argument("--force-remove-videos", action="store_true",

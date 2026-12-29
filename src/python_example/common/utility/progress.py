@@ -12,8 +12,7 @@ avg_fps  frames after the first / seconds since the first (start-up and model lo
          runner's own stage sums (kept in seconds here, printed in milliseconds)
 
 A field that cannot be computed yet is left out; the final line carries run averages.
-Without the variable nothing is printed. Same contract as the C++ runners:
-tests/progress/test_progress.cpp, tests/python_example/unit/test_progress_py.py.
+Without the variable nothing is printed. Same contract as the C++ runners.
 """
 
 import atexit

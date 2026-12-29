@@ -220,10 +220,8 @@ std::vector<YOLOv12Result> YOLOv12PostProcess::decoding_cpu_outputs(
     const dxrt::TensorPtrs& outputs) const {
     std::vector<YOLOv12Result> detections;
     /**
-     * @note Ultralytics models, which make yolov12/v8/v5-u/v7-u has same post
-     * processing methods (u: ultralytics)
-     * (u: ultralytics) processing methods
-     *      https://github.com/ultralytics/ultralytics/blob/main/examples/YOLOv8-ONNXRuntime-CPP/inference.cpp
+     * @note DX-APP implements this decoder independently, using the Ultralytics
+     * example as an algorithm reference for decoding detection outputs.
      *
      * yolov12.dxnn output shapes are follow.
      *     Outputs

@@ -3,32 +3,21 @@
 # extract_model_package.sh - Prepare model directories for standalone deployment (C++/Python)
 # =============================================================================
 # Usage:
-#   ./extract_model_package.sh <model_dir|all> [--lang cpp|py|both] [--output-dir <path>] [--no-prune] [--clean]
+#   ./extract_model_package.sh <task>/<family>[/<variant>] --output-dir <path> [--lang cpp|py|both] [--no-prune]
 #
 # C++ mode:  Copy common/, utility/, extern/, generate CMakeLists.txt
 # Python mode: Copy common/
 #
 # Options:
-#   --output-dir <path>  Export standalone package to a separate directory
-#                        instead of modifying the source tree in-place.
-#                        Creates <path>/<lang>/<category>/<model>/
+#   --output-dir <path>  (required) Export the standalone package there:
+#                        <path>/<lang>/<task>/<family>[/<variant>]/. src/ is never written.
 #   --no-prune           Copy the whole common/ tree instead of only the files
 #                        the model depends on. Pruning is ON by default.
-#   --prune              Explicitly request pruning (the default). Unlike the
-#                        default, a package with no sources is a hard error.
 #
 # Examples:
-#   ./extract_model_package.sh object_detection/yolov7
-#   ./extract_model_package.sh depth_estimation/depthanythingv2/depthanythingv2-vitb_224x224 --output-dir /tmp/x --lang py
-#   ./extract_model_package.sh all
-#   ./extract_model_package.sh all --lang cpp
-#   ./extract_model_package.sh all --lang py
-#   ./extract_model_package.sh object_detection/yolov7 --clean
-#   ./extract_model_package.sh all --clean --lang both
 #   ./extract_model_package.sh object_detection/yolov7 --output-dir outputs/
-#   ./extract_model_package.sh all --output-dir /tmp/standalone --lang cpp
+#   ./extract_model_package.sh depth_estimation/depthanythingv2/depthanythingv2-vitb_224x224 --output-dir /tmp/x --lang py
 #   ./extract_model_package.sh object_detection/yolov7 --output-dir outputs/ --no-prune
-
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,23 +40,17 @@ NC='\033[0m'
 # Usage
 # =========================================================================
 usage() {
-    echo "Usage: $0 <model_dir|all> [--lang cpp|py|both] [--output-dir <path>] [--no-prune] [--clean]"
+    echo "Usage: $0 <task>/<family>[/<variant>] --output-dir <path> [--lang cpp|py|both] [--no-prune]"
     echo ""
     echo "Arguments:"
-    echo "  model_dir           Family (task/family) or one model (task/family/variant)"
-    echo "  all                 Prepare all model directories"
-    echo "  --lang <mode>       Language: cpp, py, or both (default: both)"
-    echo "  --output-dir <path> Export to a separate directory (default: in-place)"
-    echo "  --no-prune          Copy all of common/ (default: prune to what is used)"
-    echo "  --clean             Remove standalone files instead of creating them"
+    echo "  <task>/<family>[/<variant>]  One family, or one model of it"
+    echo "  --output-dir <path>          Where the package is written (required; src/ is never written)"
+    echo "  --lang <mode>                Language: cpp, py, or both (default: both)"
+    echo "  --no-prune                   Copy all of common/ (default: prune to what is used)"
     echo ""
     echo "Examples:"
-    echo "  $0 object_detection/yolov7"
-    echo "  $0 all --lang cpp"
-    echo "  $0 object_detection/yolov8 --lang py"
-    echo "  $0 all --clean"
-    echo "  $0 all --output-dir outputs/"
     echo "  $0 object_detection/yolov7 --output-dir /tmp/deploy --lang cpp"
+    echo "  $0 object_detection/yolov8/yolov8-n_640x640 --output-dir /tmp/deploy --lang py"
     echo "  $0 object_detection/yolov7 --output-dir /tmp/deploy --no-prune"
     exit 1
 }
@@ -77,37 +60,37 @@ usage() {
 # =========================================================================
 if [ $# -eq 0 ]; then usage; fi
 
-CLEAN_MODE=false
 MODEL_ARG=""
 LANG_MODE="both"
 OUTPUT_DIR=""
 # Pruning is the default: a standalone package should carry what it uses, not the
 # whole framework. --no-prune restores the historical full copy.
 PRUNE_MODE=true
-PRUNE_EXPLICIT=false
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --clean)      CLEAN_MODE=true;  shift ;;
         --no-prune)   PRUNE_MODE=false; shift ;;
-        --prune)      PRUNE_MODE=true;  PRUNE_EXPLICIT=true; shift ;;
         --lang)       LANG_MODE="$2";   shift 2 ;;
         --output-dir) OUTPUT_DIR="$2";  shift 2 ;;
         -h|--help)    usage ;;
+        -*)           echo "Unknown option: $1"; usage ;;
         *)            MODEL_ARG="$1";   shift ;;
     esac
 done
 
 if [ -z "$MODEL_ARG" ]; then usage; fi
-
-if [ "$PRUNE_EXPLICIT" = true ] && [ "$CLEAN_MODE" = true ]; then
-    echo -e "${RED}[DXAPP] [ERROR]${NC} --prune cannot be combined with --clean"
+if [ -z "$OUTPUT_DIR" ]; then
+    echo -e "${RED}[DXAPP] [ERROR]${NC} --output-dir is required (the package is written there, never into src/)"
+    usage
+fi
+if [ "$MODEL_ARG" = "all" ]; then
+    echo -e "${RED}[DXAPP] [ERROR]${NC} name one family or model: <task>/<family>[/<variant>]"
     exit 1
 fi
 
 PRUNE_SCRIPT="$SCRIPT_DIR/prune_common.py"
 if [ "$PRUNE_MODE" = true ] && [ ! -f "$PRUNE_SCRIPT" ]; then
-    echo -e "${RED}[DXAPP] [ERROR]${NC} --prune requires $PRUNE_SCRIPT"
+    echo -e "${RED}[DXAPP] [ERROR]${NC} pruning requires $PRUNE_SCRIPT"
     exit 1
 fi
 
@@ -117,22 +100,14 @@ run_prune() {
     local target_dir="$1"
     local lang="$2"
     [ "$PRUNE_MODE" = true ] || return 0
-    # When the user did not ask for pruning, a package we cannot analyse (no
-    # sources) must not fail the extraction — fall back to the full copy.
-    local lenient=""
-    [ "$PRUNE_EXPLICIT" = true ] || lenient="--allow-no-roots"
-    python3 "$PRUNE_SCRIPT" --lang "$lang" "$target_dir" $lenient
+    # A package we cannot analyse (no sources) does not fail the extraction;
+    # it keeps the full copy.
+    python3 "$PRUNE_SCRIPT" --lang "$lang" "$target_dir" --allow-no-roots
 }
 
 # Resolve output-dir to absolute path
-if [ -n "$OUTPUT_DIR" ]; then
-    if [[ "$OUTPUT_DIR" != /* ]]; then
-        OUTPUT_DIR="$(cd "$DX_APP_ROOT" && pwd)/$OUTPUT_DIR"
-    fi
-    if [ "$CLEAN_MODE" = true ]; then
-        echo -e "${YELLOW}[DXAPP] [WARN]${NC} --clean is ignored with --output-dir"
-        CLEAN_MODE=false
-    fi
+if [[ "$OUTPUT_DIR" != /* ]]; then
+    OUTPUT_DIR="$(cd "$DX_APP_ROOT" && pwd)/$OUTPUT_DIR"
 fi
 
 case "$LANG_MODE" in
@@ -141,27 +116,6 @@ case "$LANG_MODE" in
     both) LANGS=("cpp" "py") ;;
     *)    echo "Invalid --lang: $LANG_MODE (cpp|py|both)"; exit 1 ;;
 esac
-
-# =========================================================================
-# C++ - Remove standalone files
-# =========================================================================
-clean_model_cpp() {
-    local model_dir="$1"
-    local target_dir="$CPP_SRC_DIR/$model_dir"
-
-    if [ ! -d "$target_dir" ]; then
-        echo -e "${RED}[DXAPP] [ERROR]${NC} C++ directory not found: $model_dir"
-        return 1
-    fi
-
-    rm -rf "$target_dir/common" \
-           "$target_dir/postprocess" \
-           "$target_dir/utility" \
-           "$target_dir/extern" \
-           "$target_dir/CMakeLists.txt"
-
-    echo -e "${GREEN}[CLEAN]${NC} C++ $model_dir"
-}
 
 # =========================================================================
 # C++ - Generate standalone CMakeLists.txt
@@ -339,41 +293,37 @@ prepare_model_cpp() {
     fi
 
     # Each variant is its own example: factory + <variant>_sync.cpp + <variant>_async.cpp.
-    if [ -n "$OUTPUT_DIR" ]; then
-        copy_variant_example() {
-            local src_variant="$1"
-            local dst_variant="$2"
-            local variant_name
-            variant_name="$(basename "$src_variant")"
-            mkdir -p "$dst_variant"
-            cp "$src_variant/${variant_name}_sync.cpp" "$dst_variant/" 2>/dev/null || true
-            cp "$src_variant/${variant_name}_async.cpp" "$dst_variant/" 2>/dev/null || true
-            if [ -d "$src_variant/factory" ]; then
-                cp -r "$src_variant/factory" "$dst_variant/factory"
-            fi
-            if [ -f "$src_variant/config.json" ]; then
-                cp "$src_variant/config.json" "$dst_variant/config.json"
-            fi
-        }
-        if [ -n "$only_variant" ]; then
-            target_dir="$OUTPUT_DIR/cpp/$family_rel/$only_variant"
-            copy_variant_example "$src_model_dir/$only_variant" "$target_dir"
-        else
-            target_dir="$OUTPUT_DIR/cpp/$family_rel"
-            mkdir -p "$target_dir"
-            for child in "$src_model_dir"/*/; do
-                [ -d "$child" ] || continue
-                [ -f "${child}config.json" ] || continue
-                copy_variant_example "${child%/}" "$target_dir/$(basename "$child")"
-            done
+    copy_variant_example() {
+        local src_variant="$1"
+        local dst_variant="$2"
+        local variant_name
+        variant_name="$(basename "$src_variant")"
+        mkdir -p "$dst_variant"
+        cp "$src_variant/${variant_name}_sync.cpp" "$dst_variant/" 2>/dev/null || true
+        cp "$src_variant/${variant_name}_async.cpp" "$dst_variant/" 2>/dev/null || true
+        if [ -d "$src_variant/factory" ]; then
+            cp -r "$src_variant/factory" "$dst_variant/factory"
         fi
+        if [ -f "$src_variant/config.json" ]; then
+            cp "$src_variant/config.json" "$dst_variant/config.json"
+        fi
+    }
+    if [ -n "$only_variant" ]; then
+        target_dir="$OUTPUT_DIR/cpp/$family_rel/$only_variant"
+        copy_variant_example "$src_model_dir/$only_variant" "$target_dir"
     else
-        target_dir="$src_model_dir"
+        target_dir="$OUTPUT_DIR/cpp/$family_rel"
+        mkdir -p "$target_dir"
+        for child in "$src_model_dir"/*/; do
+            [ -d "$child" ] || continue
+            [ -f "${child}config.json" ] || continue
+            copy_variant_example "${child%/}" "$target_dir/$(basename "$child")"
+        done
     fi
 
     local label="$family_rel"
     [ -n "$only_variant" ] && label="$family_rel/$only_variant"
-    echo -e "${CYAN}[PREPARE]${NC} C++ $label${OUTPUT_DIR:+ → $target_dir}"
+    echo -e "${CYAN}[PREPARE]${NC} C++ $label → $target_dir"
 
     # 1. Copy common/ headers
     rm -rf "$target_dir/common"
@@ -400,8 +350,7 @@ prepare_model_cpp() {
     # 5. Copy external factory headers referenced by source files
     local ext_factory_count=0
     local scan_dir
-    scan_dir="${OUTPUT_DIR:+$src_model_dir}"
-    scan_dir="${scan_dir:-$target_dir}"
+    scan_dir="$src_model_dir"
     while IFS= read -r inc_path; do
         [ -z "$inc_path" ] && continue
         local src_file="$CPP_SRC_DIR/$inc_path"
@@ -431,28 +380,8 @@ prepare_model_cpp() {
     echo "  → CMakeLists.txt generated"
 
     echo -e "${GREEN}[SUCCESS]${NC} C++ standalone ready: $label"
-    if [ -n "$OUTPUT_DIR" ]; then
-        echo "  Build: cd $target_dir && mkdir -p build && cd build && cmake .. && make -j\$(nproc)"
-    else
-        echo "  Build: cd $family_rel && mkdir -p build && cd build && cmake .. && make -j\$(nproc)"
-    fi
+    echo "  Build: cd $target_dir && mkdir -p build && cd build && cmake .. && make -j\$(nproc)"
     echo ""
-}
-
-# =========================================================================
-# Python - Remove standalone files
-# =========================================================================
-clean_model_py() {
-    local model_dir="$1"
-    local target_dir="$PY_SRC_DIR/$model_dir"
-
-    if [ ! -d "$target_dir" ]; then
-        echo -e "${RED}[DXAPP] [ERROR]${NC} Python directory not found: $model_dir"
-        return 1
-    fi
-
-    rm -rf "$target_dir/common"
-    echo -e "${GREEN}[CLEAN]${NC} Python $model_dir"
 }
 
 # =========================================================================
@@ -472,40 +401,34 @@ prepare_model_py() {
     # A single model is a self-contained folder: its scripts, config.json,
     # variant factory/, custom_ops.py and a pruned common/. A family export
     # keeps every model folder under <task>/<family>/.
-    if [ -n "$OUTPUT_DIR" ]; then
-        if [ -n "$only_variant" ]; then
-            target_dir="$OUTPUT_DIR/py/$family_rel/$only_variant"
-            mkdir -p "$target_dir"
-            find "$src_model_dir/$only_variant" -maxdepth 1 -type f | while read -r f; do
-                cp "$f" "$target_dir/"
-            done
-            if [ -d "$src_model_dir/$only_variant/factory" ]; then
-                cp -r "$src_model_dir/$only_variant/factory" "$target_dir/factory"
-            fi
-        else
-            target_dir="$OUTPUT_DIR/py/$family_rel"
-            mkdir -p "$target_dir"
-            find "$src_model_dir" -maxdepth 1 -type f | while read -r f; do
-                cp "$f" "$target_dir/"
-            done
-            local child name
-            for child in "$src_model_dir"/*/; do
-                [ -f "${child}config.json" ] || continue
-                name="$(basename "$child")"
-                mkdir -p "$target_dir/$name"
-                find "$child" -maxdepth 1 -type f | while read -r f; do
-                    cp "$f" "$target_dir/$name/"
-                done
-                if [ -d "${child}factory" ]; then
-                    rm -rf "$target_dir/$name/factory"
-                    cp -r "${child}factory" "$target_dir/$name/factory"
-                fi
-            done
+    if [ -n "$only_variant" ]; then
+        target_dir="$OUTPUT_DIR/py/$family_rel/$only_variant"
+        mkdir -p "$target_dir"
+        find "$src_model_dir/$only_variant" -maxdepth 1 -type f | while read -r f; do
+            cp "$f" "$target_dir/"
+        done
+        if [ -d "$src_model_dir/$only_variant/factory" ]; then
+            cp -r "$src_model_dir/$only_variant/factory" "$target_dir/factory"
         fi
-    elif [ -n "$only_variant" ]; then
-        target_dir="$src_model_dir/$only_variant"
     else
-        target_dir="$src_model_dir"
+        target_dir="$OUTPUT_DIR/py/$family_rel"
+        mkdir -p "$target_dir"
+        find "$src_model_dir" -maxdepth 1 -type f | while read -r f; do
+            cp "$f" "$target_dir/"
+        done
+        local child name
+        for child in "$src_model_dir"/*/; do
+            [ -f "${child}config.json" ] || continue
+            name="$(basename "$child")"
+            mkdir -p "$target_dir/$name"
+            find "$child" -maxdepth 1 -type f | while read -r f; do
+                cp "$f" "$target_dir/$name/"
+            done
+            if [ -d "${child}factory" ]; then
+                rm -rf "$target_dir/$name/factory"
+                cp -r "${child}factory" "$target_dir/$name/factory"
+            fi
+        done
     fi
 
     local common_dst="$target_dir/common"
@@ -524,7 +447,7 @@ prepare_model_py() {
 
     local label="$family_rel"
     [ -n "$only_variant" ] && label="$family_rel/$only_variant"
-    echo -e "${GREEN}[SUCCESS]${NC} Python standalone ready: $label${OUTPUT_DIR:+ → $target_dir}"
+    echo -e "${GREEN}[SUCCESS]${NC} Python standalone ready: $label → $target_dir"
 }
 
 # =========================================================================
@@ -542,91 +465,20 @@ process_model() {
     family_rel="${resolved%%|*}"
     only_variant="${resolved#*|}"
 
-    if [ "$CLEAN_MODE" = true ]; then
-        case "$lang" in
-            cpp) clean_model_cpp "$family_rel" ;;
-            py)  clean_model_py "$family_rel" ;;
-        esac
-    else
-        case "$lang" in
-            cpp) prepare_model_cpp "$family_rel" "$only_variant" ;;
-            py)  prepare_model_py "$family_rel" "$only_variant" ;;
-        esac
-    fi
-}
-
-# =========================================================================
-# Discover all model directories for a language
-# =========================================================================
-discover_models() {
-    local lang="$1"
-    local src_dir
-
     case "$lang" in
-        cpp) src_dir="$CPP_SRC_DIR" ;;
-        py)  src_dir="$PY_SRC_DIR" ;;
+        cpp) prepare_model_cpp "$family_rel" "$only_variant" ;;
+        py)  prepare_model_py "$family_rel" "$only_variant" ;;
     esac
-
-    if [ "$lang" = "cpp" ]; then
-        # C++: find directories containing *_sync.cpp
-        find "$src_dir" -name "*_sync.cpp" -print0 2>/dev/null | while IFS= read -r -d '' src_file; do
-            local model_dir="$(dirname "$src_file")"
-            local rel_dir="${model_dir#$src_dir/}"
-            case "$rel_dir" in
-                common/*|build/*|.*) continue ;;
-            esac
-            echo "$rel_dir"
-        done | sort -u
-    else
-        # Python: find directories containing factory/ subdirectory
-        find "$src_dir" -type d -name "factory" ! -path "*/common/*" 2>/dev/null | sort | while read -r factory_dir; do
-            local model_dir="$(dirname "$factory_dir")"
-            local rel_dir="${model_dir#$src_dir/}"
-            if [ "$rel_dir" != "common" ] && [ "$rel_dir" != "$src_dir" ]; then
-                echo "$rel_dir"
-            fi
-        done
-    fi
 }
 
 # =========================================================================
 # Main
 # =========================================================================
-if [ "$MODEL_ARG" == "all" ]; then
-    echo "=============================================="
-    if [ "$CLEAN_MODE" = true ]; then
-        echo " Cleaning all model directories (lang: $LANG_MODE)"
-    else
-        echo " Preparing all model directories for standalone deployment (lang: $LANG_MODE)"
-        [ -n "$OUTPUT_DIR" ] && echo " Output: $OUTPUT_DIR"
-    fi
-    echo "=============================================="
-    echo ""
+# Strip trailing slash
+MODEL_ARG="${MODEL_ARG%/}"
 
-    for lang in "${LANGS[@]}"; do
-        LANG_LABEL=$(echo "$lang" | tr '[:lower:]' '[:upper:]')
-        echo -e "${CYAN}━━━ $LANG_LABEL ━━━${NC}"
+for lang in "${LANGS[@]}"; do
+    process_model "$MODEL_ARG" "$lang"
+done
 
-        discover_models "$lang" | while read -r rel_dir; do
-            process_model "$rel_dir" "$lang"
-        done
-    done
-
-    echo "=============================================="
-    echo -e "${GREEN}[DONE]${NC} All model directories processed!"
-    if [ -n "$OUTPUT_DIR" ]; then
-        echo -e "${GREEN}[OUTPUT]${NC} $OUTPUT_DIR"
-    fi
-    echo "=============================================="
-else
-    # Strip trailing slash
-    MODEL_ARG="${MODEL_ARG%/}"
-
-    for lang in "${LANGS[@]}"; do
-        process_model "$MODEL_ARG" "$lang"
-    done
-
-    if [ -n "$OUTPUT_DIR" ]; then
-        echo -e "\n${GREEN}[OUTPUT]${NC} Exported to: $OUTPUT_DIR"
-    fi
-fi
+echo -e "\n${GREEN}[OUTPUT]${NC} Exported to: $OUTPUT_DIR"

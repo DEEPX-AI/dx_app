@@ -92,27 +92,20 @@ fi
 declare -A CATEGORY_IMAGE CATEGORY_VIDEO CATEGORY_DISPLAY
 CATEGORY_IMAGE=(
     [object_detection]="sample/img/sample_street.jpg"
+    [mainbody_detection]="sample/img/sample_street.jpg"
     [face_detection]="sample/img/sample_face.jpg"
     [pose_estimation]="sample/img/sample_people.jpg"
-    [obb_detection]="sample/img/sample_airport_satellite_view.png"
-    [classification]="sample/img/sample_dog.jpg"
     [instance_segmentation]="sample/img/sample_street.jpg"
     [semantic_segmentation]="sample/img/sample_road.jpg"
     [depth_estimation]="sample/img/sample_horse.jpg"
     [image_denoising]="sample/img/sample_denoising.jpg"
     [super_resolution]="sample/img/sample_lowres275x150.png"
-    [image_enhancement]="sample/img/sample_lowlight.jpg"
-    [embedding]="sample/img/face_pair"
-    [attribute_recognition]="sample/img/sample_person_a1.jpg"
-    [reid]="sample/img/person_pair"
-    [ppu]="sample/img/sample_street.jpg"
     [hand_landmark]="sample/img/sample_hand.jpg"
     [hand_detection]="sample/img/sample_hand.jpg"
-    [face_alignment]="sample/img/sample_face_a1.jpg"
     [keypoint_detection]="sample/img/sample_street.jpg"
     [object_pose_estimation]="sample/dope/000000.png"
     [panoptic_driving_perception]="sample/img/sample_road.jpg"
-    [3d_object_detection]="sample/kitti/velodyne/000049.bin"
+    [3d_object_detection]="sample/zod/velodyne/018591.bin"
     [image_classification]="sample/img/sample_dog.jpg"
     [oriented_object_detection]="sample/img/sample_airport_satellite_view.png"
     [face_recognition]="sample/img/face_pair"
@@ -130,23 +123,16 @@ CATEGORY_IMAGE=(
 )
 CATEGORY_VIDEO=(
     [object_detection]="assets/videos/blackbox-city-road.mp4"
+    [mainbody_detection]="assets/videos/blackbox-city-road.mp4"
     [face_detection]="assets/videos/dance-solo.mov"
     [pose_estimation]="assets/videos/dance-solo.mov"
-    [obb_detection]="assets/videos/obb.mp4"
-    [classification]="assets/videos/dogs.mp4"
     [instance_segmentation]="assets/videos/blackbox-city-road.mp4"
     [semantic_segmentation]="assets/videos/blackbox-city-road.mp4"
     [depth_estimation]="assets/videos/blackbox-city-road.mp4"
     [image_denoising]="assets/videos/noisy_hand.mp4"
     [super_resolution]="assets/videos/lowres-drone-city-road.mp4"
-    [image_enhancement]="assets/videos/lowlight.mp4"
-    [embedding]="assets/videos/face-pair-sofa.mp4"
-    [attribute_recognition]="assets/videos/person-pair-hallway.mp4"
-    [reid]="assets/videos/person-pair-hallway.mp4"
-    [ppu]="assets/videos/blackbox-city-road.mp4"
     [hand_landmark]="assets/videos/hand.mp4"
     [hand_detection]="assets/videos/hand.mp4"
-    [face_alignment]="assets/videos/face-alignment-closeup.mp4"
     [keypoint_detection]="assets/videos/snowboard.mp4"
     [object_pose_estimation]="assets/videos/snowboard.mp4"
     [panoptic_driving_perception]="assets/videos/blackbox-city-road.mp4"
@@ -162,23 +148,16 @@ CATEGORY_VIDEO=(
 )
 CATEGORY_DISPLAY=(
     [object_detection]="Object Detection"
+    [mainbody_detection]="Mainbody Detection"
     [face_detection]="Face Detection"
     [pose_estimation]="Pose Estimation"
-    [obb_detection]="OBB (Oriented Bounding Box)"
-    [classification]="Classification"
     [instance_segmentation]="Instance Segmentation"
     [semantic_segmentation]="Semantic Segmentation"
     [depth_estimation]="Depth Estimation"
     [image_denoising]="Image Denoising"
     [super_resolution]="Super Resolution"
-    [image_enhancement]="Image Enhancement"
-    [embedding]="Embedding"
-    [attribute_recognition]="Attribute Recognition"
-    [reid]="Person Re-Identification"
-    [ppu]="PPU (Post-Processing Unit)"
     [hand_landmark]="Hand Landmark"
     [hand_detection]="Hand Detection"
-    [face_alignment]="Face Alignment"
     [keypoint_detection]="Keypoint Detection"
     [object_pose_estimation]="Object Pose Estimation"
     [panoptic_driving_perception]="Panoptic Driving Perception"
@@ -200,16 +179,13 @@ CATEGORY_DISPLAY=(
 )
 
 CATEGORY_ORDER=(
-    object_detection face_detection pose_estimation obb_detection
-    oriented_object_detection classification image_classification
-    instance_segmentation semantic_segmentation depth_estimation
-    image_denoising super_resolution image_enhancement low_light_enhancement
-    embedding face_recognition attribute_recognition person_attribute
-    face_attribute face_landmark reid person_reid image_retrieval
-    visual_place_recognition image_matting ppu
-    hand_landmark hand_detection face_alignment
-    keypoint_detection object_pose_estimation panoptic_driving_perception
-    3d_object_detection anomaly_detection
+    object_detection mainbody_detection face_detection pose_estimation oriented_object_detection
+    image_classification instance_segmentation semantic_segmentation
+    depth_estimation image_denoising super_resolution low_light_enhancement
+    face_recognition person_attribute face_attribute face_landmark person_reid
+    image_retrieval visual_place_recognition image_matting hand_landmark
+    hand_detection keypoint_detection object_pose_estimation
+    panoptic_driving_perception 3d_object_detection anomaly_detection
     zero_shot_image_classification zero_shot_instance_segmentation
 )
 
@@ -219,25 +195,26 @@ CATEGORY_ORDER=(
 # x8 output stays a sane size).
 declare -A MODEL_IMAGE_OVERRIDE MODEL_VIDEO_OVERRIDE
 MODEL_IMAGE_OVERRIDE=(
-    [handlandmarklite_1]="sample/img/sample_hand.jpg"
-    [unet_mobilenet_v2]="sample/img/sample_dog.jpg"
-    [realesrgan_x2]="sample/img/sample_lowres165x90.png"
-    [realesrgan_x4]="sample/img/sample_lowres165x90.png"
-    [realesrgan_x8]="sample/img/sample_lowres165x90.png"
+    [mediapipe-hands-lite_224x224]="sample/img/sample_hand.jpg"
+    [unet_mobilenetv2_256x256]="sample/img/sample_dog.jpg"
+    [realesrgan-x2_192x192]="sample/img/sample_lowres165x90.png"
+    [realesrgan-x4_192x192]="sample/img/sample_lowres165x90.png"
+    [realesrgan-x8_192x192]="sample/img/sample_lowres165x90.png"
+    [patchcore_224x224]="sample/patchcore/burnt_01.jpg"
 )
 MODEL_VIDEO_OVERRIDE=(
-    [handlandmarklite_1]="assets/videos/hand.mp4"
+    [mediapipe-hands-lite_224x224]="assets/videos/hand.mp4"
 )
 
 # Categories that only support single-frame input tests (no video).
 #   - embedding/reid/attribute_recognition: image-pair / single-image tasks
 #   - object_pose_estimation (DOPE): static-object pose; sample is sample/dope/*.png
-#   - 3d_object_detection (SFA3D): LiDAR .bin input (sample/kitti/velodyne/*.bin), no video
+#   - 3d_object_detection (SFA3D): LiDAR .bin input (sample/zod/velodyne/*.bin), no video
 #   - super_resolution: video/stream path exists but is exercised image-only here
 #     (upscaled stream output is large/slow and not meaningful for testing)
 # NOTE: hand_detection / hand_landmark are NOT image-only — the single model runs
 # per frame on video (e.g. assets/videos/hand.mp4), so they are video-capable.
-IMAGE_ONLY_CATEGORIES="embedding reid attribute_recognition face_recognition person_attribute face_attribute person_reid image_retrieval visual_place_recognition object_pose_estimation 3d_object_detection super_resolution anomaly_detection"
+IMAGE_ONLY_CATEGORIES="face_recognition person_attribute face_attribute person_reid image_retrieval visual_place_recognition object_pose_estimation 3d_object_detection super_resolution anomaly_detection"
 
 # True when the category token is image-only. Substring match would treat
 # "reid" as a hit inside "person_reid".
@@ -507,7 +484,6 @@ SKIP_ASYNC=false
 DISPLAY_ARG="--no-display"
 FILTER=""
 CATEGORY_FILTER=""
-EXE_FILTER=""
 DISPLAY_DELAY=1.0
 SLEEP_AFTER_TEST=1.0
 SAVE_IMAGES=false
@@ -526,7 +502,7 @@ while [[ $# -gt 0 ]]; do
         --lang)
             LANG_MODE="$2"
             shift 2 ;;
-        --no-video|--skip-video)
+        --no-video)
             SKIP_VIDEO=true
             shift ;;
         --video-only)
@@ -546,9 +522,6 @@ while [[ $# -gt 0 ]]; do
         --save-dir)
             SAVE_DIR="$2"
             SAVE_DIR_ARG="--save-dir ${SAVE_DIR}"
-            shift 2 ;;
-        --exe)
-            EXE_FILTER="$2"
             shift 2 ;;
         --no-display)
             DISPLAY_ARG="--no-display"
@@ -575,13 +548,11 @@ Options:
   --no-display          Disable GUI display (default)
   --display-delay <s>   Seconds to wait between displayed tests (default: 1.0)
   --no-video            Skip video tests (image only)
-  --skip-video          Alias for --no-video
   --video-only          Skip image tests (video only)
   --sync-only           Run sync tests only (C++ only)
   --async-only          Run async tests only (C++ only)
   --filter <STR>        Only run models whose name contains STR
-  --category <CAT>      Only run models in the specified category
-  --exe <NAME>          Run a specific C++ executable by basename (e.g. yolov9s_sync)
+  --category <TASK>     Only run models of this task directory (e.g. image_classification)
   --save-images         Save output images/frames for each test
   --save-dir <dir>      Base directory for saved outputs (passed through to examples)
   -h, --help            Show this help message
@@ -593,7 +564,7 @@ Examples:
   scripts/run_examples.sh --lang cpp --sync-only --no-video
   scripts/run_examples.sh --lang py --filter yolov9
   scripts/run_examples.sh --lang both --filter scrfd
-  scripts/run_examples.sh --exe yolov9s_sync
+  scripts/run_examples.sh --lang cpp --filter yolov9-s_640x640
   BUILD_DIR=build_x86_64/release/bin scripts/run_examples.sh --lang cpp
 HELPEOF
             exit 0
@@ -869,26 +840,18 @@ run_py_model() {
 # C++ model discovery
 declare -a CPP_MODELS=()
 if [[ "$LANG_MODE" == "cpp" || "$LANG_MODE" == "both" ]]; then
-    if [[ -n "${EXE_FILTER}" ]]; then
-        # User requested an exact executable by basename
-        if [ -f "${BUILD_DIR}/${EXE_FILTER}" ]; then
-            model_name=$(echo "${EXE_FILTER}" | sed 's/_sync$//; s/_async$//')
-            CPP_MODELS+=("${model_name}")
+    for sync_exe in "${BUILD_DIR}"/*_sync; do
+        [ -f "$sync_exe" ] || continue
+        model_name=$(basename "$sync_exe" | sed 's/_sync$//')
+        if [[ -n "$FILTER" ]]; then
+            _mn_lower="${model_name,,}"
+            _fl_lower="${FILTER,,}"
+            [[ "$_mn_lower" != *"$_fl_lower"* ]] && continue
         fi
-    else
-        for sync_exe in "${BUILD_DIR}"/*_sync; do
-            [ -f "$sync_exe" ] || continue
-            model_name=$(basename "$sync_exe" | sed 's/_sync$//')
-            if [[ -n "$FILTER" ]]; then
-                _mn_lower="${model_name,,}"
-                _fl_lower="${FILTER,,}"
-                [[ "$_mn_lower" != *"$_fl_lower"* ]] && continue
-            fi
-            [[ -n "$CATEGORY_FILTER" && "${MODEL_CATEGORY[$model_name]}" != "$CATEGORY_FILTER" ]] && continue
-            [[ "$model_name" == *"_x_"* ]] && continue
-            CPP_MODELS+=("$model_name")
-        done
-    fi
+        [[ -n "$CATEGORY_FILTER" && "${MODEL_CATEGORY[$model_name]}" != "$CATEGORY_FILTER" ]] && continue
+        [[ "$model_name" == *"_x_"* ]] && continue
+        CPP_MODELS+=("$model_name")
+    done
 fi
 
 # Python model discovery

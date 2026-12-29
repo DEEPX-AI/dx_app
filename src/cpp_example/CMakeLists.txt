@@ -70,6 +70,9 @@ set(DXAPP_POSTPROCESS_INCLUDES
 # =============================================================================
 # Common Libraries
 # =============================================================================
+# Threads::Threads for every target: the sync runners start threads too
+# (readFrameInterruptible, the display pump), and with glibc < 2.34 (Ubuntu
+# 20.04) pthread_create is in libpthread, which the link must name.
 set(COMMON_LIBS ${OpenCV_LIBS} ${DXRT_LIB} Threads::Threads)
 
 # Platform-specific filesystem library linking for C++17
@@ -218,21 +221,22 @@ set(GRAPH_GENERATED_DIR ${CMAKE_BINARY_DIR}/generated)
 # Re-run the configure step when an input to the codegen changes, so adding
 # a model does not need a manual `cmake ..` to make it usable in a graph.
 # scripts/add_model.sh always writes config/model_registry.json (and
-# scripts/check_model_registry.py enforces the 1:1 with the factory tree), so
+# scripts/model_registry_rules.py enforces the 1:1 with the factory tree), so
 # watching that file catches every new model; a factory header edited without
 # a registry change is a rename in flight, which `gen_model_registry.py
-# --strict` catches in the codegen-strict check of scripts/ci_checks.sh.
+# --strict` catches.
 # The model-zoo manifest supplies each model's download name
 # (ModelInfo::download_name), so a manifest update re-runs the codegen too.
 #
 # The model table goes into the build tree, never into the source tree: a
 # configure must not rewrite a tracked file. The tracked GRAPH_MODELS.md
 # is updated with `python3 scripts/gen_model_registry.py --docs-only` and
-# guarded by scripts/check_graph_models_doc.py.
+# guarded by `python3 scripts/gen_model_registry.py --check-docs`.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${PROJECT_ROOT}/config/model_registry.json
     ${PROJECT_ROOT}/scripts/gen_model_registry.py
-    ${PROJECT_ROOT}/scripts/check_factory_uniqueness.py
+    ${PROJECT_ROOT}/scripts/factory_schema.py
+    ${PROJECT_ROOT}/scripts/model_registry_rules.py
     ${PROJECT_ROOT}/scripts/modelzoo_manifest.json
 )
 
@@ -280,9 +284,8 @@ target_include_directories(dxapp_graph_models_obj PRIVATE
     ${DXAPP_POSTPROCESS_INCLUDES}
 )
 
-option(DXAPP_BUILD_GRAPH_TESTS "Build the graph engine test binary" ON)
-if(DXAPP_BUILD_GRAPH_TESTS)
-    add_executable(graph_engine_test
+if(DXAPP_BUILD_GRAPH_TESTS AND EXISTS "${GRAPH_DIR}/test/graph_engine_test.cpp")
+    add_executable(graph_engine_test EXCLUDE_FROM_ALL
         ${GRAPH_DIR}/test/graph_engine_test.cpp
     )
     target_compile_options(graph_engine_test PRIVATE ${COMMON_COMPILE_FLAGS})
@@ -310,16 +313,20 @@ if(DXAPP_BUILD_GRAPH_TESTS)
 endif()
 
 # Plain-assert tests for common/ code outside the graph engine (processors,
-# runner helpers). Same harness as graph_engine_test, driven by
-# tests/cpp_example/test_common_unit.py. Header-only code under test, so it
-# links OpenCV + dxrt only: no graph objects, no dxapp_common_obj.
-option(DXAPP_BUILD_COMMON_TESTS "Build the common/ unit test binary" ON)
-if(DXAPP_BUILD_COMMON_TESTS)
-    add_executable(common_unit_test
+# runner helpers). Same harness as graph_engine_test. Header-only code under
+# test, so it links OpenCV + dxrt only: no graph objects, no dxapp_common_obj.
+if(DXAPP_BUILD_COMMON_TESTS AND EXISTS "${COMMON_DIR}/test/common_unit_test.cpp")
+    add_executable(common_unit_test EXCLUDE_FROM_ALL
         ${COMMON_DIR}/test/common_unit_test.cpp
+        ${COMMON_DIR}/test/yolo_anchor_align_test.cpp
+        ${COMMON_DIR}/test/efficientdet_lib_test.cpp
         ${PROJECT_ROOT}/src/utility/common_util.cpp
         ${PROJECT_ROOT}/src/postprocess/yolopv2/yolopv2_postprocess.cpp
         ${PROJECT_ROOT}/src/postprocess/superpoint/superpoint_postprocess.cpp
+        ${PROJECT_ROOT}/src/postprocess/yolov5/yolov5_postprocess.cpp
+        ${PROJECT_ROOT}/src/postprocess/yolov7/yolov7_postprocess.cpp
+        ${PROJECT_ROOT}/src/postprocess/efficientdet/efficientdet_postprocess.cpp
+        ${PROJECT_ROOT}/src/postprocess/sfa3d/sfa3d_postprocess.cpp
     )
     target_compile_options(common_unit_test PRIVATE ${COMMON_COMPILE_FLAGS})
     target_compile_definitions(common_unit_test PRIVATE ${COMMON_COMPILE_DEFINITIONS})
@@ -330,6 +337,10 @@ if(DXAPP_BUILD_COMMON_TESTS)
         ${CPP_EXAMPLE_DIR}
         ${CPP_EXAMPLE_DIR}/common/processors
         ${DXAPP_POSTPROCESS_INCLUDES}
+        ${PROJECT_ROOT}/src/postprocess/yolov5
+        ${PROJECT_ROOT}/src/postprocess/yolov7
+        ${PROJECT_ROOT}/src/postprocess/efficientdet
+        ${PROJECT_ROOT}/src/postprocess/sfa3d
     )
     target_link_libraries(common_unit_test ${COMMON_LIBS})
 endif()
@@ -368,9 +379,8 @@ endfunction()
 # Multi-model graph example — the CLI over the graph engine
 # =============================================================================
 # The CLI is the engine's CONSUMER, so it lives OUTSIDE common/graph/: it is
-# the one place allowed to name a concrete registry, and
-# scripts/check_graph_boundary.py walks every file under common/graph/ to keep
-# that name out of the engine. See multi_model_graph/graph_cli.hpp.
+# the one place allowed to name a concrete registry; no file under
+# common/graph/ names one. See multi_model_graph/graph_cli.hpp.
 set(GRAPH_EXAMPLE_DIR ${CPP_EXAMPLE_DIR}/multi_model_graph)
 
 add_library(dxapp_graph_cli_obj OBJECT
@@ -494,8 +504,7 @@ function(add_variant_example VARIANT_DIR VARIANT_NAME KIND)
     add_example(${VARIANT_NAME}_${KIND} ${_SRC} "")
 endfunction()
 
-# Sources stay under src/cpp_example. These variants are not registered and
-# are not built (SCRFD500M_PPU, YOLOV5Pose_PPU).
+# Keep the legacy PPU examples as source references outside the build.
 set(DXAPP_EXCLUDED_VARIANTS SCRFD500M_PPU YOLOV5Pose_PPU)
 
 foreach(CATEGORY ${CATEGORIES})
@@ -560,8 +569,8 @@ foreach(_TARGET ${ALL_TARGETS})
     if(_TARGET_TYPE STREQUAL "UTILITY")
         continue()
     endif()
-    # Unit-test binaries are built for pytest. They are not user CLIs and do not
-    # implement --help, so they stay out of the installed bin/ directory.
+    # Unit-test binaries are not user CLIs and do not implement --help, so they
+    # stay out of the installed bin/ directory.
     if(_TARGET STREQUAL "common_unit_test" OR _TARGET STREQUAL "graph_engine_test")
         continue()
     endif()

@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models LeViT128
+./setup_sample_models.sh --models levit-128_224x224
 ```
 
 **Python**

@@ -51,6 +51,18 @@ def on_engine_init(runner):
         float(config.get("ae_weight", 0.5)),
         float(config.get("score_percentile", 99.0)))
     runner._cpp_convert_fn = convert_cpp_efficientad
+    # With a calibration file the C++ class scores as the reference implementation
+    # does, for maps of the size the file records; the Model Zoo's files (64x64) run
+    # uncalibrated. The padding and the colour scale need the threshold and the
+    # frame, so they stay with the Python postprocessor.
+    post = runner.postprocessor
+    if post.calibration is not None:
+        q = post.calibration
+        map_width, map_height = q.get("map_size") or (0, 0)
+        runner._cpp_postprocessor.set_calibration(
+            q["q_st_start"], q["q_st_end"], q["q_ae_start"], q["q_ae_end"],
+            map_width, map_height)
+        runner._cpp_convert_fn = post.cpp_result
 
 
 def main():

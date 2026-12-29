@@ -1,4 +1,5 @@
 #include "yolov5_postprocess.h"
+#include <stdexcept>
 
 #include <cmath>
 #include <cstdlib>
@@ -112,7 +113,7 @@ dxrt::TensorPtrs YOLOv5PostProcess::align_tensors(const dxrt::TensorPtrs& output
         const int64_t gh = input_height_ / as.first;
         for (const auto& output : outputs) {
             const auto& s = output->shape();
-            const bool match_4d = (s.size() == 4 && s[2] == gw && s[3] == gh &&
+            const bool match_4d = (s.size() == 4 && s[2] == gh && s[3] == gw &&  // NCHW: [.., H, W]
                                    s[1] == (num_classes_ + 5) * anchors);
             // 4D NHWC [1, gh, gw, (5+C)*A] (e.g. YOLOv3-Gluon feature maps).
             const bool match_4d_nhwc = (s.size() == 4 && s[1] == gh && s[2] == gw &&
@@ -208,10 +209,17 @@ std::vector<YOLOv5Result> YOLOv5PostProcess::decoding_npu_outputs(
                         int box_idx = flat_index(anchor, i, grid_y, grid_x);
                         box_temp[i] = output[box_idx];
                     }
+                    if (yolov3_box_coding_) {
+                        box_temp[0] = (sigmoid(box_temp[0]) + grid_x) * stride;
+                        box_temp[1] = (sigmoid(box_temp[1]) + grid_y) * stride;
+                        box_temp[2] = std::exp(std::min(box_temp[2], 10.0f)) * anchor_width;
+                        box_temp[3] = std::exp(std::min(box_temp[3], 10.0f)) * anchor_height;
+                    } else {
                     box_temp[0] = (sigmoid(box_temp[0]) * 2.0f - 0.5 + grid_x) * stride;
                     box_temp[1] = (sigmoid(box_temp[1]) * 2.0f - 0.5 + grid_y) * stride;
                     box_temp[2] = std::pow(sigmoid(box_temp[2]) * 2.0f, 2.0f) * anchor_width;
                     box_temp[3] = std::pow(sigmoid(box_temp[3]) * 2.0f, 2.0f) * anchor_height;
+                    }
                     result.box.emplace_back(box_temp[0] - box_temp[2] / 2.0f);
                     result.box.emplace_back(box_temp[1] - box_temp[3] / 2.0f);
                     result.box.emplace_back(box_temp[0] + box_temp[2] / 2.0f);
@@ -362,4 +370,11 @@ std::string YOLOv5PostProcess::get_config_info() const {
     }
 
     return oss.str();
+}
+
+void YOLOv5PostProcess::set_box_coding(const std::string& coding) {
+    if (coding != "yolov3" && coding != "yolov5") {
+        throw std::invalid_argument("box coding must be yolov3 or yolov5");
+    }
+    yolov3_box_coding_ = coding == "yolov3";
 }

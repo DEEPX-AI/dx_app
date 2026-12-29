@@ -13,6 +13,7 @@ from typing import List
 
 from ..base import IPostprocessor, DetectionResult, PreprocessContext
 from .nms_utils import per_class_nms as _per_class_nms
+from ..utility.labels import name_for
 
 
 class DamoYoloPostprocessor(IPostprocessor):
@@ -29,7 +30,8 @@ class DamoYoloPostprocessor(IPostprocessor):
         self.input_height = input_height
         self.config = config or {}
 
-        self.conf_threshold = self.config.get('conf_threshold', 0.3)
+        # config.json spells it score_threshold (the C++ factories read that key); conf_threshold is kept as the older spelling.
+        self.conf_threshold = self.config.get('score_threshold', self.config.get('conf_threshold', 0.3))
         self.nms_threshold = self.config.get('nms_threshold', 0.45)
         self.num_classes = self.config.get('num_classes', 80)
         # Per-class NMS: run NMS independently per class to avoid cross-class suppression
@@ -94,15 +96,15 @@ class DamoYoloPostprocessor(IPostprocessor):
         results = []
         for idx in indices:
             box = filtered_boxes[idx].copy()
-            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height - 1)
-            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width - 1)
-            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height - 1)
+            box[0] = np.clip((box[0] - pad_x) / gain, 0, ctx.original_width)
+            box[1] = np.clip((box[1] - pad_y) / gain, 0, ctx.original_height)
+            box[2] = np.clip((box[2] - pad_x) / gain, 0, ctx.original_width)
+            box[3] = np.clip((box[3] - pad_y) / gain, 0, ctx.original_height)
 
             results.append(DetectionResult(
                 box=[float(box[0]), float(box[1]), float(box[2]), float(box[3])],
                 confidence=float(filtered_scores[idx]),
-                class_id=int(filtered_cls_ids[idx]),
+                class_id=int(filtered_cls_ids[idx]), class_name=name_for(self, int(filtered_cls_ids[idx])),
             ))
 
         return results

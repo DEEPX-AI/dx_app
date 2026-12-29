@@ -18,7 +18,7 @@ Run from the dx_app root after `./install.sh` and `./build.sh`.
 
 ```bash
 # from the dx_app root
-./setup_sample_models.sh --models resnext50_32x4d_imgclsmob
+./setup_sample_models.sh --models resnext50-32x4d_224x224_imgclsmob
 ```
 
 **C++**

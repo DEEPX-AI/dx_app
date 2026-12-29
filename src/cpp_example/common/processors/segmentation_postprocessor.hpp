@@ -13,6 +13,8 @@
 #include "common/base/i_processor.hpp"
 #include "common/processors/result_converters.hpp"
 #include "common/processors/roi_instance_mask.hpp"
+#include "common/processors/mask_refinement.hpp"
+#include "common/processors/original_instance_mask.hpp"
 #include "common_util.hpp"
 
 #include <set>
@@ -26,6 +28,53 @@ namespace dxapp {
 // ============================================================================
 // DeepLabv3 Semantic Segmentation Postprocessor
 // ============================================================================
+namespace detail {
+
+/// A class map (CV_32S) back to the original image: the letterbox padding cut
+/// away and the rest resized NEAREST to the image size, as a box is mapped back.
+/// The padding is in network-input pixels; a map smaller than the input (a
+/// stride-4 head) scales it by map/input. The Python tree does the same
+/// (class_map_to_original), so both return image-sized masks.
+/// After a resize + centre crop (ctx.view_*) the map covers only the part of the
+/// frame the crop kept: it is laid on that rectangle and the cut-away margins are
+/// class 0 -- stretched over the whole frame, every region would be drawn outward
+/// of where it is.
+inline cv::Mat classMapToOriginal(const cv::Mat& class_map, const PreprocessContext& ctx,
+                                  int input_width, int input_height) {
+    if (ctx.original_width <= 0 || ctx.original_height <= 0 || class_map.empty()) return class_map;
+    const cv::Size orig(ctx.original_width, ctx.original_height);
+    cv::Mat resized;
+    if (ctx.hasView()) {
+        const cv::Rect view = ctx.viewRect();
+        cv::resize(class_map, resized, view.size(), 0, 0, cv::INTER_NEAREST);
+        cv::Mat full = cv::Mat::zeros(orig, class_map.type());
+        resized.copyTo(full(view));
+        return full;
+    }
+    if (ctx.pad_x == 0 && ctx.pad_y == 0 && !ctx.pad_edge) {
+        if (class_map.cols == orig.width && class_map.rows == orig.height) return class_map;
+        cv::resize(class_map, resized, orig, 0, 0, cv::INTER_NEAREST);
+        return resized;
+    }
+    const double gain = std::max(static_cast<double>(ctx.scale), 1e-6);
+    const int unpad_w = static_cast<int>(std::round(ctx.original_width * gain));
+    const int unpad_h = static_cast<int>(std::round(ctx.original_height * gain));
+    const int in_w = ctx.input_width > 0 ? ctx.input_width : (input_width > 0 ? input_width : class_map.cols);
+    const int in_h = ctx.input_height > 0 ? ctx.input_height : (input_height > 0 ? input_height : class_map.rows);
+    const double rw = static_cast<double>(class_map.cols) / std::max(in_w, 1);
+    const double rh = static_cast<double>(class_map.rows) / std::max(in_h, 1);
+    const int left = std::max(0, static_cast<int>(std::round(ctx.pad_x * rw)));
+    const int top = std::max(0, static_cast<int>(std::round(ctx.pad_y * rh)));
+    const int right = std::min(class_map.cols, left + static_cast<int>(std::round(unpad_w * rw)));
+    const int bottom = std::min(class_map.rows, top + static_cast<int>(std::round(unpad_h * rh)));
+    if (right <= left || bottom <= top) return class_map;
+    cv::resize(class_map(cv::Rect(left, top, right - left, bottom - top)), resized, orig, 0, 0,
+               cv::INTER_NEAREST);
+    return resized;
+}
+
+}  // namespace detail
+
 class DeepLabv3Postprocessor : public IPostprocessor<SegmentationResult> {
 public:
     DeepLabv3Postprocessor(int input_width = 513, int input_height = 513,
@@ -34,7 +83,7 @@ public:
           upsample_to_input_(upsample_to_input) {}
 
     std::vector<SegmentationResult> process(const dxrt::TensorPtrs& outputs,
-                                            const PreprocessContext& /*ctx*/) override {
+                                            const PreprocessContext& ctx) override {
         std::vector<SegmentationResult> results;
         if (outputs.empty()) return results;
 
@@ -104,6 +153,17 @@ public:
                           C, H, W, is_nhwc, seg.mask, unique_classes);
         }
 
+        // In image coordinates, as the Python tree returns it (and as boxes are).
+        cv::Mat map(seg.height, seg.width, CV_32S, seg.mask.data());
+        cv::Mat orig = detail::classMapToOriginal(map, ctx, input_width_, input_height_);
+        if (orig.data != map.data) {
+            seg.width = orig.cols;
+            seg.height = orig.rows;
+            std::vector<int> mask(orig.begin<int>(), orig.end<int>());
+            seg.mask.swap(mask);
+            unique_classes.clear();
+            unique_classes.insert(seg.mask.begin(), seg.mask.end());
+        }
         seg.class_ids.assign(unique_classes.begin(), unique_classes.end());
         results.push_back(std::move(seg));
         return results;
@@ -235,7 +295,7 @@ public:
         cv::Mat class_map = toClassMap_(tensor->data(), tensor->shape(), tensor->elem_size());
         if (class_map.empty()) return results;
 
-        class_map = resizeToOriginal_(class_map, ctx);
+        class_map = detail::classMapToOriginal(class_map, ctx, input_width_, input_height_);
 
         SegmentationResult seg;
         seg.width = class_map.cols;
@@ -347,31 +407,6 @@ private:
         return class_map;
     }
 
-    static cv::Mat resizeToOriginal_(const cv::Mat& class_map, const PreprocessContext& ctx) {
-        if (ctx.original_width <= 0 || ctx.original_height <= 0) return class_map;
-        if (ctx.pad_x == 0 && ctx.pad_y == 0) {
-            if (class_map.cols == ctx.original_width && class_map.rows == ctx.original_height) {
-                return class_map;
-            }
-            cv::Mat resized;
-            cv::resize(class_map, resized, cv::Size(ctx.original_width, ctx.original_height),
-                       0, 0, cv::INTER_NEAREST);
-            return resized;
-        }
-
-        float gain = std::max(ctx.scale, 1e-6f);
-        int unpad_w = static_cast<int>(std::round(ctx.original_width * gain));
-        int unpad_h = static_cast<int>(std::round(ctx.original_height * gain));
-        cv::Rect crop(ctx.pad_x, ctx.pad_y,
-                      std::min(unpad_w, class_map.cols - ctx.pad_x),
-                      std::min(unpad_h, class_map.rows - ctx.pad_y));
-        if (crop.width <= 0 || crop.height <= 0) return class_map;
-        cv::Mat resized;
-        cv::resize(class_map(crop), resized, cv::Size(ctx.original_width, ctx.original_height),
-                   0, 0, cv::INTER_NEAREST);
-        return resized;
-    }
-
     int input_width_;
     int input_height_;
 };
@@ -388,7 +423,7 @@ inline void scaleInstanceSegResults(std::vector<InstanceSegmentationResult>& res
         // Crop padding from mask, then resize to original image size (matching original)
         if (seg.mask.empty() || ctx.original_width <= 0 || ctx.original_height <= 0) continue;
         cv::Mat cropped_mask = seg.mask;
-        if (ctx.pad_x > 0 || ctx.pad_y > 0) {
+        if (ctx.pad_x > 0 || ctx.pad_y > 0 || ctx.pad_edge) {
             int unpad_w = seg.mask.cols - 2 * ctx.pad_x;
             int unpad_h = seg.mask.rows - 2 * ctx.pad_y;
             if (unpad_w > 0 && unpad_h > 0) {
@@ -411,9 +446,12 @@ public:
     YOLOv8SegPostprocessor(int input_width = 640, int input_height = 640,
                            float score_threshold = 0.45f, float nms_threshold = 0.4f,
                            bool is_ort_configured = false, int num_classes = 80,
-                           const std::vector<std::string>& class_names = {})
+                           const std::vector<std::string>& class_names = {},
+                           bool fastsam_mask_refinement = false, bool full_resolution_masks = false)
         : impl_(input_width, input_height, score_threshold, nms_threshold,
-                is_ort_configured, num_classes, class_names) {}
+                is_ort_configured, num_classes, class_names),
+          fastsam_mask_refinement_(fastsam_mask_refinement),
+          full_resolution_masks_(full_resolution_masks) {}
 
     std::vector<InstanceSegmentationResult> process(const dxrt::TensorPtrs& outputs,
                                                     const PreprocessContext& ctx) override {
@@ -428,7 +466,7 @@ public:
                                        ? outputs : impl_.align_tensors(outputs);
         if (aligned.size() < 2) return results;
 
-        auto detections = impl_.decode_detections(aligned);
+        auto detections = impl_.decode_detections(aligned, full_resolution_masks_);
         if (detections.empty()) return results;
 
         // Prototype masks: layout [1, C, H, W] (or [C, H, W]).
@@ -454,9 +492,10 @@ public:
             // only the bbox region, directly to original resolution. Output is a
             // CV_8UC1 mask zeroed outside the bbox — matching the YOLOv5-Seg path
             // and what InstanceSegmentationVisualizer already expects.
-            cv::Mat binary_mask = roiInstanceMask(
+            cv::Mat binary_mask = (full_resolution_masks_ ? originalInstanceMask : roiInstanceMask)(
                 d.seg_mask_coef, proto_data, proto_c, proto_h, proto_w,
                 x1, y1, x2, y2, in_w, in_h, ctx);
+            if (fastsam_mask_refinement_) refineFastSAMMask(binary_mask);
 
             const float fx1 = std::max(0.0f, std::min((x1 - ctx.pad_x) / ctx.scale, static_cast<float>(ctx.original_width)));
             const float fy1 = std::max(0.0f, std::min((y1 - ctx.pad_y) / ctx.scale, static_cast<float>(ctx.original_height)));
@@ -478,6 +517,8 @@ public:
 
 private:
     YOLOv8SegPostProcess impl_;
+    bool fastsam_mask_refinement_{false};
+    bool full_resolution_masks_{false};
 };
 
 // ============================================================================

@@ -39,7 +39,7 @@ public:
             input_width, input_height,
             score_threshold_, nms_threshold_,
             num_classes_,
-            true, "voc", class_names_
+            true, "voc_to_coco", class_names_
         );
     }
 

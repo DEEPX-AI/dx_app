@@ -41,8 +41,6 @@
  * stdoutMutex() is shared by everything that writes pipeline-parsed lines, so lines
  * from concurrent async callbacks are written whole ("3.50273.5913" was two scores
  * from two callbacks interleaved).
- *
- * Contract: tests/progress/test_progress.cpp
  */
 #ifndef DXAPP_PROGRESS_HPP
 #define DXAPP_PROGRESS_HPP

@@ -18,11 +18,13 @@ Each model entry:
 
 ```json
 {
-  "model_name": "yolov8n",
-  "dxnn_file": "YOLOv8n.dxnn",
-  "original_name": "YOLOv8n",
+  "model_name": "yolov8-n_640x640",
+  "variant": "yolov8-n_640x640",
+  "family": "yolov8",
+  "task": "object_detection",
+  "dxnn_file": "yolov8-n_640x640.dxnn",
+  "original_name": "YoloV8N",
   "csv_task": "OD",
-  "add_model_task": "object_detection",
   "postprocessor": "yolov8",
   "input_width": 640,
   "input_height": 640,
@@ -43,7 +45,6 @@ Each model entry:
 | `dxnn_file` | string | Yes | Compiled model filename |
 | `original_name` | string | Yes | Display name |
 | `csv_task` | string | Yes | Task code (OD, IC, SEG, POSE, etc.) |
-| `add_model_task` | string | Yes | Task directory under src/python_example/ |
 | `postprocessor` | string | Yes | Maps to dx_postprocess binding |
 | `input_width` | int | Yes | Model input width |
 | `input_height` | int | Yes | Model input height |
@@ -61,8 +62,8 @@ import json
 with open('config/model_registry.json') as f:
     models = json.load(f)
 print(f'Total models: {len(models)}')
-for m in sorted(models, key=lambda x: x['add_model_task']):
-    print(f\"  {m['add_model_task']:25s} {m['model_name']:30s} {m['input_width']}x{m['input_height']}\")
+for m in sorted(models, key=lambda x: x['task']):
+    print(f\"  {m['task']:25s} {m['model_name']:30s} {m['input_width']}x{m['input_height']}\")
 "
 ```
 
@@ -74,7 +75,7 @@ import json, sys
 task = sys.argv[1] if len(sys.argv) > 1 else 'object_detection'
 with open('config/model_registry.json') as f:
     models = json.load(f)
-matches = [m for m in models if m['add_model_task'] == task]
+matches = [m for m in models if m['task'] == task]
 print(f'{task}: {len(matches)} models')
 for m in matches:
     print(f\"  {m['model_name']:30s} {m['dxnn_file']:40s} {m['input_width']}x{m['input_height']}\")
@@ -89,12 +90,12 @@ import json, sys
 name = sys.argv[1]
 with open('config/model_registry.json') as f:
     models = json.load(f)
-match = [m for m in models if m['model_name'] == name]
+match = [m for m in models if m['variant'] == name]
 if match:
     print(json.dumps(match[0], indent=2))
 else:
     print(f'Model \"{name}\" not found')
-" yolov8n
+" yolov8-n_640x640
 ```
 
 ### Count by task
@@ -105,7 +106,7 @@ import json
 from collections import Counter
 with open('config/model_registry.json') as f:
     models = json.load(f)
-counts = Counter(m['add_model_task'] for m in models)
+counts = Counter(m['task'] for m in models)
 for task, count in sorted(counts.items(), key=lambda x: -x[1]):
     print(f'  {task:30s} {count}')
 print(f'  {\"TOTAL\":30s} {len(models)}')
@@ -217,11 +218,13 @@ with open("config/model_registry.json") as f:
     models = json.load(f)
 
 new_model = {
-    "model_name": "my_custom_model",
-    "dxnn_file": "MyCustomModel.dxnn",
+    "model_name": "my-custom-model_640x640",
+    "variant": "my-custom-model_640x640",
+    "family": "my_custom_model",
+    "task": "object_detection",
+    "dxnn_file": "my-custom-model_640x640.dxnn",
     "original_name": "My Custom Model",
     "csv_task": "OD",
-    "add_model_task": "object_detection",
     "postprocessor": "yolov8",
     "input_width": 640,
     "input_height": 640,
@@ -246,31 +249,37 @@ application code.
 
 ## Task Code Reference
 
-| add_model_task | csv_task |
+| task | csv_task |
 |---|---|
-| object_detection | OD |
-| mainbody_detection | OD |
-| classification | IC |
-| instance_segmentation | ISEG, SEG |
-| pose_estimation | POSE |
-| face_detection | FD |
-| semantic_segmentation | SEG |
-| depth_estimation | DEPTH |
-| image_denoising | DN |
-| image_enhancement | LLIE |
-| super_resolution | SR |
-| embedding | FREC |
-| obb_detection | OBB |
-| hand_landmark | HAND |
-| ppu | PPU, OD, FD, POSE |
 | 3d_object_detection | 3DOD |
-| attribute_recognition | ATTR, MCL |
-| face_alignment | F3D |
+| anomaly_detection | AD |
+| depth_estimation | DEPTH |
+| face_attribute | ATTR |
+| face_detection | FD |
+| face_landmark | F3D |
+| face_recognition | FREC |
 | hand_detection | HD |
+| hand_landmark | HAND |
+| image_classification | IC, REID |
+| image_denoising | DN |
+| image_matting | SEG |
+| image_retrieval | FREC |
+| instance_segmentation | ISEG, SEG |
 | keypoint_detection | KD |
+| low_light_enhancement | LLIE |
+| mainbody_detection | OD |
+| object_detection | OD, PPU |
 | object_pose_estimation | OD |
+| oriented_object_detection | OBB |
 | panoptic_driving_perception | OD |
-| reid | REID |
+| person_attribute | MCL, ATTR |
+| person_reid | REID |
+| pose_estimation | POSE |
+| semantic_segmentation | SEG |
+| super_resolution | SR |
+| visual_place_recognition | FREC |
+| zero_shot_image_classification | FREC |
+| zero_shot_instance_segmentation | ISEG |
 
 > For per-task model counts see `agents/dx-model-manager.md` ("Model Count by Task")
 > or query `config/model_registry.json` directly.

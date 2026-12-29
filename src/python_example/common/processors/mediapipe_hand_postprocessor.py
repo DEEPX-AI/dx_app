@@ -75,7 +75,7 @@ def _to_original(nx: np.ndarray, ny: np.ndarray, ctx: PreprocessContext, input_s
     Right for either preprocessor: a stretch resize (``scale_x != scale_y``) maps
     ``x = n * W_in / scale_x``; a letterbox maps ``x = (n * W_in - pad_x) / scale``.
     The palm detector is fed letterboxed frames -- it is trained on aspect-preserving
-    input (tests/python_example/unit/test_mediapipe_hand_letterbox.py).
+    input.
     """
     w_in = float(ctx.input_width or input_size)
     h_in = float(ctx.input_height or input_size)
@@ -206,10 +206,10 @@ class MediaPipeHandPostprocessor(IPostprocessor):
 
         results = []
         for i in keep:
-            bx1 = float(np.clip(ox1[i], 0, ow - 1))
-            by1 = float(np.clip(oy1[i], 0, oh - 1))
-            bx2 = float(np.clip(ox2[i], 0, ow - 1))
-            by2 = float(np.clip(oy2[i], 0, oh - 1))
+            bx1 = float(np.clip(ox1[i], 0, ow))
+            by1 = float(np.clip(oy1[i], 0, oh))
+            bx2 = float(np.clip(ox2[i], 0, ow))
+            by2 = float(np.clip(oy2[i], 0, oh))
             results.append(FaceResult(
                 box=[bx1, by1, bx2, by2],
                 confidence=float(scores_f[i]),
